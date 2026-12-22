@@ -41,7 +41,7 @@ const rc = i => INI + i * CELL + RUA / 2, bc = j => INI + j * CELL + RUA + BLK /
 
 function gerar(pid, seed) { // cidade do país pid: lista de prédios, árvores, lugares e caminhos; mesma semente, mesma cidade
   const P = PAISES[pid] || PAISES.br, r = M.criarRng(M.hash(seed || 7, pid)), C = { pid, P, N, CELL, RUA, BLK, INI, FIM, predios: [], arvores: [], lugares: [], postes: [], muros: [], quadras: [], casinhas: [] };
-  const fixos = { '1,5': 'casa', '3,2': 'academia', '5,5': 'varzea', '1,1': 'amigos', '4,4': 'ginasio', '5,1': 'ct', '2,3': 'loja', '3,3': 'praca' }, ocup = {};
+  const fixos = { '1,5': 'casa', '3,2': 'academia', '5,5': 'varzea', '1,1': 'amigos', '5,1': 'ct', '2,3': 'loja', '3,3': 'praca' }, ocup = {};
   const troca = [['4,4', '4,2'], ['1,1', '2,1'], ['5,5', '5,4']]; for (const [a, b] of troca) if (r.chance(.5)) { fixos[b] = fixos[a]; delete fixos[a]; }
   for (const k in fixos) { const [i, j] = k.split(',').map(Number), x = bc(i), z = bc(j), tipo = fixos[k]; ocup[k] = tipo; const frente = { x, z: z + BLK / 2 + 3 }; C.lugares.push({ tipo, ...LUGARES[tipo], x, z, bx: frente.x, bz: frente.z, i, j }); C.quadras.push({ tipo, x, z }); }
   C.lugares.push({ tipo: 'aeroporto', ...LUGARES.aeroporto, x: INI - 60, z: 0, bx: INI - 20, bz: 0 });
@@ -87,7 +87,6 @@ function hora(t) { const h = Math.floor(t) % 24, m = Math.floor((t % 1) * 60); r
 function luz(t) { const h = t % 24; return h < 5 || h > 20 ? 0 : h < 7 ? (h - 5) / 2 : h > 18 ? (20 - h) / 2 : 1; } // 0 noite, 1 dia
 const CONVITES = [
   { tipo: 'varzea', ico: '⚽', txt: t => `O ${t} te chamou para o Campeonato de Várzea do bairro. Tem troféu e churrasco!` },
-  { tipo: 'futsal', ico: '🥅', txt: () => 'Um time de futsal precisa de reforço para o campeonato. Topa jogar no ginásio?' },
   { tipo: 'amigos', ico: '👥', txt: () => 'Racha dos amigos no society hoje. Quem perder paga o açaí!' },
   { tipo: 'academia', ico: '🏋️', txt: () => 'Seu personal: "Treino de perna hoje, sem desculpa!"' },
   { tipo: 'varzea', ico: '🏆', txt: t => `Final de várzea: o ${t} quer você no time. Campo lotado!` }

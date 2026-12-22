@@ -380,7 +380,7 @@ const LISTA = [
   ['T10', 'Mundo aberto: cidades dos 12 países sem lugares presos em prédios', () => {
     const MA = raiz.WFM.MundoAberto; if (!MA || !MA.gerar) return 'Sem o mundo aberto'; let n = 0;
     for (const p in MA.PAISES) { const C = MA.gerar(p, 7), C2 = MA.gerar(p, 7); igual(C.predios.length, C2.predios.length, 'a cidade muda com a mesma semente'); ok(C.predios.length > 40, 'cidade vazia: ' + p); ok(!MA.bate(C, C.spawn.x, C.spawn.z, .8), 'começa dentro de um prédio: ' + p);
-      for (const l of C.lugares) ok(!MA.bate(C, l.bx, l.bz, .8), `${l.nome} inacessível em ${p}`); for (const v of C.vagas) ok(!MA.bate(C, v[0], v[1], 2.2), 'vaga da garagem bloqueada: ' + p); igual(C.lugares.length, 9, 'faltam lugares em ' + p); n++; }
+      for (const l of C.lugares) ok(!MA.bate(C, l.bx, l.bz, .8), `${l.nome} inacessível em ${p}`); for (const v of C.vagas) ok(!MA.bate(C, v[0], v[1], 2.2), 'vaga da garagem bloqueada: ' + p); igual(C.lugares.length, 8, 'faltam lugares em ' + p); n++; }
     const C = MA.gerar('br', 7), b = C.predios[0], e = MA.bate(C, b.x, b.z, 1); ok(e && Math.abs(e.x) + Math.abs(e.z) > 0, 'atravessou o prédio'); ok(MA.alturaMorro(C, C.morro.x, C.morro.z) > 30, 'sem morro no Rio');
     return `${n} países`;
   }],
