@@ -1,0 +1,334 @@
+/* CORPO 3D: bonecos com quadril, tronco, cabeça e pés separados. O pé fica plantado no chão durante a passada e o resto do corpo acompanha,
+   como nos jogos feitos com captura de movimento. Todas as poses foram criadas para este jogo. */
+(function (raiz) {
+'use strict';
+const T = raiz.THREE, WF = raiz.WFM, V = WF.Visual, GK = WF.Goleiro; if (!T || !WF.Leitor3D) return;
+const L3 = WF.Leitor3D.prototype, COXA = .44, CANELA = .385, QUADRIL = .9, CINTURA = .95, PESCOCO = 1.56, ESCALA = 1.34;
+const lim = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, suave = (a, b, v) => { const k = lim((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }, volta = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+// ---------- personagem de verdade: malha com esqueleto (Quaternius, CC0, em lib/boneco-dados.js) que copia as juntas do boneco ----------
+// O boneco continua sendo um esqueleto de grupos (corpo, tronco, cabeça, pernas, braços) e todas as poses mexem nele; a cada quadro os
+// ossos do modelo copiam a rotação de cada grupo, e as pernas acham o joelho para o tornozelo cair onde o boneco pôs o pé.
+const MOD = WF.MODELO, IMG = {}, ESC_MOD = 1.05; if (MOD && raiz.Image) for (const n of ['pele', 'olho', 'cabelo']) { const im = IMG[n] = new raiz.Image(); im.src = MOD.tex[n]; }
+let DEC = null; const bin = s => { const t = raiz.atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u.buffer; };
+const CABELOS = ['simpleparted', 'buzzed', 'simpleparted', 'long', 'buzzed', 'simpleparted', null]; // pelo estilo do boneco (6 = careca com barba)
+function decodificar() {
+  if (DEC) return DEC; if (!MOD || !raiz.atob) return null; const O = MOD.ossos, J = O.length, nome = O.map(o => o.n), ix = n => nome.indexOf(n), V3 = a => new T.Vector3(...a), Q4 = a => new T.Quaternion(...a);
+  const malha = m => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(bin(m.pos)), 3)); g.setAttribute('normal', new T.BufferAttribute(new Int8Array(bin(m.nor)), 3, true)); g.setAttribute('uv', new T.BufferAttribute(new Uint16Array(bin(m.uv)), 2, true)); g.setAttribute('skinIndex', new T.BufferAttribute(new Uint8Array(bin(m.ji)), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(new Uint8Array(bin(m.jw)), 4, true)); g.setIndex(new T.BufferAttribute(m.i32 ? new Uint32Array(bin(m.idx)) : new Uint16Array(bin(m.idx)), 1)); g.boundingSphere = new T.Sphere(new T.Vector3(0, .9, 0), 1.2); if (m.reg) g.userData.reg = new Uint8Array(bin(m.reg)); return g; };
+  const d = DEC = { J, pai: O.map(o => o.p), lq: O.map(o => Q4(o.lq)), lp: O.map(o => V3(o.lp)), rq: O.map(o => Q4(o.rq)), rp: O.map(o => V3(o.rp)), tipo: new Int8Array(J), lado: new Int8Array(J), fat: new Float32Array(J), iHead: ix('Head'), esfera: new T.Sphere(new T.Vector3(0, .8, 0), 2) };
+  const inv = new Float32Array(bin(MOD.inversas)); d.inv = O.map((_, j) => new T.Matrix4().fromArray(inv, j * 16));
+  // 0 segue o pai; 1 quadril; 2 coluna (mistura quadril→peito); 3 peito; 4 pescoço; 5 cabeça; 6 braço; 7 antebraço e mão; 8 coxa; 9 canela; 10 pé
+  O.forEach((o, j) => { const n = o.n, s = /_r$/.test(n) ? 1 : 0; d.lado[j] = s; d.tipo[j] = n === 'root' || n === 'pelvis' ? 1 : n === 'spine_01' ? 2 : n === 'spine_02' ? 2 : n === 'spine_03' || /^clavicle/.test(n) ? 3 : n === 'neck_01' ? 4 : n === 'Head' ? 5 : /^upperarm/.test(n) ? 6 : /^lowerarm_/.test(n) ? 7 : /^hand_/.test(n) ? 11 : /^thigh/.test(n) ? 8 : /^calf/.test(n) ? 9 : /^foot/.test(n) ? 10 : 0; d.fat[j] = n === 'spine_01' ? .35 : .7; });
+  d.A1 = [0, 1].map(s => d.rp[ix('lowerarm_' + 'lr'[s])].distanceTo(d.rp[ix('upperarm_' + 'lr'[s])])); d.A2 = [0, 1].map(s => d.rp[ix('hand_' + 'lr'[s])].distanceTo(d.rp[ix('lowerarm_' + 'lr'[s])])); d.L1 = [0, 1].map(s => d.rp[ix('calf_' + 'lr'[s])].distanceTo(d.rp[ix('thigh_' + 'lr'[s])])); d.L2 = [0, 1].map(s => d.rp[ix('foot_' + 'lr'[s])].distanceTo(d.rp[ix('calf_' + 'lr'[s])]));
+  d.dPe = [0, 1].map(s => d.rp[ix('foot_' + 'lr'[s])].clone().sub(new T.Vector3(0, .077, s ? .095 : -.095))); // do tornozelo do boneco ao do modelo, parado
+  d.corpo = malha(MOD.corpo); d.olhos = malha(MOD.olhos); d.sobr = malha(MOD.sobr); d.cab = {}; for (const k in MOD.cabelos) d.cab[k] = malha(MOD.cabelos[k]);
+  d.nome = nome; d.bind = d.inv.map(m => new T.Vector3().setFromMatrixPosition(m.clone().invert())); d.W = O.map(() => new T.Quaternion()); d.Pw = O.map(() => new T.Vector3()); return d;
+}
+const qC = new T.Quaternion(), qP = new T.Quaternion(), qR = new T.Quaternion(), qT = new T.Quaternion(), qL = [new T.Quaternion(), new T.Quaternion()], qK = [new T.Quaternion(), new T.Quaternion()], qF = [new T.Quaternion(), new T.Quaternion()], qA = [new T.Quaternion(), new T.Quaternion()], qE = [new T.Quaternion(), new T.Quaternion()];
+const mao = [new T.Vector3(), new T.Vector3()], kB = [1, 1], alvo = [new T.Vector3(), new T.Vector3()], jRig = [new T.Vector3(), new T.Vector3()], v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), BAIXO = new T.Vector3(0, -1, 0), IDENT = new T.Matrix4();
+
+Object.assign(L3, {
+  corpo(k) { // k = { cam, det, meia, pele, cab, estilo, gol, chut, pad }: quem é igual divide as mesmas malhas
+    const ch = Object.values(k).join('|'); if (this.corpos[ch]) return this.corpos[ch]; const { cil, tampa, caixa } = this.G, bola = (r, x, y, z) => new T.SphereGeometry(r, ...(r < .022 ? [6, 4] : r < .05 ? [10, 7] : [16, 11])).scale(x, y, z), torno = p => new T.LatheGeometry(p.map(q => new T.Vector2(q[0], q[1])), 22), { cam, det, meia, pele, cab, estilo, gol, chut, pad, cal, longa } = k, calcao = cal || det;
+    const pano = (x, y, z) => pad === 'v' ? (Math.floor((z + 1) / .085) % 2 ? det : cam) : pad === 'h' ? (Math.floor(y / .1) % 2 ? det : cam) : Math.abs(z) > .185 && y < 1.34 ? det : cam;
+    const tronco = [[torno([[.166, .9], [.164, 1], [.175, 1.1], [.192, 1.2], [.207, 1.3], [.212, 1.34], [.209, 1.4], [.182, 1.455], [.11, 1.5], [.062, 1.515]]).scale(.74, 1, 1.14), gol || longa ? cam : pano, 0, 0, 0, 0, true], [cil(.07, .078, .035, 14), gol ? det : pad ? cam : det, 0, 1.515], [cil(.05, .06, .13, 10), pele, .004, 1.56]];
+    const quadril = [[torno([[0, .835], [.1, .838], [.148, .85], [.168, .875], [.172, .93], [.166, .97]]).scale(.8, 1, 1.08), calcao]];
+    const c = [[bola(.115, .98, 1.16, .86), pele, 0, 1.715], [bola(.082, 1, .82, .95), pele, .026, 1.638], [bola(.024, .6, 1.2, .6), pele, 0, 1.705, .1], [bola(.024, .6, 1.2, .6), pele, 0, 1.705, -.1], [bola(.019, 1.1, 1.3, .8), pele, .116, 1.69], [bola(.015, .6, 1, 1.1), '#f4f4f2', .1, 1.733, .04], [bola(.015, .6, 1, 1.1), '#f4f4f2', .1, 1.733, -.04], [bola(.009, .7, 1, 1), '#16181c', .109, 1.733, .04], [bola(.009, .7, 1, 1), '#16181c', .109, 1.733, -.04], [caixa(.014, .01, .042), cab, .106, 1.76, .042], [caixa(.014, .01, .042), cab, .106, 1.76, -.042], [caixa(.01, .009, .045), '#8f4a3c', .108, 1.645, 0]];
+    const calota = (r, a, inc) => c.push([tampa(r, a).scale(1, 1.14, .9), cab, -.008, 1.722, 0, inc]);
+    if (estilo === 0) calota(.126, 1.42, .34); else if (estilo === 1) calota(.121, 1.3, .3); else if (estilo === 2) { calota(.122, 1.35, .34); c.push([bola(.07, 1.1, .62, 1), cab, .045, 1.835]); } else if (estilo === 3) c.push([bola(.15, .98, .95, 1), cab, -.035, 1.785]); else if (estilo === 4) { calota(.128, 1.5, .36); c.push([bola(.1, .55, 1.25, .95), cab, -.085, 1.64]); } else if (estilo === 5) { calota(.122, 1.3, .32); c.push([bola(.042, 1, 1, 1), cab, -.125, 1.8]); }
+    if (estilo === 6 || k.barba) c.push([bola(.085, .92, .62, .98), cab, .022, 1.618]);
+    const coxa = [[bola(.112, 1, 1, 1), calcao, 0, -.02], [cil(.11, .118, .25, 16), calcao, 0, -.135], [cil(.086, .062, .34, 16), pele, .004, -.28], [bola(.062, 1.04, 1, 1), pele, .006, -.44]], canela = [[cil(.061, .042, .36, 14), longa ? calcao : meia, 0, -.2], [bola(.06, .95, 1.9, .95), longa ? calcao : meia, -.016, -.135], [cil(.067, .065, .035, 14), longa ? calcao : det === meia ? cam : det, 0, -.04], [bola(.046, 1, 1, .95), longa ? calcao : meia, 0, -.37]];
+    const pe = [[bola(.05, 1, 1, .95), chut, 0, 0], [bola(.135, 1, .4, .42), chut, .055, -.03], [bola(.06, 1, .7, .85), chut, -.03, -.03], [caixa(.2, .018, .078), '#d4d9de', .065, -.064]];
+    const braco = [[bola(.076, 1, 1, 1), gol || longa ? cam : pad === 'v' ? det : cam, 0, 0], [cil(.072, .08, .18, 12), pad === 'v' && !longa ? det : cam, 0, -.09], [cil(.082, .082, .022, 12), det, 0, -.185], [cil(.045, .038, .17, 8), gol || longa ? cam : pele, 0, -.22]], ante = gol ? [[cil(.046, .04, .24, 8), cam, 0, -.11], [bola(.062, .7, 1.1, 1), '#f4f6f8', 0, -.275]] : [[bola(.04, 1, 1, 1), longa ? cam : pele, 0, 0], [cil(.038, .027, .23, 8), longa ? cam : pele, 0, -.115], [bola(.036, .62, 1.25, .95), pele, 0, -.262], [cil(.01, .012, .05, 5), pele, .028, -.245, 0, .5]];
+    const g = this.corpos[ch] = {}; for (const [n, v] of Object.entries({ tronco, quadril, cabeca: c, coxa, canela, pe, braco, ante })) g[n] = this.juntar(v); return g;
+  },
+  matModelo() { // o que todos os personagens dividem: texturas, olhos e as medidas que separam camisa, calção, meia e chuteira
+    if (this.modMat) return this.modMat; const tex = n => { const t = this.guardar(new T.Texture(IMG[n])); t.colorSpace = T.SRGBColorSpace; t.flipY = false; if (IMG[n].complete) t.needsUpdate = true; else IMG[n].addEventListener('load', () => { t.needsUpdate = true; }); return t; };
+    const lin = a => new T.Color().setRGB(a[0], a[1], a[2], T.SRGBColorSpace), mp = lin(MOD.media.pele), mc = lin([MOD.media.cabelo, MOD.media.cabelo, MOD.media.cabelo]).r, f = x => x.toFixed(4), molhado = !!this.molhado, d = DEC, B = d.bind, o = n => B[d.nome.indexOf(n)];
+    const contorno = (sh, forca) => { const k = sh.fragmentShader.includes('#include <opaque_fragment>') ? '#include <opaque_fragment>' : '#include <output_fragment>'; sh.fragmentShader = sh.fragmentShader.replace(k, 'float rimW = 1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0); outgoingLight += vec3(1.0, .96, .88) * pow(rimW, 2.6) * ' + (molhado ? forca * 1.7 : forca).toFixed(3) + ' + diffuseColor.rgb * .06;\n' + k); };
+    // medidas na pose em T do modelo (espaço do jogo): braço aberto em z, o resto pela altura
+    const ombro = Math.abs(o('upperarm_l').z), cot = Math.abs(o('lowerarm_l').z), punho = Math.abs(o('hand_l').z), joelho = o('calf_l').y, coxa = o('thigh_l').y;
+    const L = { ombro, manga: ombro + (cot - ombro) * .55, punho: punho - .012, pesc: o('neck_01').y + .03, nx: o('neck_01').x, cint: o('pelvis').y + .055, barra: joelho + (coxa - joelho) * .47, meia: joelho - .065, torn: o('foot_l').y + .028 };
+    const frag = `uniform vec3 uCam, uDet, uGola, uManga, uAnte, uMao, uCal, uBainha, uCoxa, uMeia, uBorda, uPele; uniform vec4 uPl; varying vec3 vRest;
+vec3 roupa(out float pl) { vec3 p = vRest; float az = abs(p.z), y = p.y; pl = 0.0;
+  if (y > 1.24 && az > ${f(L.ombro)}) { if (az < ${f(L.manga - .022)}) return uManga; if (az < ${f(L.manga)}) return uDet; if (az < ${f(L.punho)}) { pl = uPl.x; return uAnte; } pl = uPl.z; return uMao; }
+  float rN = length(vec2(p.x - ${f(L.nx)}, p.z));
+  if (y > ${f(L.pesc + .07)} || y > ${f(L.pesc - .06)} && rN < .066 || y > ${f(L.pesc + .005)} && p.x > ${f(L.nx + .025)}) { pl = 1.0; return uPele; }
+  if (y > ${f(L.pesc - .075)} && rN < .083) return uGola;
+  if (y > ${f(L.cint)}) { float li = 0.0; if (uPl.w > 2.5) li = step(abs(p.x + .015), .04) * step(.09, az) * step(y, 1.3); else if (uPl.w > 1.5) li = mod(floor(y / .1), 2.0); else if (uPl.w > .5) li = mod(floor((p.z + 1.0) / .085), 2.0); return mix(uCam, uDet, li); }
+  if (y > ${f(L.barra + .017)}) return uCal;
+  if (y > ${f(L.barra)}) return uBainha;
+  if (y > ${f(L.meia)}) { pl = uPl.y; return uCoxa; }
+  if (y > ${f(L.meia - .03)}) return uBorda;
+  if (y > ${f(L.torn)}) return uMeia;
+  return uMeia; }
+`;
+    const olho = this.guardar(new T.MeshLambertMaterial({ map: tex('olho') })); olho.userData.pessoa = true;
+    return this.modMat = { olho, pele: tex('pele'), texCab: tex('cabelo'), mc, contorno, cab: {}, kit: {}, frag, media: `vec3(${f(mp.r)}, ${f(mp.g)}, ${f(mp.b)})`, molhado };
+  },
+  matCabelo(hex) { const M = this.matModelo(); if (M.cab[hex]) return M.cab[hex]; const m = M.cab[hex] = this.guardar(new T.MeshLambertMaterial({ map: M.texCab })); m.color.set(hex).multiplyScalar(.85 / M.mc); m.userData.pessoa = true; m.onBeforeCompile = sh => M.contorno(sh, .2); m.customProgramCacheKey = () => 'wfmCab' + M.molhado; return m; },
+  matKit(k) { // um material por uniforme: as cores vão em uniforms e o shader decide, ponto a ponto, onde acaba a manga, o calção e a meia
+    const M = this.matModelo(), ch = Object.values(k).join('|'); if (M.kit[ch]) return M.kit[ch]; const { cam, det, meia, pele, pad, gol, chut, cal, longa } = k, calcao = cal || det, c = h => ({ value: new T.Color(h) });
+    const u = { uCam: c(cam), uDet: c(det), uGola: c(gol ? det : pad ? cam : det), uManga: c(gol || longa ? cam : pad === 'v' ? det : cam), uAnte: c(gol || longa ? cam : pele), uMao: c(gol ? '#f4f6f8' : pele), uCal: c(calcao), uCoxa: c(longa ? calcao : pele), uMeia: c(longa ? calcao : meia), uBorda: c(longa ? calcao : det === meia ? cam : det), uBainha: { value: new T.Color(calcao).multiplyScalar(.6) }, uPele: c(pele),
+      uPl: { value: new T.Vector4(gol || longa ? 0 : 1, longa ? 0 : 1, gol ? 0 : 1, gol || longa ? 0 : pad === 'v' ? 1 : pad === 'h' ? 2 : 3) } };
+    const m = M.kit[ch] = this.guardar(new T.MeshLambertMaterial({ map: M.pele })); m.userData.pessoa = true; m.customProgramCacheKey = () => 'wfmCorpo' + M.molhado;
+    m.onBeforeCompile = sh => { Object.assign(sh.uniforms, u);
+      sh.vertexShader = 'varying vec3 vRest;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
+      sh.fragmentShader = M.frag + sh.fragmentShader.replace('#include <map_fragment>', `if (vRest.y < .085) discard; float plR; vec3 corR = roupa(plR);
+#ifdef USE_MAP
+  vec3 txP = texture2D(map, vMapUv).rgb / ${M.media}; float txL = dot(txP, vec3(.3333));
+  corR *= mix(vec3(mix(1.0, txL, .12)), txP, plR);
+#endif
+  diffuseColor.rgb *= corR;`);
+      M.contorno(sh, .26); };
+    return m;
+  },
+  chuteira(cor) { // bico arredondado, calcanhar, cano baixo, solado escuro com travas, cadarço e a faixa da marca; medidas a partir do tornozelo
+    this.modBota = this.modBota || {}; if (this.modBota[cor]) return this.modBota[cor]; const { cil, caixa } = this.G, bola = (r, x, y, z) => new T.SphereGeometry(r, 16, 10).scale(x, y, z), cl = new T.Color(cor), luz = cl.r * .3 + cl.g * .59 + cl.b * .11;
+    const marca = luz < .08 ? '#f2f3f5' : luz > .7 ? '#15181d' : '#ffffff', laco = luz > .7 ? '#d6dae0' : luz < .08 ? '#2a2d33' : '#f2f3f5', sola = '#1b1d21', trava = '#a7adb4';
+    const p = [[bola(.127, 1, .1, .47), sola, .026, -.0662], [bola(.062, 1, .2, .95), sola, -.05, -.066], [bola(.123, 1, .4, .45), cor, .028, -.045], [bola(.058, 1, .9, .93), cor, -.052, -.031], [cil(.05, .057, .056, 14), cor, -.014, .0], [cil(.052, .052, .008, 14), marca, -.014, .027]];
+    for (const z of [.0547, -.0547]) p.push([caixa(.08, .012, .004), marca, .04, -.047, z, .38]);
+    for (const [x, y] of [[.03, .0055], [.052, .002], [.074, -.003]]) p.push([caixa(.008, .004, .034), laco, x, y, 0, -.25]);
+    for (const [x, z] of [[.115, .025], [.115, -.025], [.06, .032], [.06, -.032], [-.07, .026], [-.07, -.026]]) p.push([cil(.008, .008, .01, 6), trava, x, -.081, z]);
+    return this.modBota[cor] = this.juntar(p);
+  },
+  montarModelo(b, k, crianca) { // ossos soltos dentro da raiz (posição e giro calculados a cada quadro) e as malhas presas a eles
+    const d = DEC, M = this.matModelo(), cont = new T.Group(), ossos = d.lq.map(() => new T.Bone()); ossos.forEach(o => cont.add(o)); b.raiz.add(cont); const sk = new T.Skeleton(ossos, d.inv);
+    const malha = (g, mat) => { const m = new T.SkinnedMesh(g, mat); m.bind(sk, IDENT); m.boundingSphere = d.esfera; m.castShadow = true; b.raiz.add(m); return m; }, mc = this.matCabelo(k.cab);
+    malha(d.corpo, this.matKit({ cam: k.cam, det: k.det, meia: k.meia, pele: k.pele, pad: k.pad, gol: !!k.gol, chut: k.chut, cal: k.cal, longa: !!k.longa })); malha(d.olhos, M.olho); malha(d.sobr, mc);
+    const c = CABELOS[k.estilo]; if (c) malha(d.cab[c], mc); if (c === 'long' || c === 'buns') malha(d.cab.buzzed, mc); /* cabelo comprido não cobre o alto da cabeça: põe o raspado por baixo */ if (k.estilo === 6 || k.barba) malha(d.cab.beard, mc); if (crianca) ossos[d.iHead].scale.setScalar(1.22);
+    for (const n of ['foot_l', 'foot_r']) { const j = d.nome.indexOf(n), m = new T.Mesh(this.chuteira(k.chut), this.mPessoa || this.mCorpo); m.quaternion.copy(d.rq[j]).invert(); m.castShadow = true; ossos[j].add(m); } // chuteira presa ao osso do pé
+    b.mod = ossos; b.cabeca.position.y = 1.45; b.rosto.position.y = 1.578 - .82 * 1.715 - 1.45; b.rosto.scale.setScalar(.82); // o que vai na cabeça (boné, capacete) cai na cabeça do modelo
+    b.bracos.forEach((p, i) => p.position.set(-.06, 1.353, i ? .197 : -.197)); b.cotovelos.forEach(p => p.position.y = -.233); // bandeira e cartão na mão do modelo
+  },
+  moverModelo(b) { // copia a pose do boneco para os ossos do modelo
+    const d = DEC, c = b.corpo, W = d.W, Pw = d.Pw, os = b.mod, dt = this.dtp || 0; b.alS = (b.alS || 0) + ((b.alc || 0) - (b.alS || 0)) * (dt ? Math.min(1, dt * 12) : 1); b.alc = 0; const al = b.alS; qC.copy(c.quaternion); qP.multiplyQuaternions(qC, b.tronco.quaternion); qR.multiplyQuaternions(qP, b.cabeca.quaternion);
+    for (let i = 0; i < 2; i++) { qL[i].multiplyQuaternions(qC, b.pernas[i].quaternion); qK[i].multiplyQuaternions(qL[i], b.joelhos[i].quaternion); qF[i].multiplyQuaternions(qK[i], b.pes[i].quaternion); qA[i].multiplyQuaternions(qP, b.bracos[i].quaternion); qE[i].multiplyQuaternions(qA[i], b.cotovelos[i].quaternion);
+      if (al > .01) mao[i].set(0, CINTURA, 0).applyQuaternion(qC).add(c.position).add(v1.set(0, 1.405 - CINTURA, i ? .25 : -.25).applyQuaternion(qP)).add(v2.set(0, -.28, 0).applyQuaternion(qA[i])).add(v3.set(0, -.205, 0).applyQuaternion(qE[i])); // o punho que põe a palma onde ficava a luva do boneco antigo
+      jRig[i].set(0, -COXA, 0).applyQuaternion(qL[i]); v1.set(0, -CANELA, 0).applyQuaternion(qK[i]); alvo[i].set(0, QUADRIL, i ? .095 : -.095).applyQuaternion(qC).add(c.position).add(jRig[i]).add(v1).add(d.dPe[i]); }
+    for (let j = 0; j < d.J; j++) { const p = d.pai[j], q = W[j], s = d.lado[j], t = d.tipo[j];
+      if (p < 0) { q.multiplyQuaternions(qC, d.rq[j]); Pw[j].copy(d.rp[j]).applyQuaternion(qC).add(c.position); }
+      else { Pw[j].copy(d.lp[j]).applyQuaternion(W[p]).add(Pw[p]);
+        if (t === 0) q.multiplyQuaternions(W[p], d.lq[j]); else if (t === 1) q.multiplyQuaternions(qC, d.rq[j]); else if (t === 2) q.multiplyQuaternions(qT.slerpQuaternions(qC, qP, d.fat[j]), d.rq[j]); else if (t === 3) q.multiplyQuaternions(qP, d.rq[j]);
+        else if (t === 4) q.multiplyQuaternions(qT.slerpQuaternions(qP, qR, .5), d.rq[j]); else if (t === 5) q.multiplyQuaternions(qR, d.rq[j]); else if (t === 10) q.multiplyQuaternions(qF[s], d.rq[j]);
+        else if (t === 6 || t === 7 || t === 11) { q.multiplyQuaternions(t === 6 ? qA[s] : qE[s], d.rq[j]); os[j].scale.y = 1; if (al > .01) { // goleiro buscando a bola: a mão vai aonde ia a luva do boneco antigo
+          if (t === 6) { const A1 = d.A1[s], A2 = d.A2[s], S = Pw[j]; v1.subVectors(mao[s], S); const dist = v1.length(); kB[s] = 1 + (lim(dist / (A1 + A2), 1, 1.4) - 1) * al; const L1 = A1 * kB[s], L2 = A2 * kB[s], dd = lim(dist, .05, L1 + L2 - 1e-4); v1.normalize();
+            v2.set(0, -1, 0).applyQuaternion(qA[s]); v2.addScaledVector(v1, -v2.dot(v1)); if (v2.lengthSq() < 1e-6) { v2.set(-1, 0, 0).applyQuaternion(qP); v2.addScaledVector(v1, -v2.dot(v1)); } v2.normalize(); // o cotovelo dobra para o mesmo lado que o do boneco
+            const aa = (L1 * L1 - L2 * L2 + dd * dd) / (2 * dd), hh = Math.sqrt(Math.max(0, L1 * L1 - aa * aa)); v3.copy(v1).multiplyScalar(aa).addScaledVector(v2, hh).normalize(); v2.copy(BAIXO).applyQuaternion(qA[s]); qT.setFromUnitVectors(v2, v3); qT.multiply(qA[s]).multiply(d.rq[j]); q.slerp(qT, al); os[j].scale.y = kB[s]; }
+          else if (t === 7) { Pw[j].copy(d.lp[j]).multiplyScalar(kB[s]).applyQuaternion(W[p]).add(Pw[p]); v1.subVectors(mao[s], Pw[j]).normalize(); v2.copy(BAIXO).applyQuaternion(qE[s]); qT.setFromUnitVectors(v2, v1); qT.multiply(qE[s]).multiply(d.rq[j]); q.slerp(qT, al); os[j].scale.y = kB[s]; }
+          else { Pw[j].copy(d.lp[j]).multiplyScalar(kB[s]).applyQuaternion(W[p]).add(Pw[p]); q.slerp(qT.multiplyQuaternions(W[p], d.lq[j]), al); } } }
+        else if (t === 8) { // coxa: acha o joelho (lei dos cossenos) na mesma direção para onde o joelho do boneco aponta
+          const L1 = d.L1[s], L2 = d.L2[s], H = Pw[j]; v1.subVectors(alvo[s], H); const dd = lim(v1.length(), .05, L1 + L2 - 1e-4); v1.normalize(); v2.copy(jRig[s]).addScaledVector(v1, -jRig[s].dot(v1)); if (v2.lengthSq() < 1e-6) { v2.set(1, 0, 0).applyQuaternion(qL[s]); v2.addScaledVector(v1, -v2.dot(v1)); } v2.normalize();
+          const aa = (L1 * L1 - L2 * L2 + dd * dd) / (2 * dd), hh = Math.sqrt(Math.max(0, L1 * L1 - aa * aa)); v3.copy(v1).multiplyScalar(aa).addScaledVector(v2, hh).normalize(); v2.copy(BAIXO).applyQuaternion(qL[s]); qT.setFromUnitVectors(v2, v3); q.multiplyQuaternions(qT, qL[s]).multiply(d.rq[j]); }
+        else if (t === 9) { v1.subVectors(alvo[s], Pw[j]).normalize(); v2.copy(BAIXO).applyQuaternion(qK[s]); qT.setFromUnitVectors(v2, v1); q.multiplyQuaternions(qT, qK[s]).multiply(d.rq[j]); } }
+      os[j].position.copy(Pw[j]); os[j].quaternion.copy(q); }
+  },
+  boneco(a) { // a.papel: juiz, auxiliar, tecnico ou crianca; sem papel, é jogador
+    const papel = a.papel, k = a.kit || this.kit[a.lado], gol = !papel && a.slot[0] === 'GOL', time = this.cfg[a.lado.toLowerCase()].time, h = [...String(a.id)].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 9973, 7), cam = gol ? k.gol : k.camisa, det = gol ? '#1a1f28' : k.detalhe, pad = gol || a.kit || k.camisa !== time.cor ? '' : V.padrao(time), cab = V.CABELO[a.j.cabelo || 0], crianca = papel === 'crianca', b = { raiz: new T.Group(), corpo: new T.Group(), gol, v: 0, f: h % 100 / 100, pe: h % 4 ? 1 : 0, h };
+    const kk = { cam, det, meia: k.meia || (gol ? cam : h % 3 ? cam : det), pele: V.PELE[a.j.pele || 0], cab, estilo: crianca ? [0, 2, 3, 4, 5][h % 5] : h % 7, barba: !crianca && h % 4 === 1, gol, chut: a.j.chut && !papel ? a.j.chut : papel && !crianca ? '#15181d' : ['#15181d', '#f3f4f6', '#ff5a36', '#2fc4ff', '#d4f23c', '#ff4fa0'][h % 6], pad, cal: k.calcao || '', longa: papel === 'tecnico' || papel === 'policial' }, mod = a.id !== 'mascote' && decodificar(), G = mod ? {} : this.corpo(kk); // o mascote continua de fantasia, feito à mão
+    const por = (g, x, y, z, pai) => { const p = new T.Group(); if (g) { const m = new T.Mesh(g, this.mPessoa || this.mCorpo); m.castShadow = true; p.add(m); } p.position.set(x, y, z); pai.add(p); return p; }, eixo = (y, pai) => { const g = new T.Group(), d = new T.Group(); g.position.y = y; d.position.y = -y; g.add(d); pai.add(g); return [g, d]; };
+    por(G.quadril, 0, 0, 0, b.corpo); const [tronco, peito] = eixo(CINTURA, b.corpo), [cabeca, rosto] = eixo(PESCOCO, peito); Object.assign(b, { tronco, peito, cabeca, rosto }); por(G.tronco, 0, 0, 0, peito); por(G.cabeca, 0, 0, 0, rosto); if (crianca) cabeca.scale.setScalar(1.28);
+    b.pernas = [-.095, .095].map(z => por(G.coxa, 0, QUADRIL, z, b.corpo)); b.joelhos = b.pernas.map(p => por(G.canela, 0, -COXA, 0, p)); b.pes = b.joelhos.map(p => por(G.pe, 0, -CANELA, 0, p)); b.bracos = [-.25, .25].map(z => por(G.braco, 0, 1.405, z, peito)); b.cotovelos = b.bracos.map(p => por(G.ante, 0, -.28, 0, p));
+    const tinta = V.contraste(cam); if (!papel) {
+      const nome = a.j.nome.split(' ').pop().toUpperCase().slice(0, 12), n = this.faixaCorpo(a.id + gol, 128, 128, g => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 7; g.strokeStyle = cam; g.fillStyle = tinta; g.font = '800 84px Arial'; g.strokeText(a.j.num, 64, 80); g.fillText(a.j.num, 64, 80); g.font = '800 21px Arial'; g.strokeText(nome, 64, 18, 120); g.fillText(nome, 64, 18, 120); }); n.position.y = 1.21; n.userData.faixa = 'costas'; peito.add(n);
+      const marca = time.patro && time.patro.camisa; if (marca) { const f = this.faixaCorpo(a.lado + gol + 'f', 256, 52, g => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = tinta; g.strokeStyle = cam; g.lineWidth = 8; g.font = '800 34px Arial'; const s = marca.toUpperCase(); g.strokeText(s, 128, 28, 246); g.fillText(s, 128, 28, 246); }, true); f.position.y = 1.25; f.userData.faixa = 'frente'; peito.add(f); }
+    }
+    if (a.id !== 'mascote' && !a.kit) { const e = new T.Mesh(this.gEsc = this.gEsc || this.guardar(new T.PlaneGeometry(.082, .094)), this.escudoMat(a.lado)); e.position.set(.157, 1.36, -.085); e.rotation.y = Math.PI / 2 + .24; e.userData.faixa = 'escudo'; peito.add(e); } // escudo no peito
+    if (papel === 'auxiliar') { const { cil, caixa } = this.G, m = new T.Mesh(this.gBand = this.gBand || this.juntar([[cil(.012, .012, .5, 6), '#e8e8e8', 0, -.46], [caixa(.02, .24, .3), '#f5d21b', 0, -.56, .15], [caixa(.022, .12, .15), '#e0331f', 0, -.5, .075], [caixa(.022, .12, .15), '#e0331f', 0, -.62, .225]]), this.mCorpo); b.cotovelos[1].add(m); }
+    if (papel === 'policial') { const { cil, caixa } = this.G, m = new T.Mesh(this.gBone = this.gBone || this.juntar([[cil(.105, .112, .075, 14), '#10203f', 0, 1.795], [caixa(.1, .014, .17), '#0b1730', .12, 1.765], [caixa(.012, .03, .03), '#f2c230', .11, 1.8]]), this.mCorpo); rosto.add(m); const n = this.faixaCorpo('policia', 128, 64, g => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = '800 27px Arial'; g.fillText('POLÍCIA', 64, 34, 120); }); n.position.y = 1.29; n.userData.faixa = 'costas'; peito.add(n); }
+    if (papel === 'juiz') { const m = b.cartao = new T.Mesh(this.gCard = this.gCard || this.guardar(new T.BoxGeometry(.012, .13, .09)), this.mCard = this.mCard || this.guardar(new T.MeshBasicMaterial({ color: 0xf2d21b }))); m.position.y = -.35; m.visible = false; b.cotovelos[1].add(m); }
+    if (mod) { this.montarModelo(b, kk, crianca); // número, patrocínio e escudo assentados no peito e nas costas do modelo
+      for (const o of peito.children) { const f = o.userData.faixa; if (f === 'costas') { o.position.x = -.012; o.position.y += .035; o.scale.set(1.22, .8, .9); } else if (f === 'frente') { o.position.set(-.012, 1.235, 0); o.scale.set(.95, 1, .85); } else if (f === 'escudo') o.position.set(.132, 1.3, -.07); }
+      b.cotovelos[1].children.forEach(o => { o.position.y += .07; }); }
+    b.raiz.add(b.corpo); b.raiz.scale.setScalar(ESCALA * (mod ? ESC_MOD : 1) * (crianca ? .62 + h % 5 * .015 : .97 + h % 7 * .01)); this.s.add(b.raiz); if (mod) this.moverModelo(b); return b;
+  },
+  virar(b, al, dt) { const k = dt ? 1 - Math.exp(-dt * 20) : 1; b.ry = b.ry === undefined || !dt ? al : b.ry + volta(al - b.ry) * k; b.raiz.rotation.y = b.ry; },
+  medirPasso(b, a, dt) { // velocidade para a frente e para o lado, em metros por segundo
+    const c = Math.cos(a.dir), s = Math.sin(a.dir); let vx = a.vel * c, vy = a.vel * s; if (b.px !== undefined && dt > 0) { const dx = a.x - b.px, dy = a.y - b.py; if (Math.hypot(dx, dy) < Math.max(2, dt * 40)) { vx = dx / dt; vy = dy / dt; } else b.vf = undefined; } if (dt > 0 || b.px === undefined) { b.px = a.x; b.py = a.y; } else return;
+    const f = vx * c + vy * s, l = vy * c - vx * s, k = b.vf === undefined ? 1 : 1 - Math.exp(-dt * 11), antes = b.vf || 0; if (b.vf === undefined) { b.vf = f; b.vl = l; b.ac = 0; } b.vf += (f - b.vf) * k; b.vl += (l - b.vl) * k; b.ac += (lim((b.vf - antes) / Math.max(dt, .008), -14, 14) - b.ac) * Math.min(1, dt * 6);
+  },
+  posar(b, a, t) {
+    t = t || 0; if (b.junta && !(isFinite(b.cy) && isFinite(b.f))) { b.junta = null; b.cy = undefined; b.f = 0; b.vf = undefined; b.giro = 0; b.baixo = 0; } // um número inválido não pode apagar o boneco
+    const dt = this.dtp || 0; this.medirPasso(b, a, dt); const esc = b.raiz.scale.y, vf = b.vf || 0, vl = b.vl || 0, real = Math.hypot(vf, vl), gira = Math.min(1.1, Math.abs(b.giro || 0) * .28), sp = Math.min(9.5, Math.max(real, gira)) / (esc / ESCALA), r = suave(2.1, 4, sp), z = suave(5.2, 8.2, sp), w = suave(.18, 1, sp), c = b.corpo, P = b.pernas, J = b.joelhos, F = b.pes, A = b.bracos, Q = b.cotovelos, R = b.tronco, N = b.cabeca, ar = Math.sin(t * 1.8 + b.h) * .5 + .5;
+    const cad = Math.min(2.5, mix(.72 + .3 * sp, 1.08 + .12 * sp, r)); if (sp > .12) b.f = (b.f + dt * cad) % 1; if (this.donoBola === a && a.passo !== undefined && sp > 1.2 && !a.acao && !b.gol) { const alvo = ((a.passo / 6.2832 + .22 - b.pe * .5) % 1 + 1) % 1, d = ((alvo - b.f + 1.5) % 1) - .5; b.f = (b.f + d * Math.min(1, dt * 5) + 1) % 1; } const st = mix(.6, mix(.42, .31, z), r), D = Math.min(1.25, sp / ESCALA * st / cad), frente = real > .15 ? vf / real : 1, lado = real > .15 ? vl / real : 0, u0 = b.f, gk = b.gol && !a.acao && sp < 2.4, pronto = !a.papel && !a.acao && sp < 1.4 && this.olho && Math.hypot(this.olho.x - a.x, this.olho.y - a.y) < 16 ? 1 : 0;
+    b.baixo = (b.baixo || 0) + ((gk ? .1 : pronto ? .035 : 0) - (b.baixo || 0)) * Math.min(1, dt * 6 || 1);
+    b.raiz.position.set(a.x - 52.5, a.alt || 0, a.y - 34); if (b.gol && a.acao && ['mergulha', 'levanta', 'defende'].includes(a.acao)) { if (b.ry === undefined) b.ry = -a.dir; } else if (b.gol) this.virar(b, -a.dir, dt); else b.raiz.rotation.y = -a.dir; b.raiz.visible = !(a.alt < -9); if (!b.raiz.visible) return;
+    const onda = Math.cos(4 * Math.PI * (u0 - st / 2)), baixa = mix(.012 + .006 * ar, mix(.032, .062, r) + .012 * z, w) + b.baixo; c.position.set(0, -baixa + w * onda * mix(.014, -.03, r), 0); c.rotation.set(w * Math.sin(2 * Math.PI * u0) * mix(.035, .02, r), 0, 0);
+    // pernas: escolhe onde o pé deve estar e dobra o joelho para chegar lá
+    for (const i of [0, 1]) {
+      const u = (u0 + i * .5) % 1; let q, h, tomb; if (u < st) { const k = u / st, sai = Math.max(0, (k - .55) / .45); q = .5 - k; h = .1 * sai * sai * (1 + .4 * r); tomb = k < .18 ? .24 * (1 - k / .18) * (1 - z) : -.85 * Math.pow(sai, 1.4); } else { const k = (u - st) / (1 - st); q = -.5 + k * k * (3 - 2 * k) + .13 * Math.sin(Math.PI * k) * k; h = mix(.1, mix(.33, .5, z), r) * Math.sin(Math.PI * Math.pow(k, .78)) + .1 * (1 - k) * (1 - k) * (1 - k); tomb = mix(-.85, .24 * (1 - z), suave(0, .9, k)); }
+      const abre = (gk ? .13 : .035 + b.baixo * 1.6) * (i ? 1 : -1), px = mix(i ? -.035 : .055, q * D * frente - .05 * z, w), pz = mix(abre, q * D * lado * .85 + (i ? -.03 : .03) * r * (1 - Math.abs(lado)), w), py = .077 + h * w - (QUADRIL + c.position.y);
+      const d = lim(Math.hypot(px, Math.hypot(py, pz)), .3, COXA + CANELA - .002), jo = Math.PI - Math.acos(lim((COXA * COXA + CANELA * CANELA - d * d) / (2 * COXA * CANELA), -1, 1)), co = Math.atan2(px, Math.hypot(py, pz)) + Math.acos(lim((COXA * COXA + d * d - CANELA * CANELA) / (2 * COXA * d), -1, 1));
+      P[i].rotation.set(-Math.atan2(pz, -py), 0, co); J[i].rotation.set(0, 0, -jo); F[i].rotation.set(0, 0, lim(tomb * w - co + jo, -1.15, .7));
+    }
+    // tronco, cabeça e braços giram ao contrário das pernas
+    const vai = Math.cos(2 * Math.PI * u0), inc = .03 * w + .1 * r + .11 * z + lim((b.ac || 0) * .02, -.16, .16) * w * frente + b.baixo * 2.2; R.rotation.set(-c.rotation.x * .8, vai * w * mix(.1, .24, r), -inc);
+    let olha = 0, desce = 0; if (this.olho && a.olha !== false) { const dx = this.olho.x - a.x, dy = this.olho.y - a.y, al = volta(Math.atan2(dy, dx) - a.dir), d = Math.hypot(dx, dy); if (Math.abs(al) < 2.4) olha = -lim(al, -1.05, 1.05) * .8; desce = d < 3.5 ? -.38 * (1 - d / 3.5) : 0; }
+    N.rotation.set(0, olha - R.rotation.y * .9, inc * .7 + desce);
+    const braco = (i, x, zz, q, y) => { A[i].rotation.set(x, 0, zz); Q[i].rotation.set(0, y === undefined ? (i ? .3 : -.3) : y, q); }, perna = (i, q, j, x, p) => { P[i].rotation.set(x === undefined ? (i ? -.04 : .04) : x, 0, q); J[i].rotation.set(0, 0, j); F[i].rotation.set(0, 0, p === undefined ? lim(-(q + j) * .75, -.9, .6) : p); }, amp = mix(.34, mix(.62, .98, z), r);
+    for (const i of [0, 1]) { const v = (i ? vai : -vai), g = v * amp * w - .12 * r * w; braco(i, (i ? -1 : 1) * (.12 + .05 * r + .02 * ar + b.baixo * 1.5), g + .05 * (1 - w) + b.baixo * 3.2, mix(.2 + b.baixo * 5, mix(.35, 1.38 + .3 * v, r), w)); }
+    if (gk) { braco(0, .34, .4, .85); braco(1, -.34, .4, .85); c.position.y += Math.abs(Math.sin(t * 3)) * .012; }
+    const B = b.gol && this.bolaJogo, tem = B && B.z > .45 && B.z < 1.75 && Math.hypot(B.x - a.x, B.y - a.y) < .95 && Math.hypot(B.vx || 0, B.vy || 0) < 1; if (tem && !a.acao) { this.maos(b, B, braco, 1); N.rotation.z -= .12; } // bola nas mãos
+    const perdeu = !a.acao && !b.gol && this.perdeu && a.id === this.perdeu.id && this.t > this.perdeu.de && this.t < this.perdeu.ate, ac = perdeu ? 'cabeca' : a.acao, ta = perdeu ? this.t - this.perdeu.de : a.ta, id = b.h, pe = b.pe, o = 1 - pe, s = pe ? 1 : -1, dom = this.relJogo !== undefined && a.tDom !== undefined ? this.relJogo - a.tDom : 9;
+    if (!ac && !b.gol && this.donoBola === a && dom >= 0 && dom < .34) { const q = Math.sin(Math.PI * dom / .34); perna(pe, .5 * q - .05, -.55 * q - .1, undefined, -.35 * q); R.rotation.z -= .1 * q; N.rotation.z += .3 * q; braco(o, (o ? -1 : 1) * .55 * q, .35, .5); } // domínio: amortece a bola com o pé
+    if (ac === 'chuta') { // corpo abre, perna passa e o braço contrário equilibra
+      const q = lim(ta / .5, 0, 1), f = a.forca === undefined ? .85 : a.forca, sobe = suave(0, .42, q), fim = suave(.5, 1, q), alto = sobe * (1 - fim); perna(pe, -.25 + (1.15 + .6 * f) * alto - .05 * fim, -.62 * (1 - sobe) - .5 * fim - .08, undefined, -.5 * (1 - fim)); perna(o, -.08 - .25 * alto, -.22 - .12 * alto, undefined, -.25 * alto * f);
+      c.position.y = -.03 + .07 * Math.sin(Math.PI * q) * f; c.rotation.x = -s * .17 * (1 - fim) * f; R.rotation.set(0, s * mix(.42, -.5, sobe) * (1 - fim) * f, mix(.1, -.32, sobe) * f * (1 - fim * .7)); braco(o, -s * -1.15 * (1 - fim * .7) * f - s * -.12, mix(-.5, 1.05, sobe) * f, .35); braco(pe, -s * .5, mix(.3, -.95, sobe) * f, .3); N.rotation.set(0, -R.rotation.y * .7, -.3 * (1 - fim));
+    } else if (ac === 'cabeceia') { const q = lim(ta / .6, 0, 1), g = suave(0, .3, q), salto = Math.sin(Math.PI * mix(.38, 1, q)); c.position.y = salto * .58 - .02; R.rotation.set(0, 0, mix(.42, -.55, g) * (1 - suave(.6, 1, q))); N.rotation.set(0, 0, mix(.3, -.45, g)); perna(0, mix(-.5, .35, g) * salto, -1.25 * salto, .12, -.6); perna(1, mix(-.35, .15, g) * salto, -1.05 * salto, -.12, -.6); braco(0, .95, mix(.9, -.5, g), .9); braco(1, -.95, mix(.9, -.5, g), .9); }
+    else if (ac === 'comemora' && this.festaGol(a, b, sp, ta, { braco, perna, c, R, N })) { /* artilheiro e abraço em grupo */ }
+    else if (ac === 'cabeca') { const e = suave(0, .3, ta); braco(0, .45, .1 + 2.3 * e, 1.8 * e, -.7 * e); braco(1, -.45, .1 + 2.3 * e, 1.8 * e, .7 * e); N.rotation.z = .35 * e; R.rotation.z = .06 * e; } // perdeu a chance: mãos na cabeça
+    else if (ac === 'comemora') {
+      const q = Math.abs(Math.sin(ta * 5.6 + id)), n = id % 5; if (sp > 1.6) { if (n < 2) { braco(0, 1.5, .1, .05, 0); braco(1, -1.5, .1, .05, 0); c.rotation.x = Math.sin(ta * 2.4) * .24; } else if (n === 2) braco(1, -.2, 2.9, .1, 0); else { braco(0, .35, 2.6 + q * .3, .5); braco(1, -.35, 2.6 + q * .3, .5); } N.rotation.z = .25; }
+      else if (n === 0) { c.position.y = q * .34; perna(0, .35 * q, -.95 * q - .1); perna(1, .2 * q, -.95 * q - .1); braco(1, -.25, 2.75 - q * .5, .9 - q * .7); braco(0, .2, .5, 1.5); } // soco no ar
+      else if (n === 1) { c.position.y = -.03; R.rotation.z = .16; N.rotation.z = .28; braco(0, 1.45, .25, .12, 0); braco(1, -1.45, .25, .12, 0); } // braços abertos
+      else if (n === 2) { c.position.y = -QUADRIL + .5; perna(0, .15, -1.6, undefined, -1); perna(1, .15, -1.6, undefined, -1); R.rotation.z = .3; N.rotation.z = .3; braco(0, .7, 2.2, .4); braco(1, -.7, 2.2, .4); } // de joelhos
+      else if (n === 3) { braco(0, .16, 2.95, .05, 0); braco(1, -.16, 2.95, .05, 0); N.rotation.z = .5; R.rotation.z = .08; } // aponta para o céu
+      else { c.position.y = q * .4; perna(0, .1, -.9 * q - .1); perna(1, .1, -.9 * q - .1); braco(0, .45, 2.7, .3); braco(1, -.45, 2.7, .3); }
+    } else if (ac === 'senta' || ac === 'pilota') { // dirigindo (mãos no volante) ou pilotando a moto (mãos no guidão); o quadril fica na altura da raiz
+      const moto = ac === 'pilota', vira = lim(a.volante || 0, -1, 1); c.position.set(0, -QUADRIL + .02, 0); c.rotation.set(0, 0, 0); perna(0, moto ? 1.05 : 1.5, moto ? -1.45 : -1.55, moto ? .2 : .1, moto ? .35 : .1); perna(1, moto ? 1.05 : 1.5, moto ? -1.45 : -1.55, moto ? -.2 : -.1, moto ? .35 : .1);
+      R.rotation.set(vira * .08, 0, moto ? -.32 : .08); N.rotation.set(0, -vira * .25, moto ? .22 : -.02); braco(0, .2 + vira * .25, moto ? 1.25 : 1.05, moto ? .35 : .75); braco(1, -.2 + vira * .25, moto ? 1.25 : 1.05, moto ? .35 : .75);
+    } else if (ac === 'hino') { R.rotation.set(0, 0, .02); N.rotation.set(0, Math.sin(t * .4 + id) * .06, .08 + Math.sin(t * 2.1 + id) * .015); braco(0, .1, .03, .08); braco(1, -.12, .5, 1.95, 1.15); } // mão no peito
+    else if (ac === 'sentido') { R.rotation.set(0, 0, .02); N.rotation.set(0, Math.sin(t * .35 + id) * .1, .05); braco(0, .1, .03, .1); braco(1, -.1, .03, .1); }
+    else if (ac === 'abraco') { braco(0, 1.45, .1, .35); braco(1, -1.45, .1, .35); R.rotation.x = Math.sin(t * 1.4) * .03; }
+    else if (ac === 'danca') { const q = Math.sin(ta * 5); c.position.y = Math.abs(q) * .13 - .03; c.rotation.y = Math.sin(ta * 2.5) * .5; R.rotation.set(q * .2, q * .25, -.05); braco(0, 1.9 + q * .6, .3, .6); braco(1, -1.9 + q * .6, .3, .6); perna(0, .35 * Math.max(0, q), -.7 * Math.max(0, q) - .1); perna(1, .35 * Math.max(0, -q), -.7 * Math.max(0, -q) - .1); }
+    else if (ac === 'lamenta') { const n = id % 4; if (n < 2) { R.rotation.z = -.14; N.rotation.set(0, 0, n ? .25 : -.3); braco(0, .45, 2.3, 1.75, -.7); braco(1, -.45, 2.3, 1.75, .7); } else if (n === 2) { R.rotation.z = -.2; N.rotation.set(0, 0, -.45); braco(0, .62, -.25, 1.2, -1.2); braco(1, -.62, -.25, 1.2, 1.2); } else { c.position.y = -.28; perna(0, .85, -1.35); perna(1, .85, -1.35); R.rotation.z = -.62; N.rotation.set(0, 0, -.3); braco(0, .12, .85, .3); braco(1, -.12, .85, .3); } }
+    else if (ac === 'empurra') { const q = Math.sin(ta * 7 + id * 1.7); R.rotation.set(0, q * .12, -.2 - .12 * q); c.position.x = .07 * q; braco(0, .1, 1.45 + .25 * q, .35 - .3 * q); braco(1, -.1, 1.45 - .25 * q, .35 + .3 * q); perna(0, .4, -.45); perna(1, -.42, -.15); N.rotation.set(0, 0, .1); }
+    else if (ac === 'segura' || ac === 'ergue') { const q = ac === 'ergue' ? lim(ta * 1.6, 0, 1) : 0, e = q * q * (3 - 2 * q); braco(0, .12, 1.05 + 1.95 * e, .55 - .5 * e); braco(1, -.12, 1.05 + 1.95 * e, .55 - .5 * e); R.rotation.set(0, 0, .06 * e); N.rotation.set(0, 0, .4 * e - .15 * (1 - e)); c.position.y = e * Math.abs(Math.sin(ta * 3.2)) * .1; if (this.trofeu) { if (this.trofeu.parent !== c) c.add(this.trofeu); this.trofeu.scale.setScalar(.6); this.trofeu.position.set(.42 - .36 * e, 1.02 + .88 * e, 0); this.trofeu.rotation.y = Math.PI / 2; } }
+    else if (ac === 'carrinho') { const q = suave(0, .22, ta), v = suave(.62, .95, ta); c.rotation.set(.22 * q, 0, 1.36 * q * (1 - v)); c.position.y = .1 * q * (1 - v); R.rotation.set(0, 0, -.62 * q); N.rotation.set(0, 0, -.35 * q); perna(pe, .22 * q, -.08, undefined, -.2); perna(o, .85 * q, -1.75 * q, undefined, -.3); braco(o, -s * -.7, -.9 * q, .25); braco(pe, -s * .9, .6 * q, .5); } // desliza e se levanta
+    else if (ac === 'caido') { const q = suave(0, .75, ta); c.rotation.set((id % 2 ? 1 : -1) * 2.7 * q, 0, -1.48 * suave(0, .2, ta)); c.position.y = .17; R.rotation.z = -.25; perna(0, .3 + .9 * q, -.5 - 1.1 * q); perna(1, .1, -.3); braco(0, .4, 1.1, 1.1); braco(1, -.4, mix(2.2, 1, q), .8); N.rotation.set(0, 0, -.2); } // rola e segura a perna
+    else if (ac === 'mergulha') { // deita para o lado do chute
+      const esq = a.x < 52.5; this.virar(b, esq ? 0 : Math.PI, dt); const S = a.salto, vq = S && S.v || 4.5, q = Math.min(1, ta * vq), K = S ? GK.corpo(S) : { ang: 1.35, sobe: .7 }, cai = lim((ta - 1 / vq) * 2.6, 0, 1), l = (esq ? 1 : -1) * (S ? S.s : a.lado_m); // as luvas chegam ao ponto onde a bola passa
+      c.rotation.set(l * (K.ang + (1.5 - K.ang) * cai) * q, 0, 0); c.position.y = (K.sobe / ESCALA * q) * (1 - cai * cai) + .16 * q * (.3 + .7 * cai); if (S && S.gy !== undefined) b.raiz.position.z = a.y + (K.y - a.y) * q - 34; const imp = Math.sin(Math.PI * lim(ta * vq * 1.6, 0, 1)), B2 = this.bolaJogo, junto = B2 ? Math.hypot(B2.x - a.x, B2.y - a.y, B2.z) : 9; R.rotation.set(l * .12 * q, -l * .22 * q, -.08 * q - .22 * cai * (junto < 3 ? 1 : .4)); N.rotation.set(-l * .22 * q, 0, .1); c.position.y -= .12 * imp * (1 - q);
+      braco(0, -2.8 * q, .25 * q, .12, 0); braco(1, 2.8 * q, .25 * q, .12, 0); if (B2 && junto < 4.2) this.maos(b, B2, braco, suave(.25, .95, q) * (junto < 3.3 ? 1 : (4.2 - junto) / .9), .11); /* as luvas procuram a bola */ const ba = l > 0 ? 0 : 1; perna(ba, mix(.35, .95, imp) * q + .25 * cai, -1.25 * q - .35 * cai, undefined, -.5); perna(1 - ba, -.12 * q + .35 * cai, -.18 - .7 * cai, (l > 0 ? -1 : 1) * .12 * q, -.6);
+    } else if (ac === 'levanta') { // sai do chão: apoia, ajoelha e fica de pé
+      const l = (a.x < 52.5 ? 1 : -1) * (a.salto ? a.salto.s : a.lado_m), q = suave(0, .8, ta), m = Math.sin(Math.PI * q); this.virar(b, a.x < 52.5 ? 0 : Math.PI, dt); c.rotation.set(l * 1.5 * (1 - q) * (1 - .25 * m), 0, -.12 * m); c.position.y = .16 * (1 - q) - .34 * m; R.rotation.set(0, 0, -.45 * m - .22 * (1 - q)); N.rotation.set(0, 0, .25 * m);
+      perna(0, mix(.35, 0, q) + 1.0 * m, -.7 * (1 - q) - 1.55 * m); perna(1, mix(.35, 0, q) + .45 * m, -.7 * (1 - q) - 1.3 * m); if (B && Math.hypot(B.x - a.x, B.y - a.y) < 2.6 && Math.hypot(B.vx || 0, B.vy || 0) < 1) this.maos(b, B, braco, 1); else { braco(l > 0 ? 1 : 0, (l > 0 ? -1 : 1) * .5, .35, .25); braco(l > 0 ? 0 : 1, (l > 0 ? 1 : -1) * .35, .7, .8); }
+    } else if (ac === 'defende') { // bola em cima dele: fecha os braços na altura dela
+      const esq = a.x < 52.5, alt = (tem ? B.z : a.salto ? a.salto.z : 1.2) / ESCALA, q = Math.min(1, ta * 6), ab = Math.max(0, .95 - alt); this.virar(b, esq ? 0 : Math.PI, dt); const g = lim(1.57 + (alt - (tem ? 1.45 : 1.35) + ab * .5) * 1.5, .15, 2.9) * q; c.position.y = alt > 1.75 ? (alt - 1.75) * q : -ab * .42 * q; c.rotation.set(0, 0, -ab * .55 * q); R.rotation.set(0, 0, 0); N.rotation.set(0, 0, 0); braco(0, .14, g, .25); braco(1, -.14, g, .25); if (B && Math.hypot(B.x - a.x, B.y - a.y) < 2.4) this.maos(b, B, braco, q); N.rotation.z = lim((alt - 1.3) * .6, -.45, .4); perna(0, .6 * ab * q, -1.5 * ab * q - .1); perna(1, -.2 * ab * q, -1.2 * ab * q - .1);
+    } else if (ac) (POSES[ac] || (() => {}))({ braco, perna, c, R, N, A, Q, ta, t, id, a, b, vai, w, s, q: Math.sin(ta * 2 + id) });
+    if (!ac && a.ginga) { // fintas: cada uma mexe quadril, pernas e ombros do seu jeito
+      const q = a.tg, l = a.gs || 1, f = Math.max(0, 1 - q / .6), on = Math.sin(q * 15);
+      if (a.ginga === 'corte') { R.rotation.x = l * .34 * f; c.rotation.x = -l * .3 * f; perna(l > 0 ? 1 : 0, .55 * f, -.4, l * -.42 * f); }
+      else if (a.ginga === 'pedalada') { const i = on > 0 ? 0 : 1, m = Math.abs(on); perna(i, .75 * m, -.35 * m - .15, (i ? -1 : 1) * .62 * m); perna(1 - i, -.12, -.3); R.rotation.x = (i ? -1 : 1) * .26 * m; c.position.y = -.05; braco(0, .9, .3 * on, .5); braco(1, -.9, -.3 * on, .5); }
+      else if (a.ginga === 'roleta') { c.rotation.y = l * Math.PI * 2 * Math.min(1, q / .5); braco(0, 1.1, .2, .4); braco(1, -1.1, .2, .4); perna(0, .35, -.7); perna(1, -.2, -.3); }
+      else if (a.ginga === 'elastico') { const m = Math.sin(Math.min(1, q / .42) * Math.PI * 2); perna(pe, .6, -.4, m * .62); perna(o, -.2, -.35); R.rotation.x = -m * .3; c.rotation.x = m * .16; }
+      else if (a.ginga === 'caneta') { R.rotation.z = -.22 * f; perna(pe, .95 * f, -.2); c.rotation.x = l * .22 * Math.sin(Math.min(1, q / .4) * Math.PI); }
+    }
+    if (b.cartao) b.cartao.visible = ac === 'cartao';
+    this.suavizar(b, a); if (b.mod) this.moverModelo(b);
+  },
+  maos(b, B, braco, peso, abre) { // leva as duas luvas até a bola, dobrando o cotovelo: vale em pé, no salto e no chão
+    b.alc = Math.max(b.alc || 0, peso === undefined ? 1 : peso); // o modelo, de braço mais curto, usa isto para a mão chegar à bola
+    const v = this.vMao = this.vMao || new T.Vector3(), m = this.mMao = this.mMao || new T.Matrix4(), BR = .28, AN = .3; b.peito.updateWorldMatrix(true, false); m.copy(b.peito.matrixWorld).invert(); v.set(B.x - 52.5, .155 + B.z, B.y - 34).applyMatrix4(m);
+    for (const i of [0, 1]) { const l = i ? 1 : -1, x = v.x - .02, y = v.y - 1.405, z = v.z + l * (abre || .1) - l * .25, r = lim(Math.hypot(x, y, z), .12, BR + AN - .004), e = Math.PI - Math.acos(lim((BR * BR + AN * AN - r * r) / (2 * BR * AN), -1, 1)), d = Math.hypot(x, y, z) || 1, s = Math.asin(lim(x / d, -1, 1)), cima = y > 0, psi = cima ? Math.PI - s : s, phi = cima ? Math.atan2(z, y) : Math.atan2(-z, -y), th = psi - Math.acos(lim((BR * BR + r * r - AN * AN) / (2 * BR * r), -1, 1));
+      const A = b.bracos[i].rotation, p = peso === undefined ? 1 : peso; braco(i, A.x + volta(phi - A.x) * p, mix(A.z, th, p), mix(b.cotovelos[i].rotation.z, e, p), 0); }
+  },
+  suavizar(b, a) { // junta uma pose na outra, para o corpo não dar saltos; o goleiro no voo segue exato, por causa da bola
+    const dt = this.dtp || 0, v = b.junta || (b.junta = [b.corpo, b.tronco, b.cabeca, ...b.pernas, ...b.joelhos, ...b.pes, ...b.bracos, ...b.cotovelos].map((o, i) => ({ o, perna: i > 2 && i < 9, x: o.rotation.x, y: o.rotation.y, z: o.rotation.z }))), exato = !dt || dt > .2 || a.acao === 'mergulha' && a.ta > .06 || a.acao === 'defende' && a.ta > .06, k = exato ? 1 : 1 - Math.exp(-dt * (a.acao === 'chuta' ? 34 : 18)), kp = exato ? 1 : a.acao ? k : 1 - Math.exp(-dt * 90);
+    let g = a.dir - (b.dirA === undefined ? a.dir : b.dirA); g = volta(g); b.dirA = a.dir; if (dt) b.giro = (b.giro || 0) + ((exato ? 0 : g / dt) - (b.giro || 0)) * Math.min(1, dt * 7); if (!a.acao) b.corpo.rotation.x += lim((b.giro || 0) * .011 * Math.min(8, b.vf || 0), -.34, .34); // inclina o corpo na curva
+    for (const j of v) { const r = j.o.rotation, q = j.perna ? kp : k; j.x += (r.x - j.x) * q; j.y += (r.y - j.y) * q; j.z += (r.z - j.z) * q; r.set(j.x, j.y, j.z); } const p = b.corpo.position; if (b.cy === undefined || exato) b.cy = p.y; b.cy += (p.y - b.cy) * Math.min(1, dt * 26); p.y = exato ? p.y : b.cy;
+  }
+});
+// poses das cenas: aquecimento, entrada, arbitragem. Cada uma mexe só no que precisa; o que sobra vem da passada
+const POSES = {
+  alonga({ braco, perna, c, R, N, ta, id }) { // cada jogador começa em um exercício e troca a cada 3 segundos
+    const n = (Math.floor(ta / 3) + id) % 5, q = Math.sin(ta * 2.2), e = suave(0, .5, ta % 3) * (1 - suave(2.6, 3, ta % 3));
+    if (n === 0) { perna(0, -.25 * e, -2.25 * e - .1, undefined, -.7 * e); braco(0, .12, -.75 * e, .5 * e); braco(1, -1.35 * e - .1, .2, .15, 0); R.rotation.set(.05 * e, 0, -.05); } // puxa o pé atrás
+    else if (n === 1) { R.rotation.set(0, 0, -1.35 * e); N.rotation.set(0, 0, -.2); braco(0, .05, 1.5 * e, .05, 0); braco(1, -.05, 1.5 * e, .05, 0); perna(0, .06, -.08); perna(1, .06, -.08); } // mãos nos pés
+    else if (n === 2) { R.rotation.set(0, q * .75, 0); N.rotation.set(0, q * .2, 0); braco(0, .95, .3, 1.5); braco(1, -.95, .3, 1.5); perna(0, .05, -.15, .2); perna(1, .05, -.15, -.2); } // gira o tronco
+    else if (n === 3) { c.position.y = -.2 * e; perna(0, .95 * e, -1.05 * e); perna(1, -.75 * e, -.45 * e, undefined, -.5 * e); R.rotation.set(0, 0, -.05); braco(0, .1, .55 * e, .6); braco(1, -.1, .55 * e, .6); } // passada funda
+    else { R.rotation.set(.38 * e, 0, 0); braco(0, .5, -.1, 1.3, -1.2); braco(1, -2.75 * e - .1, 0, .15, 0); perna(0, .04, -.1, .2); perna(1, .04, -.1, -.2); } // inclina de lado
+  },
+  polichinelo({ braco, perna, c, ta, id }) { const q = Math.abs(Math.sin(ta * 5 + id)); c.position.y = Math.abs(Math.sin(ta * 10 + id * 2)) * .09 - .02; braco(0, .15 + 2.6 * q, 0, .1, 0); braco(1, -.15 - 2.6 * q, 0, .1, 0); perna(0, .03, -.1, .34 * q); perna(1, .03, -.1, -.34 * q); },
+  joelho({ braco, perna, c, ta, id, R }) { const q = Math.sin(ta * 9 + id), a0 = Math.max(0, q), a1 = Math.max(0, -q); c.position.y = Math.abs(q) * .06 - .02; perna(0, 1.45 * a0, -1.5 * a0 - .08); perna(1, 1.45 * a1, -1.5 * a1 - .08); braco(0, .15, -q * .8, 1.5); braco(1, -.15, q * .8, 1.5); R.rotation.set(0, q * .15, -.06); },
+  maodada({ braco, a, c, id, t, b }) { const l = a.mao > 0 ? 1 : 0; if (a.papel === 'crianca') braco(l, l ? -.75 : .75, 1.1 + Math.sin(b.f * 12.6) * .08, .25, 0); else braco(l, l ? -.36 : .36, .12 + Math.sin(b.f * 12.6) * .05, .12, 0); }, // de mãos dadas
+  bolanamao({ braco }) { braco(1, -.3, .25, 1.05, 1.0); }, // juiz com a bola junto do corpo
+  pegabola({ braco, R, N, ta }) { const q = Math.sin(Math.PI * lim(ta / 1.1, 0, 1)); R.rotation.z = -.35 * q; N.rotation.set(0, 0, -.2 * q); braco(0, .1, 1.15 * q + .1, .4); braco(1, -.1, 1.15 * q + .1, .4); },
+  cumprimenta({ braco, R, N, ta }) { const q = Math.sin(ta * 8) * .08; braco(1, -.08, 1.12 + q, .42, 0); R.rotation.set(0, .12, -.05); N.rotation.set(0, 0, 0); },
+  acena({ braco, N, ta, id }) { braco(1, -.35, 2.65, .35 + Math.sin(ta * 7 + id) * .4, 0); N.rotation.z = .12; },
+  aplaude({ braco, ta, id }) { const q = Math.abs(Math.sin(ta * 8 + id)); braco(0, .32 * q + .02, 1.25, .95, -.45); braco(1, -.32 * q - .02, 1.25, .95, .45); },
+  apita({ braco, N, id }) { braco(1, -.15, 1.15, 1.75, .75); N.rotation.set(0, 0, 0); braco(0, .2, 1.5, .05, 0); },
+  aponta({ braco }) { braco(0, .2, 1.55, .03, 0); },
+  cartao({ braco, N }) { braco(1, -.12, 2.95, .05, 0); N.rotation.z = .12; },
+  bandeira({ braco }) { braco(1, -.1, 2.95, .03, 0); },
+  tecnico({ braco, perna, c, R, N, ta, t, id, a }) { // técnico: orienta, cobra, bate palma; comemora e lamenta com o time
+    const h = a.humor; if (h === 'festa') { const q = Math.abs(Math.sin(ta * 7)); c.position.y = q * .22; braco(0, .3, 2.75, .35); braco(1, -.3, 2.75, .35); perna(0, .3 * q, -.7 * q - .08); perna(1, .3 * q, -.7 * q - .08); N.rotation.z = .3; return; }
+    if (h === 'lamenta') { braco(0, .45, 2.35, 1.8, -.7); braco(1, -.45, 2.35, 1.8, .7); R.rotation.z = -.12; N.rotation.z = .25; return; }
+    const n = (Math.floor((t + id * .7) / 3.6) + id) % 5, q = Math.sin(ta * (a.tenso ? 9 : 5) + id);
+    if (n === 0 || a.tenso && n !== 3) { braco(1, -.25, 1.55 + q * .35, .25 + .2 * q, 0); braco(0, .5 + .2 * q, 1 + q * .3, .7); N.rotation.z = .08; } // aponta e grita
+    else if (n === 1) { braco(0, .62, -.25, 1.2, -1.2); braco(1, -.62, -.25, 1.2, 1.2); } // mãos na cintura
+    else if (n === 2) { braco(0, .32 * Math.abs(q) + .02, 1.25, .95, -.45); braco(1, -.32 * Math.abs(q) - .02, 1.25, .95, .45); } // palmas
+    else if (n === 3) { braco(0, .15, .55, 2.1, .9); braco(1, -.15, .55, 2.1, -.9); R.rotation.z = -.05; } // braços cruzados
+    else { braco(0, .5, .9 + q * .4, .6); braco(1, -.6, 1.1 - q * .5, .7); } // orienta com as mãos
+  },
+  banco({ braco, perna, c, R, N, ta, t, id, a }) { // reserva sentado, mãos nos joelhos; pula no gol do time
+    c.position.set(0, -QUADRIL + .03, 0); c.rotation.set(0, 0, 0); perna(0, 1.5, -1.5, .12, .05); perna(1, 1.5, -1.5, -.12, .05); const h = a.humor;
+    if (h === 'festa') { const q = Math.abs(Math.sin(ta * 6 + id)); c.position.y += q * .06; braco(0, .3, 2.7 + q * .2, .4); braco(1, -.3, 2.7 + q * .2, .4); N.rotation.z = .3; R.rotation.z = .1; return; }
+    if (h === 'lamenta') { braco(0, .45, 2.3, 1.8, -.7); braco(1, -.45, 2.3, 1.8, .7); R.rotation.z = -.3; return; }
+    R.rotation.z = a.tenso ? -.32 : -.12 + Math.sin(t * .5 + id) * .05; N.rotation.set(0, Math.sin(t * .3 + id * 2) * .3, a.tenso ? .15 : .05); braco(0, .12, .95, .5); braco(1, -.12, .95, .5);
+  },
+  orienta({ braco, ta, id }) { const q = Math.sin(ta * 2.6 + id); braco(0, .5, .9 + q * .4, .6); braco(1, -.6, 1.1 - q * .5, .7); }
+};
+L3.POSES = POSES;
+
+// ---------- arbitragem dentro de campo ----------
+const ROUPA = { camisa: '#f4d03a', detalhe: '#15181d', calcao: '#15181d', meia: '#15181d', gol: '#f4d03a' }, ROUPAS = [ROUPA, { ...ROUPA, camisa: '#23b5c4' }, { ...ROUPA, camisa: '#1c2026', detalhe: '#e8e8e8' }, { ...ROUPA, camisa: '#e0476b' }];
+const corLonge = (a, b) => { const p = new T.Color(a), q = new T.Color(b); return Math.hypot(p.r - q.r, p.g - q.g, p.b - q.b); };
+L3.roupaJuiz = function () { return this.roupaJ = this.roupaJ || ROUPAS.map(r => [Math.min(...['CASA', 'FORA'].flatMap(l => [corLonge(r.camisa, this.kit[l].camisa), corLonge(r.camisa, this.kit[l].gol) * 1.4])), r]).sort((a, b) => b[0] - a[0])[0][1]; };
+L3.trio = function () { const n = [...String((this.cfg.arbitro || {}).nome || 'Juiz')].reduce((s, c) => s + c.charCodeAt(0), 0); return ['juiz', 'auxiliar', 'auxiliar'].map((papel, i) => ({ id: 'arb' + i, papel, lado: 'CASA', kit: this.roupaJuiz(), slot: ['MEI'], j: { nome: 'Juiz', num: '', pele: (n + i * 3) % 5, cabelo: (n + i) % 4 }, x: 52.5, y: 34, vel: 0, dir: 0, passo: 0, acao: null, ta: 0, lado_m: 1 })); };
+L3.arbitragem = function (co, dt) { // o juiz acompanha a jogada na diagonal e os auxiliares seguem a linha da defesa
+  const e = co.evento || {}, mostra = !this.semJuiz && co.P.size > 13 && e.tipo !== 'ENTRADA' && this.camera !== 'penalti' && this.camera !== 'livre'; if (!this.juizes) { if (!mostra) return; this.juizes = this.trio(); this.juizes[0].x = 45; this.juizes[0].y = 40; this.juizes[1].y = 69.1; this.juizes[2].y = -1.1; this.bJuizes = this.juizes.map(a => this.boneco(a)); }
+  this.bJuizes.forEach(b => b.raiz.visible = mostra); if (!mostra) return; const B = co.bola, J = this.juizes, vai = (a, x, y, v) => { const dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy), q = Math.min(v, d * 1.5), p = q < .35 ? 0 : Math.min(d, q * dt); if (p) { a.x += dx / d * p; a.y += dy / d * p; } const al = p && q > 1.6 ? Math.atan2(dy, dx) : Math.atan2(B.y - a.y, B.x - a.x); a.dir += volta(al - a.dir) * Math.min(1, dt * 7); a.vel = dt ? p / dt : 0; a.ta += dt; };
+  if (e !== this.evJ) { this.evJ = e; const a = J[0]; a.acao = e.tipo === 'CARTAO' ? 'cartao' : e.tipo === 'FALTA' || e.tipo === 'CONFUSAO' ? 'apita' : e.tipo === 'GOL' || e.tipo === 'PENALTI' ? 'aponta' : null; a.ta = 0; if (a.acao === 'cartao' && this.mCard) this.mCard.color.set(e.resultado === 'VERMELHO' ? 0xd3202a : 0xf2d21b); for (const i of [1, 2]) { J[i].acao = e.tipo === 'IMPEDIMENTO' && (i === 1) === (B.x < 52.5) ? 'bandeira' : null; J[i].ta = 0; } } if (J[0].acao && J[0].ta > 2.4) J[0].acao = null; if (J[1].ta > 3) J[1].acao = null; if (J[2].ta > 3) J[2].acao = null;
+  const s = co.posse === 'FORA' ? -1 : 1, k = (B.x - 52.5) / 52.5; let x = lim(B.x - s * 9, 12, 93), y = lim(B.y + (B.y > 34 ? -9 : 9) + k * 4, 8, 60); for (const a of co.P.values()) { const dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy); if (d < 2.2 && d > .01) { x += dx / d * (2.2 - d); y += dy / d * (2.2 - d); } } vai(J[0], x, y, 7.2);
+  const linha = L => { const v = []; for (const a of co.P.values()) if (a.lado === L) v.push(a.x); v.sort((p, q) => L === 'CASA' ? p - q : q - p); return v[1] === undefined ? 52.5 : v[1]; }; vai(J[1], lim(Math.min(linha('CASA'), B.x), .5, 52), 69.1, 7.6); vai(J[2], lim(Math.max(linha('FORA'), B.x), 53, 104.5), -1.1, 7.6);
+  J.forEach((a, i) => this.posar(this.bJuizes[i], a, this.t || 0));
+};
+// ---------- comemoração do artilheiro e abraço em grupo ----------
+L3.festaGol = function (a, b, sp, ta, { braco, perna, c, R, N }) { // devolve false para usar a comemoração de sempre
+  const A = this.autorGolId; if (!A) return false; const t = this.t || 0;
+  if (a.id !== A) { // companheiros: correm até o artilheiro e se abraçam, pulando juntos
+    const P = this.ultCo && this.ultCo.P && this.ultCo.P.get(A); if (!P || sp > 1.4 || ta < .8 || Math.hypot(a.x - P.x, a.y - P.y) > 3.4) return false;
+    const q = Math.abs(Math.sin(t * 6.5)); c.position.y = q * .13; R.rotation.z = -.2; N.rotation.z = .05; braco(0, .55, 1.4, 1.2); braco(1, -.55, 1.4, 1.2); perna(0, .25 * q, -.5 * q - .08); perna(1, .25 * q, -.5 * q - .08); return true;
+  }
+  const nome = (this.cfg.comemora || {})[a.id] || '', est = /avi/i.test(nome) ? 1 : /dan/i.test(nome) ? 2 : /cora/i.test(nome) ? 4 : /sil/i.test(nome) ? 5 : /mortal/i.test(nome) ? 6 : (b.h + (this.nGol || 0)) % 4, q = Math.abs(Math.sin(ta * 5.6));
+  const joelhos = () => { c.position.y = -QUADRIL + .5; perna(0, .15, -1.6, undefined, -1); perna(1, .15, -1.6, undefined, -1); };
+  if (sp > 1.6) { // correndo para a torcida
+    if (est === 0 && ta > .9) { joelhos(); R.rotation.z = .38; N.rotation.z = .5; braco(0, 1.25, 1.1, .2, 0); braco(1, -1.25, 1.1, .2, 0); } // desliza de joelhos
+    else if (est === 1) { braco(0, 1.5, .1, .05, 0); braco(1, -1.5, .1, .05, 0); c.rotation.x = Math.sin(ta * 2.4) * .26; N.rotation.z = .25; } // aviãozinho
+    else if (est === 3) { braco(1, -.2, 2.9, .1, 0); N.rotation.z = .3; } // aponta para o céu correndo
+    else { braco(0, .35, 2.6 + q * .3, .5); braco(1, -.35, 2.6 + q * .3, .5); N.rotation.z = .25; } // punhos para cima
+    return true;
+  }
+  if (est === 0) { joelhos(); R.rotation.z = .3; N.rotation.z = .45; braco(0, .9, 2.45, .3); braco(1, -.9, 2.45, .3); } // de joelhos, braços para o alto
+  else if (est === 1) { c.position.y = -.03; R.rotation.z = .16; N.rotation.z = .3; braco(0, 1.45, .25, .12, 0); braco(1, -1.45, .25, .12, 0); } // braços abertos para a torcida
+  else if (est === 2) { const d = Math.sin(ta * 5); c.position.y = Math.abs(d) * .13 - .03; c.rotation.y = Math.sin(ta * 2.5) * .5; R.rotation.set(d * .2, d * .25, -.05); braco(0, 1.9 + d * .6, .3, .6); braco(1, -1.9 + d * .6, .3, .6); perna(0, .35 * Math.max(0, d), -.7 * Math.max(0, d) - .1); perna(1, .35 * Math.max(0, -d), -.7 * Math.max(0, -d) - .1); } // dancinha
+  else if (est === 3) { braco(0, .16, 2.95, .05, 0); braco(1, -.16, 2.95, .05, 0); N.rotation.z = .5; R.rotation.z = .08; } // aponta para o céu
+  else if (est === 4) { braco(0, .3, 2.5, 1.95, 0); braco(1, -.3, 2.5, 1.95, 0); N.rotation.z = .2; } // coração para a torcida
+  else if (est === 5) { braco(1, -.32, 1.2, 2.45, 0); braco(0, .12, .25, .3); N.rotation.z = -.05; } // pede silêncio
+  else { if (b.mortal !== this.nGol) { b.mortal = this.nGol; b.tMortal = t; } const k = (t - b.tMortal) / .85; if (k < 1) { const s = Math.sin(Math.PI * k); c.position.y = s * 1.05; c.rotation.z = Math.PI * 2 * k; perna(0, 1.4 * s, -2.1 * s); perna(1, 1.4 * s, -2.1 * s); braco(0, .4, 1.8 * s + .4, .5); braco(1, -.4, 1.8 * s + .4, .5); } else { braco(0, .35, 2.7, .3); braco(1, -.35, 2.7, .3); N.rotation.z = .3; } } // mortal para trás
+  return true;
+};
+// ---------- banco: técnico na área técnica e reservas sentados, reagindo ao jogo ----------
+L3.banco = function (co, dt) {
+  const e = co.evento || {}, mostra = !this.semBanco && this.op.camera !== 'livre' && co.P.size > 13 && e.tipo !== 'ENTRADA' && this.camera !== 'penalti' && !this.trofeu;
+  if (!this.reservas) { if (!mostra) return; this.reservas = []; for (const L of ['CASA', 'FORA']) { const l = L === 'CASA' ? -1 : 1, time = this.cfg[L.toLowerCase()].time || {}, h = [...String(time.nome || L)].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 9973, 3);
+      this.reservas.push({ id: 'tec' + L, papel: 'tecnico', lado: L, kit: { camisa: h % 3 ? '#1f242c' : '#e8ebee', detalhe: this.kit[L].camisa, calcao: '#1a2129', meia: '#1a2129' }, slot: ['MEI'], j: { nome: 'Técnico', num: '', pele: h % 5, cabelo: h % 4 }, x: 52.5 + l * 6.5, y: 70.1, base: 52.5 + l * 6.5, vel: 0, dir: -Math.PI / 2, passo: 0, acao: 'tecnico', ta: h % 7 });
+      for (let i = 0; i < 3; i++) this.reservas.push({ id: 'res' + L + i, papel: 'reserva', lado: L, slot: ['MEI'], j: { nome: 'Reserva', num: '', pele: (h + i * 3) % 5, cabelo: (h + i) % 4 }, x: 52.5 + l * (11.5 + i * 2.6), y: 72.3, alt: .55, vel: 0, dir: -Math.PI / 2, passo: 0, acao: 'banco', ta: i * 1.7 }); }
+    this.bReservas = this.reservas.map(a => { const b = this.boneco(a); if (a.papel === 'reserva') b.raiz.traverse(o => { o.castShadow = false; }); return b; }); } // reservas ficam sob a cobertura: sem sombra, que pesa
+  if (!mostra) { this.bReservas.forEach(b => b.raiz.visible = false); return; }
+  const t = this.t || 0, B = co.bola, tor = co.torcida || {}, olho = this.olho; this.olho = B;
+  this.reservas.forEach((a, i) => { const L = a.lado, festa = this.tGol !== undefined && t - this.tGol < 9, lt = this.lamT && this.lamT[L];
+    a.humor = festa ? (this.golLado === L ? 'festa' : 'lamenta') : lt !== undefined && t > lt && t - lt < 2.4 ? 'lamenta' : null; a.tenso = (tor[L] || 0) > .62; a.ta += dt;
+    if (a.papel === 'tecnico') { const alvo = a.base + lim((B.x - 52.5) * .1, -2.6, 2.6), d = alvo - a.x; if (Math.abs(d) > .5) a.x += Math.sign(d) * Math.min(Math.abs(d), dt * 1.3); }
+    this.posar(this.bReservas[i], a, t); });
+  this.olho = olho;
+};
+const desenhar = L3.desenhar;
+L3.desenhar = function (co, dt) { // a cabeça dos bonecos procura a bola
+  this.dtp = dt; this.bolaJogo = co.bola; this.olho = co.olho === null ? null : co.olho || co.bola; this.ultCo = co; this.arbitragem(co, dt); this.banco(co, dt); this.extras(co); if (this.fogos) this.fogos.anda(dt); return desenhar.call(this, co, dt);
+};
+L3.extras = function (co) { // bolas a mais no aquecimento
+  const v = co.bolas || []; this.maisBolas = this.maisBolas || []; while (this.maisBolas.length < v.length) { const m = new T.Mesh(this.bola.geometry, this.bola.material); m.castShadow = true; this.s.add(m); this.maisBolas.push(m); } this.maisBolas.forEach((m, i) => { const b = v[i]; m.visible = !!b; if (b) { m.position.set(b.x - 52.5, .155 + (b.z || 0), b.y - 34); m.rotation.z = -b.x / .155; m.rotation.x = b.y / .155; } });
+};
+})(window);

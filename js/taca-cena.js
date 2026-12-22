@@ -1,0 +1,20 @@
+/* ENTREGA DA TAÇA em 3D: o time campeão no palco e o capitão erguendo a taça, uma diferente para cada campeonato. */
+(function (W) {
+'use strict';
+const WF = W.WFM, M = WF.Motor, Som = WF.Som, esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+function abrir(o) { // { time, outro, titulares, formacao, comp, nomeComp, ano, tecnico, opcoes, aoFim }
+  const el = document.createElement('div'); el.className = 'ergue'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', `${o.time.nome} levanta a taça`); const tema = WF.Festas.TEMA[o.comp] || []; el.style.setProperty('--c2', tema[1] || '#f2b705');
+  el.innerHTML = `<section class="palco"></section><canvas class="fx"></canvas><div class="ergue-txt"><small></small><h2></h2></div><button class="btn ouro">Pular</button>`; document.body.appendChild(el); const $ = s => el.querySelector(s), cfg = { casa: { time: o.time, formacao: o.formacao, titulares: o.titulares }, fora: { time: o.outro, formacao: '4-3-3' }, clima: 'noite', seed: 7, publico: 1, visita: 0, mosaico: true, regras: {}, comp: o.comp }; let leitor, vivo = true, t = 0, ult = performance.now(), para = null, subiu = false;
+  try { leitor = new WF.Leitor3D($('.palco'), cfg, { daltonico: o.opcoes.daltonico, camera: 'livre' }); leitor.podio(WF.Tacas.modelo(W.THREE, o.comp)); } catch (e) { console.warn('Taça em 3D não abriu:', e.message); if (leitor) leitor.fechar(); el.remove(); return o.aoFim(); }
+  const J = o.titulares.map(id => o.time.jogadores.find(j => j.id === id)).filter(Boolean), cap = J.filter(j => j.pos !== 'GOL').sort((a, b) => M.geral(b) + b.idade - M.geral(a) - a.idade)[0] || J[0], P = new Map(); let k = 0;
+  for (const j of J) { const c = j === cap, i = c ? 0 : k++; P.set(j.id, { id: j.id, lado: 'CASA', j, slot: [j.pos === 'GOL' ? 'GOL' : 'MEI', 50, 34], x: 52.5 + (c ? 0 : (i - (J.length - 2) / 2) * 1.12), y: c ? 35.7 : 33 - i % 2 * .5, alt: c ? .56 : .9, vel: 0, dir: Math.PI / 2, passo: i, acao: c ? 'segura' : 'abraco', ta: i * .3, lado_m: 1 }); }
+  const co = { P, bola: { x: 52.5, y: 60, z: -2 }, evento: { tipo: 'ESPERA', time: 'CASA' }, posse: 'CASA', torcida: { CASA: .5, FORA: .2 }, painel: { g: 'x', t: String(o.ano) } }, cam = (de, para, fov, corta) => { leitor.livre = { de, para, fov, corta }; }, b = $('button');
+  $('.ergue-txt small').textContent = o.nomeComp + ' ' + o.ano; $('.ergue-txt h2').textContent = 'O capitão ' + cap.nome + ' vai levantar a taça'; cam([-5, 2.6, 9.5], [0, 2.2, 1], 36, true); Som.ambiente(o.opcoes.som);
+  function fim() { if (!vivo) return; vivo = false; if (para) para(); leitor.fechar(); Som.ambiente(false); el.remove(); o.aoFim(); }
+  function ergue() { subiu = true; t = Math.max(t, 2.6); const c = P.get(cap.id); c.acao = 'ergue'; c.ta = 0; for (const a of P.values()) if (a !== c) { a.acao = 'comemora'; a.ta = 0; } co.evento = { tipo: 'TITULO', time: 'CASA' }; co.torcida.CASA = 1; $('.ergue-txt h2').textContent = o.time.nome + ' é campeão!'; $('.ergue-txt').insertAdjacentHTML('beforeend', `<p>Capitão: <b>${esc(cap.nome)}</b> · Técnico: <b>${esc(o.tecnico)}</b></p>`); b.textContent = 'Continuar'; Som.gol(); Som.fanfarra(Object.keys(WF.Festas.TEMA).indexOf(o.comp) + 1, .9); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) para = WF.Festas.efeito($('canvas.fx'), tema[3] || 'papel', [tema[0] || '#15426b', tema[1] || '#f2b705', o.time.cor, o.time.cor2, '#ffffff']); }
+  b.onclick = () => subiu ? fim() : ergue(); b.focus({ preventScroll: true });
+  requestAnimationFrame(function laco(agora) { if (!vivo) return; const dt = M.clamp((agora - ult) / 1000 || 0, 0, .1); ult = agora; t += dt; for (const a of P.values()) a.ta += dt; if (!subiu && t > 2.6) ergue(); if (!subiu) cam([-5 + t * 1.5, 2.6, 9.5 - t * .7], [0, 1.6, 1], 36); else { const q = t - 2.6; cam([Math.sin(q * .16) * 7, 2.7 + Math.min(2.4, q * .22), 10 + Math.min(5, q * .4)], [0, 2, 0], 44); } Som.empolgar(co.torcida.CASA); leitor.desenhar(co, dt); requestAnimationFrame(laco); });
+  abrir.estado = () => ({ t, subiu, fim, ergue });
+}
+WF.Taca = { abrir };
+})(window);
