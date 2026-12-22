@@ -265,7 +265,7 @@ class Leitor3D {
     this.donoBola = co.com || null; this.relJogo = co.relogio;
     for (const a of co.P.values()) { vistos.add(a.id); let b = this.bonecos.get(a.id); if (b && b.gol !== (a.slot[0] === 'GOL')) { this.s.remove(b.raiz); b = null; } if (!b) this.bonecos.set(a.id, b = this.boneco(a)); this.posar(b, a, this.t); const pen = this.camera === 'penalti'; b.raiz.visible = !(a.alt < -9) && !pen || pen && Math.hypot(a.x - 52.5 - this.cam.position.x, a.y - 34 - this.cam.position.z) > 4.6; if (a.marca && !pen) this.marcar(a, a.marca - 1); }
     for (const [id, b] of this.bonecos) if (!vistos.has(id)) { this.s.remove(b.raiz); this.bonecos.delete(id); }
-    const B = co.bola; let x = B.x - 52.5, z = B.y - 34; const dx = x - this.bola.position.x, dz = z - this.bola.position.z; this.bola.position.set(x, RAIO + B.z, z); this.bola.rotation.z -= dx / RAIO; this.bola.rotation.x += dz / RAIO; this.rastrear(dx, dz); this.mirar(co.mira); this.balancarRede(x, B.z, z, dx, dz, dt); this.pouso(B);
+    const B = co.bola; let x = B.x - 52.5, z = B.y - 34; const dx = x - this.bola.position.x, dz = z - this.bola.position.z; this.bola.position.set(x, RAIO + B.z, z); if (this.bolaViva) this.bolaViva(B, dt); /* curva e sombra: bola3d.js */ this.bola.rotation.z -= dx / RAIO; this.bola.rotation.x += dz / RAIO; this.rastrear(dx, dz); this.mirar(co.mira); this.balancarRede(x, B.z, z, dx, dz, dt); this.pouso(B);
     const gol = co.evento.tipo === 'GOL'; this.chances(co); this.animarTorcida(co); this.festejar(co, dt); this.vivo(co, dt);
     if (co.foco) { x = co.foco.x - 52.5; z = co.foco.y - 34; }
     // câmeras

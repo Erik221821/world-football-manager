@@ -149,7 +149,7 @@ Object.assign(K, {
   // ---------- TVs e câmeras: quanto maior o clube e a moral com a torcida, mais gente transmite ----------
   tvs(C, jogo, imp) {
     const a = this.time(C, jogo.casa), b = this.time(C, jogo.fora), moral = t => { const h = this.humano(C, t.id); return h && !t.selecao ? (this.fe(h) >= 72 ? 1 : this.fe(h) < 35 ? -1 : 0) : 0; }, f = M.clamp(Math.max(this.faixaMarca(a) + moral(a), this.faixaMarca(b) + moral(b)) + (imp >= .7 ? 1 : 0) - (imp ? 0 : 1), 1, 5);
-    const lista = TVS ? TVS[jogo.comp] || TVS[D.DIVISOES[a.div]] || TVS.outros : null, n = [0, 1, 1, 2, 3, 4][f]; return { f, cameras: [0, 2, 4, 7, 11, 16][f], canais: lista && f > 1 ? lista.slice(0, n) : ['TV Grande Área'] };
+    const lista = TVS ? TVS[jogo.comp] || TVS[D.DIVISOES[a.div]] || TVS.outros : null, tvs = lista ? lista.slice() : ['TV Grande Área']; return { f, cameras: [0, 2, 4, 7, 11, 16][f], canais: tvs }; // o pacote de canais do campeonato (transmissao.js sorteia um)
   },
   // ---------- auxiliar: como jogar contra cada adversário ----------
   dicasRival(C, h, jogo) {

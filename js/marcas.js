@@ -21,18 +21,37 @@ raiz.WFM.MARCAS_REAIS = {
   }
 };
 })(typeof window !== 'undefined' ? window : globalThis);
-/* Emissoras por liga ou copa. São INVENTADAS para o jogo (o jogo é público na internet: nada de nome de emissora real).
-   Logotipo, cores, vinhetas e bordões de cada uma ficam em transmissao.js. A primeira da lista chega primeiro. */
+/* Emissoras por liga ou copa, como na vida real: cada campeonato tem o seu pacote de canais (aberta, cabo, streaming...).
+   São TODAS INVENTADAS para o jogo (o jogo é público na internet: nada de nome, logotipo ou vinheta de emissora real).
+   Logotipo, cores, idioma, vinhetas e bordões de cada uma ficam em transmissao.js. No automático, cada jogo sorteia um canal
+   do pacote; clássico e final vão para o canal premium do pacote, se houver. */
 (function (raiz) {
 'use strict';
-const GA = 'TV Grande Área', AR = 'Arena Esportes', RP = 'Resenha Play', PR = 'Prisma+', P1 = 'Pitch One', TS = 'Turbo Sports', BR_ = 'Bola na Rede', RA = 'Rádio Arquibancada TV';
-const BR = [PR, GA, AR, RP], MUNDO = [GA, RP, P1, AR], FORA = [P1, TS, PR, AR];
+const GA = 'TV Grande Área', AR = 'Arena Esportes', RP = 'Resenha Play', PR = 'Prisma+', P1 = 'Pitch One', TS = 'Turbo Sports', BR_ = 'Bola na Rede', RA = 'Rádio Arquibancada TV',
+  TE = 'TV Terrão', PL = 'Planeta Bola', CO = 'Cóndor Deportes', JA = 'Jaguar Fútbol', RB = 'Redbrick Sports', TL = 'Touchline+', GR = 'La Grada TV', CU = 'Curva Uno', FL = 'Flutlicht Sport', BA = 'Ballon Rond TV', BC = 'Bancada TV', TR = 'Tribün Spor';
+const MUNDO = [PL, RP, PR];
 raiz.WFM.EMISSORAS = {
-  A: BR, B: [AR, TS, BR_, RP], C: [BR_, RA, AR, RP], D: [RA, RP, BR_, GA], copa: [PR, GA, AR, TS],
-  ING: FORA, ESP: [P1, PR, TS, AR], ITA: [PR, P1, AR, TS], ALE: [P1, TS, AR, PR], FRA: [P1, PR, RP, AR], POR: [AR, P1, GA, BR_],
-  ARG: [TS, P1, AR, GA], SAU: [P1, TS, PR, AR], EUA: [P1, PR, TS, RP], HOL: [P1, AR, TS, BR_], TUR: [P1, TS, AR, PR], MEX: [TS, P1, AR, GA],
-  lib: [TS, GA, PR, AR], sula: [TS, GA, RP, AR], ucl: [PR, TS, P1, RP], uel: [RP, TS, P1, AR], mdc: MUNDO, mundial: MUNDO, inter: MUNDO, cm: [GA, RP, AR, BR_],
-  elcon: [GA, AR, BR_, RP], eleur: [P1, AR, TS, GA], cam: [GA, AR, TS, P1], eur: [GA, AR, RP, P1], fifa: [GA, AR, P1, RP], nlu: [P1, AR, TS, GA],
-  outros: [P1, TS, AR, BR_]
+  // Brasil: aberta e streamer dividem a Série A; o premium fica com os jogos grandes
+  A: [GA, RP, PR, AR], B: [AR, RP, BR_], C: [BR_, RA, TE], D: [TE, RA], copa: [PR, GA, TS],
+  // ligas de fora: canais do próprio país, falando a língua de lá
+  ING: [TL, RB, P1], CHP: [RB, P1], fac: [RB, TL],
+  ESP: [GR, PR, P1], SEG: [GR], rey: [GR, P1],
+  ITA: [CU, PR, P1], SBI: [CU], cit: [CU],
+  ALE: [FL, P1, TL], ZWE: [FL], dfb: [FL, P1],
+  FRA: [BA, P1], LDX: [BA], cfr: [BA],
+  POR: [BC, AR], PSE: [BC], tpt: [BC, AR],
+  ARG: [CO, TS], PNA: [CO], car: [CO],
+  SAU: [P1, TL, TS], ksc: [P1],
+  EUA: [TL, JA, P1], uso: [TL, JA],
+  MEX: [JA, TS],
+  HOL: [P1, TL], EER: [P1], knv: [P1],
+  TUR: [TR, P1], BIR: [TR], tkp: [TR],
+  // copas continentais e mundiais
+  lib: [PR, GA, CO, TS], sula: [TS, RP, CO], ucl: [PR, TL, P1], uel: [TL, RP, TS], conc: [JA, TL], afc: [P1, TS],
+  mdc: MUNDO, mundial: MUNDO, inter: MUNDO, cm: [GA, PL, RP],
+  // seleções
+  elcon: [GA, AR, CO], eleur: [P1, TL], elafr: [P1, PL], elasi: [P1], elcnc: [JA, TL], eloce: [P1],
+  cam: [GA, PL, CO], eur: [PL, P1, TL], can: [P1, PL], asi: [P1, PL], ouro: [JA, TL], nlu: [P1, TL], nlc: [JA, P1], fifa: [GA, PL, AR],
+  pre: [RP, BR_], amistoso: [RP, GA, AR], CNV: [P1, TS], outros: [P1, TS, AR]
 };
 })(typeof window !== 'undefined' ? window : globalThis);

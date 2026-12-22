@@ -234,6 +234,10 @@ No menu, abra **Testes do jogo**. Quem tem Node pode rodar `node testes/rodar.js
 | `js/chegada3d.js` | Escolta, fachada e rua do estádio |
 | `js/classicos.js`, `js/voz.js`, `js/narrador.js` | Melodias conhecidas, voz e narradores |
 | `js/corpo3d.js` | Bonecos, movimentos e arbitragem em 3D |
+| `lib/animacoes-dados.js`, `lib/conv-animacoes.js` | Animações reais dos bonecos (CC0) e o conversor que as gera |
+| `js/bola3d.js` | Curva da bola nos chutes colocados, giro, sombra e respingo na grama molhada |
+| `js/coreografia.js` | Posições de jogadores e bola nos jogos simulados e melhores momentos |
+| `lib/sons-dados.js` | Sons gravados da torcida, apito, chute e rede (CC0) |
 | `js/torcida3d.js`, `js/fogos3d.js`, `js/cerimonia3d.js` | Torcida, fogos, túnel e tapete |
 | `js/escudos.js`, `js/tacas.js`, `js/taca-cena.js` | Logos da pessoa, desenho das taças e cena do título |
 | `js/identidade.js` | Mascotes, cantos, bandeirões e hinos |
@@ -253,4 +257,4 @@ No menu, abra **Testes do jogo**. Quem tem Node pode rodar `node testes/rodar.js
 
 O 3D é opcional: sem `js/leitor3d.js` e `lib/three.min.js`, o resto continua funcionando.
 
-Biblioteca usada: Three.js 0.158 (licença MIT, em `lib/three.LICENSE.txt`). Os sons e as músicas são gerados pelo próprio jogo.
+Biblioteca usada: Three.js 0.158 (licença MIT, em `lib/three.LICENSE.txt`). As músicas são geradas pelo próprio jogo; os sons gravados e as animações são CC0 (fontes em `CREDITOS.md`).
