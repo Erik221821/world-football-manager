@@ -21,16 +21,18 @@ raiz.WFM.MARCAS_REAIS = {
   }
 };
 })(typeof window !== 'undefined' ? window : globalThis);
-/* Emissoras conhecidas, só o nome em texto, por liga ou copa. Mesma regra das marcas: uso pessoal. A primeira da lista chega primeiro. */
+/* Emissoras por liga ou copa. São INVENTADAS para o jogo (o jogo é público na internet: nada de nome de emissora real).
+   Logotipo, cores, vinhetas e bordões de cada uma ficam em transmissao.js. A primeira da lista chega primeiro. */
 (function (raiz) {
 'use strict';
-const BR = ['Premiere', 'Globo', 'SporTV', 'CazéTV'], MUNDO = ['CazéTV', 'Globo', 'DAZN', 'SporTV'];
+const GA = 'TV Grande Área', AR = 'Arena Esportes', RP = 'Resenha Play', PR = 'Prisma+', P1 = 'Pitch One', TS = 'Turbo Sports', BR_ = 'Bola na Rede', RA = 'Rádio Arquibancada TV';
+const BR = [PR, GA, AR, RP], MUNDO = [GA, RP, P1, AR], FORA = [P1, TS, PR, AR];
 raiz.WFM.EMISSORAS = {
-  A: BR, B: ['SporTV', 'Premiere', 'RedeTV!', 'ESPN'], C: ['DAZN', 'Nosso Futebol', 'TV Brasil', 'SporTV'], D: ['Metrópoles', 'TV Brasil', 'SporTV', 'CazéTV'], copa: ['Prime Video', 'Globo', 'SporTV', 'Premiere'],
-  ING: ['Sky Sports', 'TNT Sports', 'ESPN', 'BBC'], ESP: ['Movistar+', 'DAZN', 'ESPN', 'Gol Play'], ITA: ['DAZN', 'Sky Sport', 'ESPN', 'RAI'], ALE: ['Sky', 'DAZN', 'ZDF', 'ARD'], FRA: ['Ligue 1+', 'beIN Sports', 'TF1', 'CazéTV'], POR: ['Sport TV', 'BTV', 'RTP', 'SIC'],
-  ARG: ['ESPN', 'TNT Sports', 'TyC Sports', 'TV Pública'], SAU: ['SSC', 'beIN Sports', 'DAZN', 'Thmanyah'], EUA: ['Apple TV', 'FOX Sports', 'ESPN', 'Univision'], HOL: ['ESPN', 'NOS', 'Ziggo', 'RTL'], TUR: ['beIN Sports', 'TRT Spor', 'A Spor', 'ATV'], MEX: ['TUDN', 'FOX Sports', 'ESPN', 'TV Azteca'],
-  lib: ['ESPN', 'Globo', 'Paramount+', 'SporTV'], sula: ['ESPN', 'SBT', 'Paramount+', 'SporTV'], ucl: ['TNT Sports', 'SBT', 'HBO Max', 'CBS Sports'], uel: ['CazéTV', 'TNT Sports', 'Sky Sport', 'CBS Sports'], mdc: MUNDO, mundial: MUNDO, inter: MUNDO, cm: ['Globo', 'CazéTV', 'SporTV', 'SBT'],
-  elcon: ['Globo', 'SporTV', 'GE TV', 'CazéTV'], eleur: ['ESPN', 'SporTV', 'Sky Sports', 'RAI'], cam: ['Globo', 'SporTV', 'TyC Sports', 'TUDN'], eur: ['Globo', 'SporTV', 'CazéTV', 'BBC'], fifa: ['Globo', 'SporTV', 'ESPN', 'CazéTV'], nlu: ['ESPN', 'SporTV', 'Sky Sports', 'TVE'],
-  outros: ['ESPN', 'DAZN', 'beIN Sports', 'FOX Sports']
+  A: BR, B: [AR, TS, BR_, RP], C: [BR_, RA, AR, RP], D: [RA, RP, BR_, GA], copa: [PR, GA, AR, TS],
+  ING: FORA, ESP: [P1, PR, TS, AR], ITA: [PR, P1, AR, TS], ALE: [P1, TS, AR, PR], FRA: [P1, PR, RP, AR], POR: [AR, P1, GA, BR_],
+  ARG: [TS, P1, AR, GA], SAU: [P1, TS, PR, AR], EUA: [P1, PR, TS, RP], HOL: [P1, AR, TS, BR_], TUR: [P1, TS, AR, PR], MEX: [TS, P1, AR, GA],
+  lib: [TS, GA, PR, AR], sula: [TS, GA, RP, AR], ucl: [PR, TS, P1, RP], uel: [RP, TS, P1, AR], mdc: MUNDO, mundial: MUNDO, inter: MUNDO, cm: [GA, RP, AR, BR_],
+  elcon: [GA, AR, BR_, RP], eleur: [P1, AR, TS, GA], cam: [GA, AR, TS, P1], eur: [GA, AR, RP, P1], fifa: [GA, AR, P1, RP], nlu: [P1, AR, TS, GA],
+  outros: [P1, TS, AR, BR_]
 };
 })(typeof window !== 'undefined' ? window : globalThis);

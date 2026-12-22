@@ -74,8 +74,8 @@ function golsDe(r, L, nome, minuto) { return r.gols.filter(g => g.time === L).ma
 function notasDe(r, nome, numDe, A, B) { return Object.values(r.jogadores).map(j => ({ nome: nome(j.id), nota: j.nota, lado: j.time, gols: j.gols, assist: j.assist, num: numDe ? numDe(j.id) : '', time: (j.time === 'CASA' ? A : B).nome })); }
 
 // ---------- menu inicial em blocos (hub) ----------
-const ICONES = { continuar: '▶️', seguirEu: '⭐', seguirCopa: '🌍', trazer: '📦', nova: '🏆', jogador: '⭐', copa: '🌍', rede: '📱', rapido: '⚡', desafios: '🎯', pelada: '🏟️', mundo: '🌎', futsal: '🥅', penaltis: '🥅', importar: '📂', opcoes: '⚙️', testes: '🧪' };
-const SELO = { continuar: 'Continuar', seguirEu: 'Continuar', seguirCopa: 'Continuar', nova: 'Carreira', jogador: 'Carreira', copa: 'Torneio', rede: 'Com amigos', rapido: 'Jogar agora', desafios: 'Desafio', pelada: 'Várzea', mundo: 'Explorar', futsal: 'Quadra', penaltis: 'Marca da cal' };
+const ICONES = { continuar: '▶️', seguirEu: '⭐', seguirCopa: '🌍', trazer: '📦', nova: '🏆', jogador: '⭐', copa: '🌍', rede: '📱', rapido: '⚡', desafios: '🎯', pelada: '🏟️', mundo: '🌎', futsal: '🥅', penaltis: '🥅', importar: '📥', carregar: '📂', opcoes: '⚙️', testes: '🧪' };
+const SELO = { carregar: 'Meus saves', continuar: 'Continuar', seguirEu: 'Continuar', seguirCopa: 'Continuar', nova: 'Carreira', jogador: 'Carreira', copa: 'Torneio', rede: 'Com amigos', rapido: 'Jogar agora', desafios: 'Desafio', pelada: 'Várzea', mundo: 'Explorar', futsal: 'Quadra', penaltis: 'Marca da cal' };
 function hub(nav) {
   if (!nav) return; nav.classList.add('hub-grade'); const bs = [...nav.querySelectorAll('button[data-a]')];
   bs.forEach(b => { const a = b.dataset.a, t = b.querySelector('b'); if (t) t.textContent = t.textContent.replace(/^[^\p{L}\d]+/u, ''); b.classList.add('tile', 't-' + a); if (/importar|opcoes|testes|trazer/.test(a)) b.classList.add('t-mini');

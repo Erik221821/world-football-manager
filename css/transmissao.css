@@ -1,0 +1,83 @@
+/* TRANSMISSÃO: a cara de cada emissora (inventada) na partida, vinhetas e opções de canal e gráficos. */
+/* logotipo de canto e tarja de AO VIVO */
+.tvg-bug{position:absolute;right:.9rem;top:3.7rem;display:flex;flex-direction:column;align-items:flex-end;gap:.2rem;opacity:.93;filter:drop-shadow(0 2px 6px rgba(0,0,0,.55))}
+.tvg-bug .em-svg{display:block;height:1.75rem;width:auto}
+.tvg-vivo{display:inline-flex;align-items:center;gap:.3rem;padding:.08rem .45rem;border-radius:3px;background:var(--em-c);color:#fff;font:800 .6rem/1.3 system-ui,sans-serif;letter-spacing:.08em;white-space:nowrap}
+.tvg-vivo i{width:.42rem;height:.42rem;border-radius:50%;background:#ff3b30;box-shadow:0 0 6px #ff3b30;animation:emPisca 1.4s infinite}
+@keyframes emPisca{50%{opacity:.25}}
+/* placar do canal (na tela de assistir, que não tinha placar dentro da imagem) */
+.tvg .tvg-pl{position:absolute;top:.7rem;left:.7rem;font-size:1rem;line-height:2.1rem;z-index:1}
+.tvg .tvg-pl i{height:2.1rem}.tvg .tvg-pl time{min-width:3.2rem;padding:0 .6rem}
+.tem-tvpl .replay{top:3.5rem}
+.tvg-pl.gol strong{animation:emGol .5s 4}
+@keyframes emGol{50%{filter:brightness(1.6);transform:scale(1.08)}}
+/* replay e cores gerais do canal */
+.tvem .replay,.tvem .arc-replay{background:var(--em-a);color:var(--em-at);box-shadow:0 0 0 2px var(--em-b)}
+.tvem .tvg-abre{border-top-color:var(--em-a)}
+.tvem .tvg-stats{border-left-color:var(--em-a)}
+.tvem .tvg-stats header em,.tvem .ta-comp{color:var(--em-b)}
+.tvem .tg-txt{box-shadow:inset 0 -3px 0 var(--em-a)}
+.ta-em{display:flex;align-items:center;justify-content:center;gap:.55rem;margin-bottom:.45rem;font:600 .72rem system-ui,sans-serif;color:#c9d6e4;letter-spacing:.04em}.ta-em .em-svg{height:1.5rem;width:auto}
+.ts-em{display:flex;justify-content:center;margin:-.2rem 0 .35rem}.ts-em .em-svg{height:1.2rem;width:auto}
+/* placar de cada emissora (vale para o placar do jogo no controle e para o do canal) */
+.tvem .tv-placar{border:0}
+.em-resenha .tv-placar{border-radius:999px;background:linear-gradient(180deg,#24124a,#140a2a);box-shadow:0 0 0 2px #b6ff3b66,0 6px 22px rgba(109,40,217,.55);font-style:italic}
+.em-resenha .tv-placar strong{background:#b6ff3b;color:#1a0b33}.em-resenha .tv-placar time{background:#6d28d9;color:#fff}.em-resenha .tv-placar i{border-radius:999px}
+.em-arena .tv-placar{border-radius:0;background:#0b2a5b;box-shadow:inset 0 -3px 0 #ffcc00,0 6px 18px rgba(0,0,0,.5)}
+.em-arena .tv-placar strong{background:#fff;color:#0b2a5b}.em-arena .tv-placar time{background:#ffcc00;color:#0b2a5b}
+.em-grande .tv-placar{border-radius:6px;background:#fff;box-shadow:inset 0 3px 0 #d71920,0 6px 18px rgba(0,0,0,.45)}
+.em-grande .tv-placar b{color:#1b1b1b}.em-grande .tv-placar strong{background:#d71920;color:#fff}.em-grande .tv-placar time{background:#1b1b1b;color:#fff}.em-grande .tv-placar em{color:#7a0a0e}
+.em-prisma .tv-placar{border-radius:12px;background:rgba(7,7,12,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 0 0 1px #e8c26a88,0 8px 26px rgba(0,0,0,.5);letter-spacing:.06em}
+.em-prisma .tv-placar b{font-weight:400}.em-prisma .tv-placar strong{background:linear-gradient(90deg,#7f5af0,#2cb1ff);color:#fff}.em-prisma .tv-placar time{background:transparent;color:#e8c26a}
+.em-pitch .tv-placar{border-radius:0;background:#002b36;clip-path:polygon(0 0,100% 0,calc(100% - .7rem) 100%,0 100%);padding-right:.5rem}
+.em-pitch .tv-placar strong{background:#00a3a1;color:#fff}.em-pitch .tv-placar time{background:#fff;color:#002b36}
+.em-turbo .tv-placar{border-radius:2px;background:#111;transform:skewX(-10deg);box-shadow:4px 4px 0 #ff5a00}
+.em-turbo .tv-placar strong{background:#ff5a00;color:#111}.em-turbo .tv-placar time{background:#fff;color:#111}
+.em-bola .tv-placar{border-radius:10px;background:#063a20;box-shadow:0 0 0 2px #12894a,0 6px 18px rgba(0,0,0,.45)}
+.em-bola .tv-placar strong{background:#fff;color:#063a20}.em-bola .tv-placar time{background:#12894a;color:#fff}
+.em-radio .tv-placar{border-radius:3px;background:#111;box-shadow:0 0 0 2px #ffd400;font-family:"Courier New",monospace;font-weight:800}
+.em-radio .tv-placar strong{background:#ffd400;color:#111}.em-radio .tv-placar time{background:#111;color:#ffd400}
+/* faixa do jogador e painéis com o jeito de cada canal */
+.em-resenha .tg-txt b,.em-resenha .tg-tag{font-style:italic}.em-resenha .tvg-terco{filter:drop-shadow(0 0 10px rgba(182,255,59,.35)) drop-shadow(0 6px 18px rgba(0,0,0,.5))}
+.em-arena .tg-tag,.em-arena .tg-sig{border-radius:0}.em-arena .tg-txt{background:#0b2a5b}
+.em-grande .tg-txt{background:#fff;color:#1b1b1b}.em-grande .tg-txt span{color:#5b5b5b}
+.em-prisma .tg-txt{background:rgba(7,7,12,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}.em-prisma .tg-txt b{font-weight:500;letter-spacing:.08em}.em-prisma .tvg-stats,.em-prisma .tvg-abre{background:rgba(7,7,12,.78);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-color:#e8c26a66}
+.em-pitch .tvg-terco{clip-path:inset(0 100% 0 0)}.em-pitch .tvg-terco.on{clip-path:polygon(0 0,100% 0,calc(100% - 1rem) 100%,0 100%)}.em-pitch .tg-txt{background:#002b36}
+.em-turbo .tvg-terco{transform:skewX(-8deg)}.em-turbo .tg-txt{background:#111}.em-turbo .tg-tag{border-radius:0}
+.em-bola .tg-txt{background:#063a20}
+.em-radio .tg-txt{background:#111}.em-radio .tg-txt b{font-family:"Courier New",monospace;color:#ffd400}
+/* vinheta: faixas nas cores do canal cruzam a tela, com o logotipo no meio */
+.tvg-vin{position:absolute;inset:0;overflow:hidden;z-index:6;pointer-events:none;--em-ang:-18deg}
+.tvg-vin i{position:absolute;top:-25%;bottom:-25%;width:48%;transform:skewX(var(--em-ang)) translateX(-260%)}
+.tvg-vin i:nth-child(1){left:-6%;background:var(--em-a)}.tvg-vin i:nth-child(2){left:30%;background:var(--em-c)}.tvg-vin i:nth-child(3){left:62%;width:52%;background:var(--em-a);opacity:.96}
+.tvg-vin.on i{animation:emFaixa 1.95s cubic-bezier(.7,0,.3,1) both}.tvg-vin.on i:nth-child(2){animation-delay:.07s}.tvg-vin.on i:nth-child(3){animation-delay:.14s}
+.tvg-vin .tv-vl{position:absolute;left:50%;top:50%;display:flex;flex-direction:column;align-items:center;gap:.6rem;transform:translate(-50%,-50%) scale(.7);opacity:0}
+.tvg-vin.on .tv-vl{animation:emLogo 1.95s ease both}
+.tvg-vin .tv-vl b{font:800 1.05rem var(--titulo);letter-spacing:.14em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.35);padding:.2rem .8rem;border-radius:4px;white-space:nowrap}
+.tvg-vin.curta i{width:40%}.tvg-vin.curta.on i,.tvg-vin.curta.on .tv-vl{animation-duration:1.05s}
+@keyframes emFaixa{0%{transform:skewX(var(--em-ang)) translateX(-260%)}32%,62%{transform:skewX(var(--em-ang)) translateX(0)}100%{transform:skewX(var(--em-ang)) translateX(260%)}}
+@keyframes emLogo{0%,18%{opacity:0;transform:translate(-50%,-50%) scale(.7)}34%,66%{opacity:1;transform:translate(-50%,-50%) scale(1)}82%,100%{opacity:0;transform:translate(-50%,-50%) scale(1.15)}}
+.em-resenha .tvg-vin{--em-ang:0deg}.em-resenha .tvg-vin i{border-radius:999px;top:20%;bottom:20%}.em-resenha .tvg-vin i:nth-child(2){background:#b6ff3b}
+.em-arena .tvg-vin i:nth-child(2){background:#ffcc00}
+.em-grande .tvg-vin i:nth-child(2){background:#fff}
+.em-prisma .tvg-vin i{background:linear-gradient(90deg,#7f5af0,#2cb1ff)}.em-prisma .tvg-vin i:nth-child(2){background:#07070c}.em-prisma .tvg-vin i:nth-child(3){background:linear-gradient(90deg,#2cb1ff,#e8c26a)}
+.em-pitch .tvg-vin{--em-ang:0deg}
+.em-turbo .tvg-vin{--em-ang:-32deg}.em-turbo .tvg-vin i:nth-child(2){background:#ff5a00}.em-turbo .tvg-vin i:nth-child(1),.em-turbo .tvg-vin i:nth-child(3){background:#111}
+.em-bola .tvg-vin i:nth-child(2){background:#fff}
+.em-radio .tvg-vin i:nth-child(2){background:repeating-linear-gradient(90deg,#111 0 1.2rem,#ffd400 1.2rem 2.4rem)}
+@media(max-width:700px){.tvg-bug{top:3.3rem;right:.6rem}.tvg-bug .em-svg{height:1.3rem}.tvg .tvg-pl{font-size:.8rem;line-height:1.8rem;top:.5rem;left:.5rem}.tvg .tvg-pl i{height:1.8rem}.tvg-vin .tv-vl .em-svg{height:2.6rem;width:auto}.tvg-vin .tv-vl b{font-size:.8rem}}
+/* o painel de números do canto não cobre o logotipo do canal */
+.tvem .tvg-stats,#arc .tvem .tvg-stats{top:6.5rem}
+@media(max-width:600px){.tvem .tvg-stats,#arc .tvem .tvg-stats{top:3.6rem}.tvg:has(.tvg-stats.on) .tvg-bug{opacity:0;transition:opacity .3s}}
+/* tela de assistir no celular: os botões de câmera ocupam o alto, o placar já está no cabeçalho e o logotipo desce para o canto de baixo */
+@media(max-width:900px){.palco>.tvg .tvg-pl{display:none}.tem-tvpl .replay{top:.7rem}.palco>.tvg .tvg-bug{top:auto;bottom:.45rem;right:.45rem;flex-direction:row;align-items:center}.palco>.tvg .tvg-bug .em-svg{height:1.15rem}}
+@media(prefers-reduced-motion:reduce){.tvg-vin{display:none}.tvg-vivo i{animation:none}}
+/* opções: escolha da emissora e dos gráficos */
+.emissoras{display:grid;grid-template-columns:repeat(auto-fill,minmax(14.5rem,1fr));gap:.55rem}
+.emissoras button{font:inherit;color:inherit;text-align:left;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:.7rem;align-items:center;background:var(--painel2);border:2px solid transparent;border-radius:10px;padding:.6rem .7rem;cursor:pointer}
+.emissoras button[aria-pressed=true]{border-color:var(--ouro);box-shadow:0 0 0 3px rgba(242,183,5,.18)}
+.emissoras .em-logo{grid-row:1 / 3;display:flex;align-items:center;justify-content:center;min-width:6.9rem}.emissoras .em-logo .em-svg{height:1.9rem;width:auto}.emissoras .em-dado{font-size:1.7rem}
+.emissoras b{font-size:.95rem}.emissoras small{opacity:.75;font-size:.76rem;line-height:1.3}
+.em-sel{display:inline-flex;align-items:center;gap:.4rem;font-weight:600;font-size:.9rem}.em-sel select{font:inherit;padding:.35rem .5rem;border-radius:8px}
+/* fluidez (FPS) no canto da partida, quando ligada nas opções */
+.fps-3d{position:absolute;left:.5rem;bottom:.5rem;z-index:4;pointer-events:none;background:rgba(0,0,0,.6);color:#9cf59c;font:700 .7rem/1.4 ui-monospace,Consolas,monospace;padding:.1rem .45rem;border-radius:4px}

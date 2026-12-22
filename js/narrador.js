@@ -43,7 +43,8 @@ const FRASE_PERIODO = { INTERVALO: 'Fim do primeiro tempo.', FIM90: 'Empate no t
 class Narrador {
   constructor(cfg) {
     this.j = {}; this.t = { CASA: cfg.casa.time.nome, FORA: cfg.fora.time.nome }; this.artilheiro = cfg.artilheiro; this.usos = {}; this.cache = {};
-    this.cfg = cfg; this.estilo = ESTILOS[cfg.narrador] ? cfg.narrador : 'classico'; this.E = ESTILOS[this.estilo]; this.listas = {}; for (const L of ['casa', 'fora']) cfg[L].time.jogadores.forEach(x => this.j[x.id] = x.nome);
+    this.cfg = cfg; this.estilo = ESTILOS[cfg.narrador] ? cfg.narrador : 'classico'; this.E = ESTILOS[this.estilo]; this.listas = {};
+    const TR = raiz.WFM.Transmissao; this.EM = TR ? TR.escolher(cfg) : null; /* a emissora do jogo traz os bordões dela (ver transmissao.js) */ for (const L of ['casa', 'fora']) cfg[L].time.jogadores.forEach(x => this.j[x.id] = x.nome);
   }
   chave(e) {
     switch (e.tipo) {
@@ -63,7 +64,7 @@ class Narrador {
     return null;
   }
   frase(e) {
-    if (e.tipo === 'PERIODO') return e.resultado === 'INICIO' && e.periodo === 1 ? this.E.INICIO : e.resultado === 'FIM' ? this.E.FIM : e.resultado === 'INICIO' ? { 1: 'Bola rolando!', 2: 'Começa o segundo tempo!', 3: 'Começa a prorrogação!', 4: 'Últimos 15 minutos da prorrogação!' }[e.periodo] : e.resultado === 'INTERVALO' && e.periodo > 2 ? 'Fim do primeiro tempo da prorrogação.' : FRASE_PERIODO[e.resultado];
+    const EM = this.EM; if (e.tipo === 'PERIODO') return e.resultado === 'INICIO' && e.periodo === 1 ? (EM ? EM.INICIO + ' ' : '') + this.E.INICIO : e.resultado === 'FIM' ? this.E.FIM + (EM ? ' ' + EM.FIM : '') : e.resultado === 'INTERVALO' && e.periodo <= 2 && EM ? FRASE_PERIODO.INTERVALO + ' ' + EM.INTERVALO :e.resultado === 'INICIO' ? { 1: 'Bola rolando!', 2: 'Começa o segundo tempo!', 3: 'Começa a prorrogação!', 4: 'Últimos 15 minutos da prorrogação!' }[e.periodo] : e.resultado === 'INTERVALO' && e.periodo > 2 ? 'Fim do primeiro tempo da prorrogação.' : FRASE_PERIODO[e.resultado];
     if (e.tipo === 'TATICA') return `${this.t[e.time]} ${e.texto}.`;
     if (e.tipo === 'CONVERSA') return `${this.t[e.time]}: o técnico decide ${e.resultado} o time.`;
     if (e.tipo === 'DRIBLE' && e.finta && FINTA[e.finta]) return FINTA[e.finta][e.id % 2].replace('{a}', this.j[e.autor]).replace('{b}', this.j[e.alvo] || 'o marcador');
@@ -81,8 +82,8 @@ class Narrador {
     if (e.evitouDerrota) s += ' Defesa que valeu ponto!';
     return s;
   }
-  lista(k) { // as frases do narrador aparecem alternadas com as gerais
-    if (this.listas[k]) return this.listas[k]; const a = this.E.F[k] || [], r = []; F[k].forEach((f, i) => { if (a.length) r.push(a[i % a.length]); r.push(f); }); return this.listas[k] = r;
+  lista(k) { // as frases do narrador aparecem alternadas com as gerais e com os bordões da emissora
+    if (this.listas[k]) return this.listas[k]; const a = this.E.F[k] || [], em = this.EM && this.EM.F[k] || [], r = []; F[k].forEach((f, i) => { if (a.length) r.push(a[i % a.length]); if (em.length && i % 2 === 0) r.push(em[(i / 2) % em.length]); r.push(f); }); return this.listas[k] = r;
   }
   variante(e, k) { // roda as frases em sequência para não repetir; o mesmo lance mantém a mesma frase
     const c = e.id + k; if (this.cache[c] === undefined) { if (this.usos[k] === undefined) this.usos[k] = e.id; this.cache[c] = this.usos[k]++ % this.lista(k).length; }

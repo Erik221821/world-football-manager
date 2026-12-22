@@ -1,0 +1,54 @@
+/* Vida fora de campo da carreira de jogador (js/vida-jogador-tela.js). Usa as cores e cartas do estilo FIFA. */
+.vj-topo{display:flex;flex-wrap:wrap;gap:1rem 1.6rem;align-items:center;margin-bottom:1rem}
+.vj-quem{display:flex;gap:1rem;align-items:center;flex:1 1 18rem}.vj-quem svg{width:84px;height:84px;flex:none}.vj-quem h2{margin:.2rem 0}.vj-quem p{margin:0;opacity:.9}
+.vj-topo .numeros{flex:2 1 26rem;margin:0}.vj-topo .numero{background:rgba(0,0,0,.25)}.vj-topo .numero b{font-size:1.25rem}
+.vj-blocos{grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:.8rem}
+.vj-blocos .fut-bloco{min-height:8.4rem;padding:1rem}.vj-blocos .fut-bloco>i{font-size:2.5rem;top:.6rem;right:.7rem}.vj-blocos .fut-bloco b{font-size:1.12rem}.vj-blocos .fut-bloco small{font-size:.86rem}
+.vj-fila h2{margin-bottom:.5rem}.vj-pend{display:flex;flex-wrap:wrap;gap:.5rem}.vj-pend .btn{text-align:left}.vj-fila.curta{padding-top:.8rem;padding-bottom:.8rem}
+.vj-ops{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr));gap:.6rem;margin:.6rem 0}
+.vj-op{display:flex;flex-direction:column;gap:.3rem;align-items:flex-start;text-align:left;background:var(--painel2);border:1px solid var(--linha);border-radius:10px;padding:.8rem .9rem;min-height:4.4rem;color:var(--txt)}
+.vj-op:hover:not(:disabled),.vj-op:focus-visible{border-color:var(--ouro);background:#22405a}.vj-op:disabled{opacity:.45;cursor:not-allowed}
+.vj-op b{font-size:1rem}.vj-op span{font-size:.9rem;color:#d6e2ea;font-style:italic}.vj-op small{display:flex;flex-wrap:wrap;gap:.25rem;color:var(--fraco);font-size:.8rem}
+.vj-ef{display:inline-block;border-radius:4px;padding:.05rem .4rem;font-size:.78rem;font-weight:700;background:rgba(255,255,255,.08);margin:0 .25rem .2rem 0}.vj-ef.pos{color:#7ef0b8;background:rgba(19,133,95,.25)}.vj-ef.neg{color:#ffa49b;background:rgba(194,42,32,.22)}
+.vj-mini{list-style:none;margin:0 0 .6rem;padding:0;display:grid;gap:.4rem}.vj-mini li{padding:.4rem .2rem;border-bottom:1px solid rgba(255,255,255,.07)}
+.grande{font-size:1.15rem}
+/* elenco */
+.vj-cab h2{margin:0 0 .2rem}.numero.vj-ok b{color:var(--ok)}
+.vj-sub{margin:.8rem 0 .3rem;font-size:1rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ouro)}
+.vj-tag-res{font:800 .66rem var(--titulo);text-transform:uppercase;letter-spacing:.1em;color:#a9bccb}
+.fut-item.vj-eu .carta{outline:3px solid var(--ouro);outline-offset:3px;border-radius:12px}
+.vj-amz{font-size:.8rem;color:#cfe0ec}
+.vj-tab{width:100%}.vj-tab tr.tit td:first-child{box-shadow:inset 3px 0 var(--ouro)}.vj-tab tr.eu{background:rgba(242,183,5,.1)}.vj-nome{background:none;border:0;padding:0;color:var(--txt);font-weight:700;text-align:left}.vj-nome:hover{color:var(--ouro);text-decoration:underline}
+/* vestiário */
+.vj-briga-gente{display:flex;align-items:center;justify-content:center;gap:1.2rem;margin:.4rem 0 .8rem}.vj-briga-gente>div{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:10rem}.vj-briga-gente svg{width:88px;height:88px}.vj-briga-gente small{color:var(--fraco)}.vj-x{font-size:2.4rem}
+/* seleção */
+.vj-sel{display:flex;flex-wrap:wrap;gap:1.5rem;align-items:center;margin-bottom:1rem}.vj-sel>div:last-child{flex:1 1 18rem}.vj-sel .fut-band{width:26px;height:17px;vertical-align:-3px;margin-right:.3rem}
+.vj-anel{--p:0;--c:var(--ouro);width:9.5rem;height:9.5rem;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,rgba(8,20,30,.92) 78%,transparent 79%),conic-gradient(var(--c) calc(var(--p)*1%),rgba(255,255,255,.14) 0);flex:none}
+.vj-anel b{font:800 2.6rem/1 var(--titulo);color:var(--c)}.vj-anel small{font-size:.8rem;opacity:.85}
+.vj-conta{font-size:1.05rem;margin:0}
+.vj-fatores{list-style:none;padding:0;margin:0;display:grid;gap:.55rem}.vj-fatores li{display:flex;gap:.6rem;align-items:flex-start}.vj-fatores i{font-style:normal;font-size:1.15rem}.vj-fatores small{display:block;color:var(--fraco)}
+.vj-falta{margin:0 0 .8rem;padding-left:1.3rem;display:grid;gap:.4rem}
+.fut-item.vj-alvo .carta{outline:3px dashed var(--ouro);outline-offset:3px;border-radius:12px}
+/* fofoca */
+.vj-tabloide{background:linear-gradient(120deg,#9d1137,#5a0b2b);border-radius:12px;padding:1rem 1.2rem;margin-bottom:1rem;color:#fff}
+.vj-tab-cab{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem 1rem}.vj-tab-cab b{font:900 2.2rem/1 Georgia,'Times New Roman',serif;letter-spacing:.04em;color:#ffe14d;text-shadow:2px 2px 0 #000}.vj-tab-cab span{font-style:italic;opacity:.9}
+.vj-manchetes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr));gap:.9rem;align-items:start}
+.vj-folha{position:relative;margin:0;max-width:none}.vj-folha header{display:flex;justify-content:space-between;gap:.5rem;font-size:.8rem;border-bottom:1px solid #b9ab8d;padding-bottom:.3rem;margin-bottom:.5rem}
+.vj-folha h3{font:800 1.25rem/1.15 Georgia,'Times New Roman',serif;margin:.2rem 0 .4rem}.vj-folha p{margin:0 0 .3rem}.vj-folha footer{font:700 .85rem 'Segoe UI',sans-serif}.vj-folha footer.pos{color:#11704d}.vj-folha footer.neg{color:#b3261e}
+.vj-folha.nova{box-shadow:0 0 0 3px var(--ouro),0 4px 14px rgba(0,0,0,.35)}
+.vj-aovivo{display:inline-block;background:#d0021b;color:#fff;font:800 .7rem 'Segoe UI',sans-serif;letter-spacing:.06em;padding:.15rem .45rem;border-radius:3px;margin-bottom:.3rem}
+.vj-novo{position:absolute;top:-.55rem;right:.6rem;background:var(--ouro);color:#1b1400;font:800 .68rem 'Segoe UI',sans-serif;padding:.12rem .45rem;border-radius:3px}
+/* caridade, ONG, time e investimentos */
+.vj-causas .acoes,.vj-inv .acoes{margin-top:.4rem;gap:.35rem}.vj-causas .btn small,.vj-inv .btn small{font-weight:400;font-size:.74rem}
+.vj-res{display:flex;flex-wrap:wrap;gap:.35rem}.vj-res span{background:rgba(255,255,255,.06);border-radius:5px;padding:.15rem .45rem;font-weight:700}.vj-res small{font-weight:400;color:var(--fraco)}
+.vj-porte{background:rgba(255,255,255,.06);border-radius:8px;padding:.55rem .8rem}
+/* desafios e metas */
+.vj-metas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr));gap:.8rem;margin:.6rem 0}
+.vj-meta{position:relative;background:var(--painel2);border:1px solid var(--linha);border-left:5px solid var(--ouro);border-radius:10px;padding:.8rem .9rem}
+.vj-meta.vj-tec{border-left-color:#4cc9ff}.vj-meta.vj-dir{border-left-color:#b48cff}.vj-meta.vj-tor{border-left-color:#ff7a59}.vj-meta.vj-des{border-left-color:var(--ok)}.vj-meta.nova{box-shadow:0 0 0 2px var(--ouro)}
+.vj-meta header{display:flex;gap:.7rem;align-items:center;margin-bottom:.6rem}.vj-meta header small{display:block;color:var(--fraco);font-size:.78rem;text-transform:uppercase;letter-spacing:.06em}.vj-meta header b{font-size:1.02rem}
+.vj-quem-ico{font-size:2rem;width:2.8rem;height:2.8rem;display:grid;place-content:center;background:rgba(0,0,0,.25);border-radius:50%;flex:none}
+.vj-prog{height:10px;background:rgba(255,255,255,.1);border-radius:6px;overflow:hidden}.vj-prog i{display:block;height:100%;background:linear-gradient(90deg,var(--verde2),var(--ouro));border-radius:6px}
+.vj-prog-n{display:flex;justify-content:space-between;gap:.5rem;font-size:.86rem;margin:.3rem 0 .4rem}.vj-prog-n span{color:var(--fraco)}
+.vj-pr{font-size:.84rem;margin:0 0 .15rem}
+@media(max-width:600px){.vj-blocos{grid-template-columns:1fr 1fr}.vj-blocos .fut-bloco{min-height:6.4rem;padding:.7rem}.vj-blocos .fut-bloco>i{font-size:1.7rem}.vj-anel{width:7.5rem;height:7.5rem}.vj-anel b{font-size:2rem}.vj-tab-cab b{font-size:1.7rem}}

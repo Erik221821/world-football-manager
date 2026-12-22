@@ -1,6 +1,7 @@
 /* MUNDO ABERTO: dados e geração da cidade de cada país. Sem tela (a parte 3D fica em mundo-aberto-tela.js).
    A cidade é uma grade de quarteirões com ruas, prédios no estilo do país, praças, um marco da cidade e os lugares do jogador:
-   casa, academia, campo de várzea, society dos amigos, ginásio de futsal, CT do clube, concessionária e aeroporto. */
+   casa, academia, campo de várzea, society dos amigos, CT do clube, concessionária, aeroporto, dez lojas (grife, joalheria,
+   esportes, eletrônicos, relojoaria, imobiliária, motos), a comunidade no morro com campinho e as barracas de lanche. */
 (function (raiz) {
 'use strict';
 const WF = raiz.WFM, M = WF.Motor;
@@ -21,7 +22,7 @@ const PAISES = {
 };
 const DE_PAIS = { Brasil: 'br', Argentina: 'ar', Inglaterra: 'en', Espanha: 'es', Itália: 'it', Alemanha: 'de', França: 'fr', Portugal: 'pt', Japão: 'jp', EUA: 'us', 'Estados Unidos': 'us', México: 'mx', Holanda: 'nl', 'Países Baixos': 'nl' };
 const LUGARES = {
-  casa: { ico: '🏠', nome: 'Sua casa', txt: 'Descansar, dormir e salvar' },
+  casa: { ico: '🏠', nome: 'Sua casa', txt: 'Dormir, salvar, garagem e armário' },
   academia: { ico: '🏋️', nome: 'Academia', txt: 'Treino de força e fôlego' },
   varzea: { ico: '⚽', nome: 'Campo de várzea', txt: 'Pelada e campeonato do bairro' },
   amigos: { ico: '👥', nome: 'Society dos amigos', txt: 'Racha com os amigos' },
@@ -29,26 +30,87 @@ const LUGARES = {
   ct: { ico: '🏟️', nome: 'CT e estádio', txt: 'Volta para o clube' },
   loja: { ico: '🚗', nome: 'Concessionária', txt: 'Carros e motos' },
   aeroporto: { ico: '✈️', nome: 'Aeroporto', txt: 'Viajar para outro país' },
-  praca: { ico: '⛲', nome: 'Praça', txt: 'O marco da cidade' }
+  praca: { ico: '⛲', nome: 'Praça', txt: 'O marco da cidade' },
+  comunidade: { ico: '🏘️', nome: 'Comunidade', txt: 'Visitar, ajudar e ganhar o carinho do povo' },
+  campinho: { ico: '🥅', nome: 'Campinho da comunidade', txt: 'Jogar ou assistir a pelada' },
+  barraca: { ico: '🥟', nome: 'Barraca', txt: 'Lanche rápido que devolve a energia' }
 };
+// carros e motos: k = preço em relação à base da loja; os quatro primeiros também existem na loja da carreira (ga_*)
 const VEICULOS = {
-  moto: { nome: 'Moto', ico: '🏍️', vmax: 34, acc: 13, giro: 2.3, loja: 'ga_moto' },
-  popular: { nome: 'Carro popular', ico: '🚙', vmax: 27, acc: 8.5, giro: 1.6, loja: 'ga_popular' },
-  suv: { nome: 'SUV', ico: '🚘', vmax: 30, acc: 8, giro: 1.35, loja: 'ga_suv' },
-  esportivo: { nome: 'Esportivo', ico: '🏎️', vmax: 50, acc: 17, giro: 2, loja: 'ga_esportivo' }
+  moto: { nome: 'Moto 300', ico: '🏍️', vmax: 34, acc: 13, giro: 2.3, loja: 'ga_moto', moto: 1, k: .07, cor: '#f2c230', shop: 'motos' },
+  popular: { nome: 'Carro popular', ico: '🚙', vmax: 27, acc: 8.5, giro: 1.6, loja: 'ga_popular', k: .12, cor: '#1f5fb0', shop: 'loja' },
+  suv: { nome: 'SUV', ico: '🚘', vmax: 30, acc: 8, giro: 1.35, loja: 'ga_suv', k: .9, cor: '#2a2f38', shop: 'loja' },
+  esportivo: { nome: 'Esportivo italiano', ico: '🏎️', vmax: 50, acc: 17, giro: 2, loja: 'ga_esportivo', k: 3, cor: '#e8202a', shop: 'loja' },
+  scooter: { nome: 'Scooter 125', ico: '🛵', vmax: 24, acc: 11, giro: 2.6, moto: 1, forma: 'scooter', k: .03, cor: '#5fc7c0', shop: 'motos' },
+  trilha: { nome: 'Moto de trilha', ico: '🏍️', vmax: 33, acc: 14, giro: 2.5, moto: 1, forma: 'trilha', k: .1, cor: '#ff7a1a', shop: 'motos' },
+  superbike: { nome: 'Moto esportiva 1000', ico: '🏍️', vmax: 58, acc: 21, giro: 2.1, moto: 1, forma: 'superbike', k: .4, cor: '#d8231e', shop: 'motos' },
+  chopper: { nome: 'Custom estradeira', ico: '🏍️', vmax: 40, acc: 12, giro: 1.9, moto: 1, forma: 'chopper', k: .55, cor: '#1b1b1b', shop: 'motos' },
+  sedan: { nome: 'Sedã executivo', ico: '🚗', vmax: 36, acc: 10, giro: 1.5, forma: 'sedan', k: .45, cor: '#9aa0a8', shop: 'loja' },
+  picape: { nome: 'Picape 4x4', ico: '🛻', vmax: 31, acc: 9, giro: 1.3, forma: 'picape', k: .6, cor: '#6b1f2a', shop: 'loja' },
+  eletrico: { nome: 'Elétrico silencioso', ico: '🔋', vmax: 44, acc: 16, giro: 1.7, forma: 'sedan', k: 1.1, cor: '#f4f4f4', shop: 'loja' },
+  classico: { nome: 'Clássico anos 60', ico: '🚘', vmax: 30, acc: 7, giro: 1.4, forma: 'classico', k: 1.3, cor: '#3fa3a0', shop: 'loja' },
+  conversivel: { nome: 'Conversível', ico: '🏎️', vmax: 46, acc: 15, giro: 1.9, forma: 'conversivel', k: 1.8, cor: '#f2c230', shop: 'loja' },
+  hiper: { nome: 'Supercarro', ico: '🏎️', vmax: 66, acc: 24, giro: 2.1, forma: 'hiper', k: 7, cor: '#ff6a00', shop: 'loja' }
 };
+// tipos de loja da cidade: fachada, placa, vitrine e o que vende (k = preço em relação à base; roupa aparece no boneco; joia brilha no pescoço)
+const LOJAS = {
+  grife: { ico: '👜', nome: 'Loja de grife', txt: 'Roupas de luxo', cor: '#1b1b20', cor2: '#0d0d10', letra: '#e8c66a', toldo: '#111114', vit: ['👜', '🧥', '👠', '🕶️'], marcas: ['MAISON ROSSI', 'LUXOR', 'VERSANO', 'ÉLITE PARIS', 'BELLAGIO'],
+    itens: [['g_camisa', '👔', 'Camisa de seda', .01, 'Leve e elegante.', { roupa: ['#f4f1ea', '#1b1b1b'], fama: .3 }], ['g_jaqueta', '🧥', 'Jaqueta de couro', .03, 'Estilo de astro do rock.', { roupa: ['#3a2a20', '#1b1b1b'], fama: .6 }], ['g_terno', '🤵', 'Terno italiano', .06, 'Para a festa do prêmio.', { roupa: ['#1d2433', '#1d2433'], fama: 1 }], ['g_rosa', '👕', 'Camisa estampada de grife', .02, 'Todo mundo pergunta onde comprou.', { roupa: ['#e86fa8', '#f4f1ea'], fama: .5 }], ['g_oculos', '🕶️', 'Óculos escuros', .008, 'Para fugir dos fotógrafos.', { fama: .2 }], ['g_bolsa', '👜', 'Bolsa de marca (presente para a mãe)', .04, 'A família vai amar.', { fama: .4, rep: 1 }]] },
+  joias: { ico: '💍', nome: 'Joalheria', txt: 'Ouro, prata e diamantes', cor: '#f4efe6', cor2: '#6e5218', letra: '#fff3c4', toldo: '#6e5218', vit: ['💍', '💎', '📿', '👑'], marcas: ['DIAMANTE REAL', 'OURO FINO', 'BRILHANTE', 'CASA DAS JOIAS'],
+    itens: [['j_prata', '⛓️', 'Corrente de prata', .015, 'Discreta, mas brilha.', { joia: '#d9dde2', fama: .3 }], ['j_ouro', '📿', 'Corrente de ouro', .08, 'Brilha nas fotos.', { joia: '#e8b923', fama: 1 }], ['j_anel', '💍', 'Anel de campeão', .05, 'Para lembrar dos títulos.', { fama: .6 }], ['j_brinco', '💎', 'Brinco de diamante', .12, 'Pequeno e caríssimo.', { fama: 1.2 }], ['j_colar', '💎', 'Colar de diamantes (presente)', .3, 'Um presente para quem sempre acreditou em você.', { fama: 1.5, rep: 2 }]] },
+  esporte: { ico: '👟', nome: 'Loja de esportes', txt: 'Roupas e material esportivo', cor: '#1f7a3a', cor2: '#ff7a1a', letra: '#ffffff', toldo: '#ff7a1a', vit: ['👟', '⚽', '👕', '🧤'], marcas: ['ARENA SPORTS', 'CRAQUE STORE', 'GOL SHOP', 'PLANETA BOLA'],
+    itens: [['e_treino', '🏃', 'Conjunto de treino', .004, 'Confortável para correr na rua.', { roupa: ['#1f7a3a', '#111111'] }], ['e_agasalho', '🧥', 'Agasalho amarelo e azul', .006, 'Cores de seleção.', { roupa: ['#f2c230', '#1f5fb0'] }], ['e_regata', '🎽', 'Regata de corrida laranja', .003, 'Aparece de longe.', { roupa: ['#ff7a1a', '#20242c'] }], ['e_chuteira', '👟', 'Chuteira profissional', .01, 'Mais firmeza no terrão.', { energia: 5 }], ['e_bola', '⚽', 'Bola oficial', .002, 'Para a pelada da rua.', {}], ['e_luvas', '🧤', 'Luvas de goleiro', .003, 'Para quando faltar goleiro.', {}], ['e_bike', '🚲', 'Bicicleta de treino', .02, 'Fôlego de sobra.', { energia: 8 }]] },
+  eletro: { ico: '📱', nome: 'Eletrônicos', txt: 'Celular, games e tecnologia', cor: '#e9eef5', cor2: '#1f5fd1', letra: '#ffffff', toldo: '#1f5fd1', vit: ['📱', '💻', '🎧', '🎮'], marcas: ['TECH CENTER', 'MEGA ELETRO', 'PIXEL'],
+    itens: [['el_cel', '📱', 'Celular top de linha', .006, 'Fotos lindas para as redes.', { fama: .3 }], ['el_fone', '🎧', 'Fone sem fio', .002, 'Concentração antes do jogo.', {}], ['el_game', '🎮', 'Videogame e TV gigante', .02, 'Diversão em casa.', {}], ['el_note', '💻', 'Notebook gamer', .01, 'Para ver os vídeos dos rivais.', {}], ['el_drone', '🚁', 'Drone com câmera', .008, 'Vídeos da cidade lá de cima.', { fama: .2 }]] },
+  relogio: { ico: '⌚', nome: 'Relojoaria', txt: 'Relógios de todos os preços', cor: '#1d2433', cor2: '#0f1520', letra: '#d9b45a', toldo: '#0f1520', vit: ['⌚', '⏱️', '🕰️', '⌚'], marcas: ['TEMPO SUÍÇO', 'CRONOS', 'HORA CERTA'],
+    itens: [['r_esporte', '⌚', 'Relógio esportivo', .004, 'Mede os passos e o coração.', {}], ['r_classico', '⌚', 'Relógio clássico suíço', .08, 'Elegância que não sai de moda.', { fama: 1 }], ['r_ouro', '⌚', 'Relógio de ouro', .25, 'Todo mundo repara.', { fama: 2 }], ['r_diamante', '💎', 'Relógio cravejado de diamantes', .6, 'Para quem chegou lá.', { fama: 3 }]] },
+  imovel: { ico: '🏡', nome: 'Imobiliária', txt: 'Casas e apartamentos', cor: '#efe6d2', cor2: '#2a8c5a', letra: '#ffffff', toldo: '#2a8c5a', vit: ['🏡', '🏢', '🏝️', '🔑'], marcas: ['LAR DOCE LAR', 'IMÓVEIS PRIME', 'CHAVE DE OURO'],
+    itens: [['i_apto', '🏢', 'Apartamento no centro', .8, 'Perto de tudo.', { fama: .5 }], ['i_praia', '🏖️', 'Casa na praia', 2, 'Férias com a família.', { fama: 1 }], ['i_cobertura', '🌆', 'Cobertura duplex', 3, 'A cidade aos seus pés.', { fama: 2 }], ['i_fazenda', '🐄', 'Fazenda no interior', 4, 'Paz e cavalos.', { fama: 1 }], ['i_mansao', '🏰', 'Mansão com campo de futebol', 8, 'O sonho de menino.', { fama: 3 }]] },
+  motos: { ico: '🏍️', nome: 'Loja de motos', txt: 'Motos novas, de scooter a esportiva', cor: '#2a2a2e', cor2: '#d8231e', letra: '#ffffff', toldo: '#d8231e', vit: ['🏍️', '🛵', '🪖', '🏍️'], marcas: ['MOTO RACING', 'DUAS RODAS', 'MOTO POINT'] }
+};
+const ORDEM_LOJAS = ['grife', 'joias', 'esporte', 'eletro', 'motos', 'relogio', 'grife', 'imovel', 'esporte', 'joias']; // duas lojas por quarteirão, em cinco quarteirões
+const BARRACAS = {
+  pastel: { ico: '🥟', nome: 'Barraca de pastel', cor: '#f2c230', itens: [['Pastel de carne e caldo de cana', .02, 25], ['Pastel de queijo', .012, 15]] },
+  acai: { ico: '🍧', nome: 'Açaí da comunidade', cor: '#7a3fb5', itens: [['Açaí com banana e granola', .018, 30], ['Suco de laranja', .008, 12]] },
+  lanche: { ico: '🌭', nome: 'Cachorro-quente do campinho', cor: '#e0301e', itens: [['Cachorro-quente completo', .015, 22], ['Água de coco', .006, 14]] }
+};
+// segurança do CT: chance de roubo por dia em cada nível
+const SEGURANCA = [{ nome: 'Sem segurança', ico: '🚪', ch: .1 }, { nome: 'Vigia noturno', ico: '🔦', k: .01, ch: .05 }, { nome: 'Câmeras e alarme', ico: '📹', k: .03, ch: .025 }, { nome: 'Segurança 24 horas', ico: '🛡️', k: .08, ch: .008 }];
+const ROUBADOS = ['as bolas e as redes', 'as chuteiras do vestiário', 'os computadores da análise', 'a TV do refeitório', 'os aparelhos da academia', 'os uniformes novos', 'o cofre da secretaria', 'os cones e coletes', 'os aparelhos da fisioterapia', 'os fios de cobre da iluminação'];
+function rouboCT(r, nivel) { // sorteio de um dia: null ou o que levaram (frac = tamanho do prejuízo)
+  const s = SEGURANCA[Math.max(0, Math.min(SEGURANCA.length - 1, nivel | 0))]; if (!r.chance(s.ch)) return null;
+  const a = r.int(ROUBADOS.length); let b = r.int(ROUBADOS.length); if (b === a) b = (a + 1) % ROUBADOS.length; return { itens: [ROUBADOS[a], ROUBADOS[b]], frac: r.entre(.6, 1.4) };
+}
+function itensLoja(tipo) { // a lista de uma loja: [{id, ico, nome, k, txt, ...efeito}] ou os veículos da concessionária e da loja de motos
+  if (tipo === 'loja' || tipo === 'motos') return Object.entries(VEICULOS).filter(([, v]) => v.shop === tipo).map(([id, v]) => ({ id, ico: v.ico, nome: v.nome, k: v.k, txt: `até ${Math.round(v.vmax * 3.6 / 1.34)} km/h`, veic: id }));
+  const L = LOJAS[tipo]; return L && L.itens ? L.itens.map(([id, ico, nome, k, txt, ef]) => ({ id, ico, nome, k, txt, ...ef })) : [];
+}
+const ITEM = id => { for (const t in LOJAS) { const x = itensLoja(t).find(i => i.id === id); if (x) return x; } return null; };
+function promo(seed, idLoja, dia, n) { return n ? M.hash(seed || 7, idLoja, dia) % n : -1; } // a oferta do dia de cada loja (30% mais barato)
+function preco(base, it, oferta) { return Math.max(.001, Math.round(it.k * base * (oferta ? .7 : 1) * 1000) / 1000); }
 const rc = i => INI + i * CELL + RUA / 2, bc = j => INI + j * CELL + RUA + BLK / 2; // centro da rua i e do quarteirão j
 
 function gerar(pid, seed) { // cidade do país pid: lista de prédios, árvores, lugares e caminhos; mesma semente, mesma cidade
   const P = PAISES[pid] || PAISES.br, r = M.criarRng(M.hash(seed || 7, pid)), C = { pid, P, N, CELL, RUA, BLK, INI, FIM, predios: [], arvores: [], lugares: [], postes: [], muros: [], quadras: [], casinhas: [] };
   const fixos = { '1,5': 'casa', '3,2': 'academia', '5,5': 'varzea', '1,1': 'amigos', '5,1': 'ct', '2,3': 'loja', '3,3': 'praca' }, ocup = {};
-  const troca = [['4,4', '4,2'], ['1,1', '2,1'], ['5,5', '5,4']]; for (const [a, b] of troca) if (r.chance(.5)) { fixos[b] = fixos[a]; delete fixos[a]; }
+  const troca = [['4,4', '4,2'], ['1,1', '2,1'], ['5,5', '5,4']]; for (const [a, b] of troca) if (r.chance(.5) && fixos[a]) { fixos[b] = fixos[a]; delete fixos[a]; }
+  const rL = M.criarRng(M.hash(seed || 7, pid, 'lojas')), blocosLoja = ['3,4', '4,2', '2,5', '0,3', '6,3', '3,0', '4,5', '0,5'].filter(k => !fixos[k]).slice(0, ORDEM_LOJAS.length / 2), usadas = {};
+  blocosLoja.forEach(k => { ocup[k] = 'lojas'; });
   for (const k in fixos) { const [i, j] = k.split(',').map(Number), x = bc(i), z = bc(j), tipo = fixos[k]; ocup[k] = tipo; const frente = { x, z: z + BLK / 2 + 3 }; C.lugares.push({ tipo, ...LUGARES[tipo], x, z, bx: frente.x, bz: frente.z, i, j }); C.quadras.push({ tipo, x, z }); }
   C.lugares.push({ tipo: 'aeroporto', ...LUGARES.aeroporto, x: INI - 60, z: 0, bx: INI - 20, bz: 0 });
   const rect = (x, z, w, d, h, cor, extra) => { const b = { x, z, w, d, h, cor, ...extra }; C.predios.push(b); C.muros.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2]); return b; };
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
     const k = i + ',' + j, x0 = INI + i * CELL + RUA, z0 = INI + j * CELL + RUA, cx = x0 + BLK / 2, cz = z0 + BLK / 2, tipo = ocup[k];
     for (const [px, pz] of [[x0 + 1, z0 + 1], [x0 + BLK - 1, z0 + 1], [x0 + 1, z0 + BLK - 1], [x0 + BLK - 1, z0 + BLK - 1]]) C.postes.push([px, pz]);
+    if (tipo === 'lojas') { // duas lojas viradas para a rua e um prédio atrás
+      const n0 = blocosLoja.indexOf(k) * 2, centro = 1 - Math.hypot(i - 3, j - 3) / 4.3, alto = Math.max(12, P.alt[0] + (P.alt[1] - P.alt[0]) * Math.max(0, centro) * .8);
+      rect(cx, cz - 13, BLK - 6, 24, alto, r.item(P.predio), {});
+      [-1, 1].forEach((sd, m) => { const lj = ORDEM_LOJAS[n0 + m], L = LOJAS[lj], lista = L.marcas.filter(x => !usadas[x]), marca = lista.length ? rL.item(lista) : rL.item(L.marcas), x = cx + sd * 13, z = cz + 14; usadas[marca] = 1;
+        rect(x, z, 24, 20, lj === 'imovel' ? 8 : 9.5, L.cor, { placa: marca, cor2: L.cor2, letra: L.letra, vitrine: L.vit, toldo: L.toldo, tipo: 'shop' });
+        const nome = marca.charAt(0) + marca.slice(1).toLowerCase();
+        C.lugares.push({ tipo: 'shop', loja: lj, id: 'shop' + (n0 + m), ico: L.ico, nome: `${nome} · ${L.nome}`, txt: L.txt, x, z, bx: x, bz: cz + BLK / 2 + 3, i, j }); });
+      continue;
+    }
     if (tipo) { // construções especiais
       if (tipo === 'casa') { rect(cx - 6, cz - 6, 22, 16, 9, '#f4efe3', { telhado: '#b5523b', tipo: 'casa' }); rect(cx + 14, cz - 8, 10, 12, 5, '#d9d2c4', { tipo: 'garagem' }); for (let a = 0; a < 6; a++) C.arvores.push([x0 + 4 + a * 9, z0 + BLK - 5, 1]); }
       else if (tipo === 'academia') rect(cx, cz - 4, 40, 26, 11, '#2d3440', { placa: 'ACADEMIA', cor2: '#f2c230', vidro: 1, tipo });
@@ -70,11 +132,26 @@ function gerar(pid, seed) { // cidade do país pid: lista de prédios, árvores,
   for (let i = 0; i <= N; i++) for (let a = 0; a < 7; a++) C.arvores.push([INI - 40 - r.entre(0, 60), INI + r.entre(0, FIM * 2), r.entre(.9, 1.5)]); // bosque ao lado do aeroporto
   if (P.praia) { C.praia = { x0: FIM + 6, x1: FIM + 70 }; for (let a = 0; a < 24; a++) C.arvores.push([FIM + 10 + r.entre(0, 12), INI + a * (FIM * 2 / 24) + r.entre(-3, 3), 1.2, 'palmeira']); }
   if (P.morro) { C.morro = { x: 120, z: INI - 120, r: 110, h: 70 }; for (let a = 0; a < 150; a++) { const an = r.entre(0, Math.PI * 2), d = Math.sqrt(r()) * 95, x = C.morro.x + Math.cos(an) * d, z = C.morro.z + Math.sin(an) * d; if (z > INI - 28) continue; C.casinhas.push([x, z, alturaMorro(C, x, z), r.item(['#e9a07a', '#f2d27a', '#9fc4e0', '#f4efe3', '#e8b0b0', '#b0d8a0', '#d9c0a0']), r.entre(3, 6)]); } }
+  // comunidade: casas coloridas empilhadas num morro ao sul da cidade, vielas de escada, campinho de terra e barracas
+  { const rc2 = M.criarRng(M.hash(seed || 7, pid, 'comunidade')), cm = C.comunidade = { x: -40, z: FIM + 125, r: 95, h: 44, nome: pid === 'br' ? 'Morro da Alegria' : pid === 'pt' ? 'Bairro da Esperança' : pid === 'mx' ? 'Colonia Esperanza' : 'Comunidade Esperança' }, cores = ['#e9a07a', '#f2d27a', '#9fc4e0', '#f4efe3', '#e8b0b0', '#b0d8a0', '#d9c0a0', '#e46b5c', '#5cb3e4', '#f2c94c', '#c9a0e0', '#ff9a5e'];
+    C.barracos = []; let fila = 0;
+    for (let zz = cm.z - cm.r * .84; zz < cm.z + cm.r * .84; zz += 6.6, fila++) { if (fila % 4 === 2) continue; // viela de lado a lado
+      for (let xx = cm.x - cm.r; xx < cm.x + cm.r; xx += 6.3) { const x = xx + rc2.entre(-.5, .5), z = zz + rc2.entre(-.4, .4), d = Math.hypot(x - cm.x, z - cm.z) / cm.r; if (d > .86 || d < .07 || Math.abs(x - cm.x) < 3.6) continue;
+        const w = rc2.entre(4.2, 5.4), p = rc2.entre(4, 5), h = rc2.entre(2.8, 3.4), and = 1 + (rc2.chance(.5) ? 1 : 0) + (d < .5 && rc2.chance(.3) ? 1 : 0), y = alturaMorro(C, x, z);
+        C.barracos.push({ x, z, y, w, d: p, h, and, cores: [rc2.item(cores), rc2.item(cores), rc2.item(cores)], caixa: rc2.chance(.35) }); C.muros.push([x - w / 2, x + w / 2, z - p / 2, z + p / 2]); } }
+    C.campinho = { x: cm.x + 105, z: FIM + 50, w: 34, d: 22 };
+    C.lugares.push({ tipo: 'comunidade', ...LUGARES.comunidade, nome: cm.nome, x: cm.x, z: cm.z, bx: cm.x, bz: FIM + 22 });
+    C.lugares.push({ tipo: 'campinho', ...LUGARES.campinho, x: C.campinho.x, z: C.campinho.z, bx: C.campinho.x, bz: C.campinho.z - C.campinho.d / 2 - 4 });
+    C.barracas = [];
+    const barraca = (tipo, x, z, cx, cz) => { const B = BARRACAS[tipo]; C.barracas.push({ tipo, x: cx, z: cz, cor: B.cor }); C.muros.push([cx - 1.3, cx + 1.3, cz - .8, cz + .8]); C.lugares.push({ tipo: 'barraca', barraca: tipo, ico: B.ico, nome: B.nome, txt: LUGARES.barraca.txt, x: cx, z: cz, bx: x, bz: z }); };
+    if (C.praca) barraca('pastel', C.praca.x + 16, C.praca.z + BLK / 2 + 3, C.praca.x + 16, C.praca.z + BLK / 2 - 2);
+    barraca('acai', cm.x - 18, FIM + 22, cm.x - 18, FIM + 18);
+    barraca('lanche', C.campinho.x + 23, C.campinho.z - 8, C.campinho.x + 23, C.campinho.z - 4); }
   C.marco = P.marco; C.spawn = { x: bc(1) , z: bc(5) + BLK / 2 + 5 };
-  C.vagas = [[bc(1) + 18, bc(5) + BLK / 2 + 2, 0], [bc(1) + 26, bc(5) + BLK / 2 + 2, 0], [bc(1) + 34, bc(5) + BLK / 2 + 2, 0], [bc(1) - 18, bc(5) + BLK / 2 + 2, 0]];
+  const zv = bc(5) + BLK / 2; C.vagas = [[bc(1) + 18, zv + 2, 0], [bc(1) + 26, zv + 2, 0], [bc(1) + 34, zv + 2, 0], [bc(1) - 18, zv + 2, 0], [bc(1) - 26, zv + 2, 0], [bc(1) + 18, zv + 14, 0], [bc(1) + 26, zv + 14, 0], [bc(1) + 34, zv + 14, 0], [bc(1) - 18, zv + 14, 0], [bc(1) - 26, zv + 14, 0]];
   return C;
 }
-function alturaMorro(C, x, z) { const m = C.morro; if (!m) return 0; const d = Math.hypot(x - m.x, z - m.z) / m.r; return d >= 1 ? 0 : m.h * Math.pow(Math.cos(d * Math.PI / 2), 1.6); }
+function alturaMorro(C, x, z) { let y = 0; for (const m of [C.morro, C.comunidade]) { if (!m) continue; const d = Math.hypot(x - m.x, z - m.z) / m.r; if (d < 1) y = Math.max(y, m.h * Math.pow(Math.cos(d * Math.PI / 2), 1.6)); } return y; }
 function bate(C, x, z, raio) { // devolve o empurrão para fora dos prédios, ou null
   if (Math.abs(x) > FIM + 400 || Math.abs(z) > FIM + 400) return { x: -Math.sign(x) * 2, z: -Math.sign(z) * 2 }; let out = null;
   for (const [x0, x1, z0, z1] of C.muros) { if (x < x0 - raio || x > x1 + raio || z < z0 - raio || z > z1 + raio) continue; const dx1 = x - (x0 - raio), dx2 = (x1 + raio) - x, dz1 = z - (z0 - raio), dz2 = (z1 + raio) - z, m = Math.min(dx1, dx2, dz1, dz2);
@@ -89,8 +166,12 @@ const CONVITES = [
   { tipo: 'varzea', ico: '⚽', txt: t => `O ${t} te chamou para o Campeonato de Várzea do bairro. Tem troféu e churrasco!` },
   { tipo: 'amigos', ico: '👥', txt: () => 'Racha dos amigos no society hoje. Quem perder paga o açaí!' },
   { tipo: 'academia', ico: '🏋️', txt: () => 'Seu personal: "Treino de perna hoje, sem desculpa!"' },
-  { tipo: 'varzea', ico: '🏆', txt: t => `Final de várzea: o ${t} quer você no time. Campo lotado!` }
+  { tipo: 'varzea', ico: '🏆', txt: t => `Final de várzea: o ${t} quer você no time. Campo lotado!` },
+  { tipo: 'campinho', ico: '🥅', txt: () => 'A molecada da comunidade te chamou para a pelada no campinho. Leva a bola!' },
+  { tipo: 'comunidade', ico: '🏘️', txt: () => 'A associação de moradores pediu ajuda para a festa das crianças da comunidade.' },
+  { tipo: 'varzea', ico: '👀', txt: t => `Clássico do bairro hoje no campo de várzea: ${t} em campo. Vale ir assistir!` },
+  { tipo: 'shop', ico: '🔥', txt: () => 'Liquidação na cidade: cada loja tem uma oferta do dia 30% mais barata. Corre!' }
 ];
 function convite(r, vz) { const c = r.item(CONVITES); return { tipo: c.tipo, ico: c.ico, txt: c.txt(r.item(vz)[0]), id: Math.floor(r() * 1e9) }; }
-WF.MundoAberto = Object.assign(WF.MundoAberto || {}, { PAISES, DE_PAIS, LUGARES, VEICULOS, gerar, bate, perto, hora, luz, alturaMorro, convite, rc, bc, N, CELL, RUA, BLK, INI, FIM });
+WF.MundoAberto = Object.assign(WF.MundoAberto || {}, { PAISES, DE_PAIS, LUGARES, VEICULOS, LOJAS, BARRACAS, SEGURANCA, ROUBADOS, rouboCT, itensLoja, ITEM, promo, preco, gerar, bate, perto, hora, luz, alturaMorro, convite, rc, bc, N, CELL, RUA, BLK, INI, FIM });
 })(typeof window !== 'undefined' ? window : globalThis);
