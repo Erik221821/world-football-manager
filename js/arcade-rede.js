@@ -13,12 +13,15 @@ class Entradas { // comandos que chegam de fora: um toque rápido vale pelo meno
   constructor() { this.c = {}; this.t = {}; }
   chegou(k, v) {
     const n = { x: Math.max(-1, Math.min(1, +v.x || 0)), y: Math.max(-1, Math.min(1, +v.y || 0)) }, d = Math.hypot(n.x, n.y), t = this.t[k] = this.t[k] || {}; if (d > 1) { n.x /= d; n.y /= d; }
-    TXT.forEach((b, i) => { n[b] = !!(v.b & 1 << i); if (n[b]) t[b] = true; }); this.c[k] = n;
+    TXT.forEach((b, i) => { n[b] = !!(v.b & 1 << i); if (n[b]) t[b] = true; }); const g = gesto(v.g); if (g) n.gesto = g; this.c[k] = n;
   }
   ler(k) { const c = this.c[k]; if (!c) return { x: 0, y: 0 }; const r = { ...c, ...this.t[k] }; this.t[k] = {}; return r; }
   tirar(k) { delete this.c[k]; delete this.t[k]; }
 }
-const comando = c => ({ x: r2(c.x || 0), y: r2(c.y || 0), b: TXT.reduce((s, b, i) => s | (c[b] ? 1 << i : 0), 0) });
+const comando = c => { const r = { x: r2(c.x || 0), y: r2(c.y || 0), b: TXT.reduce((s, b, i) => s | (c[b] ? 1 << i : 0), 0) }, g = c.gesto; if (g && g.n) r.g = [g.n, g.t, g.id === undefined ? null : g.id, r2(g.px), r2(g.py), r2(g.f), r2(g.dx), r2(g.dy), r2(g.e)]; return r; };
+const num = v => typeof v === 'number' && Number.isFinite(v) ? v : undefined, gesto = g => { // toque na tela do celular (passe no colega, por cima ou chute): vai junto com os botões
+  if (!Array.isArray(g) || !Number.isFinite(g[0]) || !['p', 'a', 'c', 'm'].includes(g[1])) return null; return { n: g[0], t: g[1], id: typeof g[2] === 'string' || typeof g[2] === 'number' ? g[2] : null, px: num(g[3]), py: num(g[4]), f: num(g[5]) || 0, dx: num(g[6]) || 0, dy: num(g[7]) || 0, e: num(g[8]) || 0 };
+};
 A.prototype.entrarPiloto = function (k, id) { // um amigo entra com o jogo andando
   const L = k.slice(0, 4); if (this.hum[L] && this.pil[L].includes(k)) return; const v = this.hum[L] ? this.pil[L] : []; this.hum[L] = this.hum[L] || true; this.hum[k] = true; this.pil[L] = [...v, k].sort();
   this.todos = [...this.pil.CASA, ...this.pil.FORA]; this.ant[k] = {}; this.carga[k] = 0; this.guarda[k] = null; this.seg[k] = {}; this.ctl[k] = null; if (id) this.travar(L, id, k);

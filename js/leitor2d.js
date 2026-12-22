@@ -97,6 +97,8 @@ class Leitor2D {
     if (this.cfg.clima === 'neve') { g.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 110; i++) { const a = (i * 137.5 + Math.sin(this.t + i) * 22 + this.t * 18) % this.c.width, b = (i * 89.3 + this.t * (46 + i % 5 * 9)) % this.c.height; g.beginPath(); g.arc(a, b, e * (.16 + i % 3 * .06), 0, 7); g.fill(); } }
     if (this.cfg.clima === 'chuva') { g.strokeStyle = 'rgba(200,220,240,.22)'; g.lineWidth = 1; g.beginPath(); for (let i = 0; i < 90; i++) { const a = (i * 137.5 + this.t * 260) % this.c.width, b = (i * 89.3 + this.t * 900) % this.c.height; g.moveTo(a, b); g.lineTo(a - 3, b + 14); } g.stroke(); }
   }
+  projetar(x, y) { return [(this.ox + (x + MARGEM) * this.e) / this.c.width, (this.oy + (y + MARGEM) * this.e) / this.c.height]; } // ponto do campo em fração da tela
+  chao(fx, fy) { return { x: (fx * this.c.width - this.ox) / this.e - MARGEM, y: (fy * this.c.height - this.oy) / this.e - MARGEM }; }
   fechar() { this.obs.disconnect(); this.c.remove(); this.tc.remove(); this.fundo.remove(); }
 }
 raiz.WFM.Leitor2D = Leitor2D;

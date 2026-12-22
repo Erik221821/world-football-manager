@@ -242,6 +242,7 @@ class Leitor3D {
     this.alvo.visible = true; this.alvo.position.set(m.x - 52.5, m.z, m.y - 34); this.alvo.scale.setScalar(1 + Math.sin(this.t * 6) * .08);
   }
   projetar(x, y, z) { const p = new T.Vector3(x - 52.5, z, y - 34).project(this.cam); return [(p.x + 1) / 2, (1 - p.y) / 2]; } // ponto do campo em fração da tela
+  chao(fx, fy) { const o = this.cam.position, d = new T.Vector3(fx * 2 - 1, 1 - fy * 2, .5).unproject(this.cam).sub(o); if (d.y > -1e-4) return null; const k = -o.y / d.y; return { x: o.x + d.x * k + 52.5, y: o.z + d.z * k + 34 }; } // ponto da tela (em fração) no gramado: o contrário de projetar
   marcar(a, i) { // anel e seta do jogador controlado
     const cor = [0xf2b705, 0x35c7ff, 0xffffff, 0xff7ac8, 0x7dff6b, 0xff8a3c, 0xb58bff, 0x58f0e0][i % 8]; this.mk = this.mk || []; if (!this.mk[i]) { const g = new T.Group(), m = this.guardar(new T.MeshBasicMaterial({ color: cor, transparent: true, opacity: i === 2 ? .6 : .95 })), r = new T.Mesh(this.guardar(new T.RingGeometry(.8, 1.02, 32)), m), c = new T.Mesh(this.guardar(new T.ConeGeometry(.32, .55, 4)), m); r.rotation.x = -Math.PI / 2; r.position.y = .04; c.position.y = 3.15; c.scale.set(1.25, .9, 1.25); c.rotation.x = Math.PI; g.add(r); if (i !== 2) g.add(c); /* sem seta: companheiro que recebe o passe */ this.s.add(g); this.mk[i] = g; }
     this.mk[i].visible = true; this.mk[i].position.set(a.x - 52.5, 0, a.y - 34);

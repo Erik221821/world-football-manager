@@ -85,11 +85,11 @@ class Arcade {
   linha(L) { const v = this.T[OUTRO[L]].campo.map(a => this.u(L, a.x)).sort((a, b) => b - a); return Math.max(52.5, v[1] === undefined ? 105 : v[1], this.u(L, this.bola.x)); } // linha de impedimento
   // ---------- toques na bola ----------
   solta(a, vx, vy, vz, sem) { this.ultimo[a.lado] = { a, t: this.relogio }; Object.assign(this.bola, { vx, vy, vz: vz || 0 }); this.bola.z = Math.max(this.bola.z, .05); this.com = null; this.toque = a.lado; a.sem = sem || .4; a.acao = 'chuta'; a.ta = 0; a.forca = clamp((Math.hypot(vx, vy) - 7) / 16, .25, 1); a.dir = Math.atan2(vy, vx); if (this.fase === 'parada') this.fase = 'jogo'; this.aoSom('chute'); }
-  passar(a, alvo, alto, dir) {
-    const B = this.bola, e = this.humano(a) ? (this.simples ? .22 : .7) * (1.25 - .65 * this.aj) : this.hum[a.lado] ? 1 : this.niv.erro, gk = this.fase === 'parada' && this.pd.tipo; let tx, ty, d; if (alvo) { d = dist(a, alvo); const T = alto ? .85 + d * .026 : d / (this.hum[a.lado] ? 17 : 16); tx = alvo.x + alvo.vx * T * .75; ty = alvo.y + alvo.vy * T * .75; } else { tx = a.x + Math.cos(dir) * (alto ? 34 : 16); ty = a.y + Math.sin(dir) * (alto ? 34 : 16); }
+  passar(a, alvo, alto, dir, mt, dd) { // mt: tempo de voo da bola alta (menor = mais forte e mais baixa); dd: distância do passe no espaço
+    mt = mt || 1; const B = this.bola, e = this.humano(a) ? (this.simples ? .22 : .7) * (1.25 - .65 * this.aj) : this.hum[a.lado] ? 1 : this.niv.erro, gk = this.fase === 'parada' && this.pd.tipo; let tx, ty, d; if (alvo) { d = dist(a, alvo); const T = alto ? (.85 + d * .026) * mt : d / (this.hum[a.lado] ? 17 : 16); tx = alvo.x + alvo.vx * T * .75; ty = alvo.y + alvo.vy * T * .75; } else { const q = dd || (alto ? 34 : 16); tx = a.x + Math.cos(dir) * q; ty = a.y + Math.sin(dir) * q; }
     tx = clamp(tx, 1.5, 103.5); ty = clamp(ty, 1.5, 66.5); d = Math.max(2, Math.hypot(tx - B.x, ty - B.y)); const er = this.rng.entre(-1, 1) * (1.15 - a.j.attr[alto ? 'cru' : 'pas'] * .0095) * .13 * e * (1 + (a.j.nervo || 0) * .6), an = Math.atan2(ty - B.y, tx - B.x) + er;
     const imp = alvo && !['LATERAL', 'TIRO_META', 'ESCANTEIO'].includes(gk) && this.impedido(a, alvo); this.passe = { de: a, para: alvo, imp, x: B.x, y: B.y, alto }; this.evento = { tipo: alto ? 'CRUZAMENTO' : 'PASSE', time: a.lado, autor: a.id };
-    if (alto) { const T = .85 + d * .026, v = d / T; this.solta(a, Math.cos(an) * v, Math.sin(an) * v, G * T / 2); } else { const v = Math.min(31, d * ATR + (this.hum[a.lado] ? 10.5 : d > 20 ? 10 : 8.6)); this.solta(a, Math.cos(an) * v, Math.sin(an) * v, 0); }
+    if (alto) { const T = (.85 + d * .026) * mt, v = d / T; this.solta(a, Math.cos(an) * v, Math.sin(an) * v, G * T / 2); } else { const v = Math.min(31, d * ATR + (this.hum[a.lado] ? 10.5 : d > 20 ? 10 : 8.6)); this.solta(a, Math.cos(an) * v, Math.sin(an) * v, 0); }
     if (alvo && this.hum[a.lado]) this.seguir(a, alvo);
   }
   impedido(a, b) { // o bandeira marca o claro; no lance apertado a jogada segue e, se sair gol, o VAR decide
@@ -183,7 +183,7 @@ class Arcade {
   // ---------- passo do jogo ----------
   atualizar(dt, controles) {
     if (this.fase === 'intervalo' || this.fase === 'fim') return; this.relogio += dt; if (this.auxAuto && this.fase === 'jogo' && (this.tAux = (this.tAux || 0) + dt) > 40) { this.tAux = 0; for (const L in this.auxAuto) if (this.auxAuto[L]) { const r = this.auxiliar(L, true); if (r && (r.subs.length || r.mentalidade !== null) && this.aoAux) this.aoAux(L, r); } } for (const a of this.P.values()) { a.sem -= dt; a.cd -= dt; a.queda -= dt; a.ta += dt; a.finta -= dt; a.cdFinta -= dt; if (a.ginga) { a.tg += dt; if (a.finta <= 0) a.ginga = null; } if (a.acao === 'mergulha' && a.ta > 1.05 && a.slot[0] === 'GOL') { a.acao = 'levanta'; a.ta = 0; } if (a.acao && a.ta > ({ levanta: .85, chuta: .5, cabeceia: .6, mergulha: 1.15, defende: .8, caido: 1.2, carrinho: .95 }[a.acao] || 1e9)) a.acao = null; a.marca = 0; }
-    if (controles) for (const k in controles) if (controles[k] && controles[k].pes) controles[k] = this.pesC(controles[k], ladoDe(k)); this.ctr = controles || {}; const cor = { CASA: 1, FORA: this.hum.CASA ? 2 : 1 }; let outro = 4; for (const L of ['CASA', 'FORA']) for (const k of this.chaves(L)) { this.escolher(L, (controles && controles[k]) || NULO, k); if (this.ctl[k] && this.fase !== 'gol') this.ctl[k].marca = k === this.pil[L][0] ? cor[L] : Math.min(8, outro++); if (this.com && this.com === this.ctl[k] && this.fase === 'jogo') { const c = this.ctr[k] || NULO, al = this.alvoPasse(this.com, Math.hypot(c.x, c.y) > .25 ? Math.atan2(c.y, c.x) : this.com.dir, false); if (al && !al.marca) al.marca = 3; } } // 3 = quem recebe se apertar passe agora
+    if (controles) for (const k in controles) if (controles[k] && controles[k].pes) controles[k] = this.pesC(controles[k], ladoDe(k)); this.ctr = controles || {}; const cor = { CASA: 1, FORA: this.hum.CASA ? 2 : 1 }; let outro = 4; for (const L of ['CASA', 'FORA']) for (const k of this.chaves(L)) { this.escolher(L, (controles && controles[k]) || NULO, k); this.gesto(L, (controles && controles[k]) || NULO, k); if (this.ctl[k] && this.fase !== 'gol') this.ctl[k].marca = k === this.pil[L][0] ? cor[L] : Math.min(8, outro++); if (this.com && this.com === this.ctl[k] && this.fase === 'jogo') { const c = this.ctr[k] || NULO, al = this.alvoPasse(this.com, Math.hypot(c.x, c.y) > .25 ? Math.atan2(c.y, c.x) : this.com.dir, false); if (al && !al.marca) al.marca = 3; } } // 3 = quem recebe se apertar passe agora
     if (this.trava && this.fase === 'jogo') for (const X of this.presos) { if (!X.k || !this.hum[X.L]) continue; const L = X.L, c = this.ctr[X.k] || NULO, eu = this.ctl[X.k], q = this.com, an = this.ant[X.k] || {}; X.pedeu -= dt; if (eu && q && q !== eu && q.lado === L && (c.passe && !an.passe || c.lanca && !an.lanca) && X.pedeu <= 0 && !this.humano(q)) { X.pedeu = .9; const d = dist(q, eu), livre = this.perto(eu).d > 1.6; if (d < 45 && (livre || this.rng() < .35)) { if (c.lanca) this.passar(q, eu, true); else if (eu.corrida > 0 || eu.vel > 5 && this.u(L, eu.x) > this.u(L, q.x)) this.enfiar(q, eu, 0); else this.passar(q, eu, d > 30); } } } // pedir a bola
     if (this.fase === 'briga') { this.brigando(dt); return this.filmar(dt); } if (this.fase === 'var') { this.revisando(dt); return this.filmar(dt); } if (this.fase === 'gol') { this.tm -= dt; this.festa(dt); if (this.tm <= 0) this.parar('SAIDA', OUTRO[this.golDe], 52.5, 34, true); return this.filmar(dt); }
     this.correrTempo(dt); if (this.fase === 'intervalo' || this.fase === 'fim') return;
@@ -240,7 +240,39 @@ class Arcade {
     const tem = this.com ? this.com.lado === L : this.fase === 'parada' && this.pd ? this.pd.time === L : !!(this.passe && this.passe.de.lado === L); if (tem) return { ...c, troca: false, pesFeito: true };
     return { ...c, chute: c.lanca, lanca: c.troca, ajuda: c.chute, saida: c.enfia, enfia: false, drible: false, pesFeito: true };
   }
+  gesto(L, c, k) { // toques na tela do celular, que chegam junto com os botões: tocar no colega passa, segurar e soltar passa por cima, arrastar para o gol chuta; sem a bola, o toque manda pressionar
+    const g = c.gesto, S = this.seg[k] || (this.seg[k] = {}); if (!g || !g.n || S.gn === g.n) return; if (S.gv !== g.n) { S.gv = g.n; S.g0 = this.relogio; } const feito = () => { S.gn = g.n; }; if (this.relogio - S.g0 > .6) return feito(); // toque velho não vale mais
+    if (this.fase !== 'jogo' && this.fase !== 'parada') return; const a = this.ctl[k]; if (!a || !this.P.has(a.id)) return;
+    const b = g.id !== null && g.id !== undefined ? this.P.get(g.id) || null : null, colega = b && b.lado === L && b !== a ? b : null, pt = Number.isFinite(g.px) && Number.isFinite(g.py) ? { x: clamp(g.px, 1, 104), y: clamp(g.py, 1, 67) } : null;
+    if (this.fase === 'parada') { // cobrança: o toque também vale para quem bate
+      const D = this.pd, B = this.bola; if (g.t === 'm') return feito(); if (D.quem !== a || D.time !== L || !this.meu(a) || D.tipo === 'PENALTI' || D.carga) return feito(); if (D.t < D.pronto || Math.hypot(a.x - B.x, a.y - B.y) > 1.5) return;
+      if (g.t === 'c' && D.tipo === 'FALTA' && this.u(L, B.x) > 66) { const gx = this.gol(L).x, m = Math.hypot(g.dx, g.dy) || 1, dx = g.dx / m, dy = g.dy / m, yc = Math.abs(dx) > .1 ? B.y + (gx - B.x) * dy / dx : 34; this.cobrarFalta(a, .5 + clamp(g.f, 0, 1) * .35, { y: clamp((yc - 34) / 3.66, -1.3, 1.3), z: 1.4 }, clamp(g.e || 0, -1, 1) * (L === 'CASA' ? -1 : 1)); }
+      else this.tocar(a, g, colega, pt); a.sem = .9; this.posse = L; return feito();
+    }
+    const tem = this.com === a, vem = !this.com && this.passe && this.passe.de.lado === L && this.passe.para === a;
+    if (tem && g.t !== 'm') { this.tocar(a, g, colega, pt); return feito(); }
+    if (vem && g.t !== 'm') return; // a bola vem para ele: o toque sai de primeira, assim que ela chegar
+    if (!tem) this.pressionar(L, k, a, b, pt); return feito();
+  }
+  tocar(a, g, colega, pt) { // com a bola: passe rasteiro (toque), por cima (segurar) ou chute (arrastar)
+    const L = a.lado, f = clamp(+g.f || 0, 0, 1); if (g.t === 'c') return this.chuteGesto(a, g, f);
+    const dir = colega ? Math.atan2(colega.y - a.y, colega.x - a.x) : pt ? Math.atan2(pt.y - a.y, pt.x - a.x) : a.dir, dd = pt ? clamp(Math.hypot(pt.x - a.x, pt.y - a.y), 6, 50) : 0, alto = g.t === 'a';
+    this.passar(a, colega, alto, dir, alto ? 1.35 - f * .6 : 1, dd); this.tabela(a);
+  }
+  chuteGesto(a, g, f) { // arrasto: perto do gol e na direção dele, chute com força do arrasto e efeito da curva; para outro lado, vira passe longo
+    const L = a.lado, s = L === 'CASA' ? 1 : -1, gx = this.gol(L).x, m = Math.hypot(g.dx, g.dy) || 1, dx = g.dx / m, dy = g.dy / m, dir = Math.atan2(dy, dx), d = Math.hypot(gx - a.x, 34 - a.y);
+    const paraGol = dx * s > .2 && difAng(dir, Math.atan2(34 - a.y, gx - a.x)) < 1 && this.u(L, a.x) >= 50 && a.slot[0] !== 'GOL';
+    if (!paraGol) { const alto = f > .45; this.passar(a, this.alvoPasse(a, dir, alto), alto, dir); return this.tabela(a); }
+    const yc = a.y + (gx - a.x) * dy / dx; this.chutar(a, .36 + f * .58, clamp((yc - 34) / 3, -1, 1));
+    const c = this.chute, e = clamp(+g.e || 0, -1, 1); if (c && Math.abs(e) > .05) { const off = -e * s * clamp(d * .11, 1.2, 3.4); this.bola.vy -= off / c.T; c.cy = 2 * off / (c.T * c.T); c.curva = e; } // sai para o lado da curva e volta para o canto
+  }
+  pressionar(L, k, a, b, pt) { // sem a bola: quem está mais perto do toque vira o seu jogador e vai apertar quem está com ela
+    const S = this.seg[k], p = b || pt; if (!p) return; const rival = this.com && this.com.lado !== L ? this.com : null;
+    if (!this.trava) { const so = this.pil[L].length < 2, livre = x => so || !this.pil[L].some(q => q !== k && this.ctl[q] === x), v = this.T[L].campo.filter(x => x.slot[0] !== 'GOL' && x.queda <= 0 && livre(x)), n = b && b.lado === L && b.slot[0] !== 'GOL' && livre(b) ? b : v.sort((x, y) => dist(x, p) - dist(y, p))[0]; if (n && n !== a) { this.ctl[k] = n; this.vez[L] = k; S.tt = this.relogio; S.cand = null; } }
+    if (rival) S.pressa = this.relogio + 1.6;
+  }
   guiar(a, c, dt, pega, pk) { // comandos da pessoa
+    const S0 = this.seg[pk]; if (S0 && S0.pressa > this.relogio && this.com && this.com.lado !== a.lado && Math.hypot(c.x, c.y) <= .25) c = this.dls || c.pes ? { ...c, passe: true } : this.simples ? c : { ...c, drible: true }; // pressão pedida por toque na tela
     if (this.dls || c.pes) return this.guiarDls(a, c, dt, pega, pk);
     if (this.simples) return this.guiarSimples(a, c, dt, pega, pk);
     const L = a.lado, an = this.ant[pk], m = Math.hypot(c.x, c.y), tem = this.com === a, dir = m > .25 ? Math.atan2(c.y, c.x) : a.dir;

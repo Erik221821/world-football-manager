@@ -178,3 +178,21 @@ body:has(.arc-menu:not([hidden]) :is(.pf-numeros,.pf-notas)) .tvg-stats{display:
 .arcade.dls .botoes [data-b=d]{right:11.3rem;bottom:.2rem;background:rgba(124,58,200,.82)}
 .arcade.dls .botoes [data-b=e]{right:11.6rem;bottom:5rem;background:rgba(214,128,20,.85)}
 .arcade.dls .botoes [data-b=f]{right:1.2rem;bottom:9.4rem;background:rgba(220,184,20,.85);color:#1b1400;text-shadow:none}
+/* celular: gestos no campo (marca no escolhido, linha do passe, anel de força e rastro do arrasto), dica da primeira partida, drible e pressão bem visíveis */
+.toque-fx{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible}
+.toque-fx line,.toque-fx circle,.toque-fx polyline{display:none}
+.toque-fx .tf-alvo{fill:rgba(255,213,74,.16);stroke:#ffd54a;stroke-width:4;filter:drop-shadow(0 0 6px rgba(255,213,74,.85))}
+.toque-fx .tf-linha{stroke:#fff;stroke-width:3;stroke-dasharray:9 7;stroke-linecap:round;opacity:.9;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+.toque-fx .tf-fundo{fill:none;stroke:rgba(0,0,0,.45);stroke-width:8}
+.toque-fx .tf-forca{fill:none;stroke:#ffd54a;stroke-width:8;stroke-linecap:round;transform-box:fill-box;transform-origin:center;transform:rotate(-90deg)}
+.toque-fx .tf-rastro{fill:none;stroke:#ffd54a;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(0,0,0,.6))}
+.toque-dica{position:absolute;left:50%;top:4.4rem;transform:translateX(-50%);z-index:4;width:max-content;max-width:min(40rem,calc(100vw - 2rem));background:rgba(6,13,22,.92);border:2px solid rgba(255,213,74,.75);color:#fff;border-radius:14px;padding:.5rem 1rem;font:700 .95rem/1.35 var(--titulo);text-align:center;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.5);animation:toque-dica 8s ease forwards}
+.toque-dica b{color:#ffd54a}
+.toque-dica[hidden]{display:none}
+@keyframes toque-dica{0%{opacity:0;transform:translate(-50%,-.6rem)}6%,88%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+.arcade .botoes{pointer-events:none}.arcade .botoes button{pointer-events:auto}
+.arcade.dls .botoes [data-b=d]{width:4.6rem;height:4.6rem;right:10.9rem;bottom:0;background:rgba(124,58,200,.9)}
+.arcade.dls .botoes [data-b=d] b{font-size:1.4rem}
+.arcade.dls .botoes [data-b=d] span,.arcade.dls .botoes [data-b=e] span,.arcade.dls .botoes [data-b=f] span{font-size:.7rem}
+.arcade.dls .botoes [data-b=a] span{font-size:.85rem}
+@media(pointer:coarse) and (orientation:landscape) and (max-width:900px){.arcade .radar{left:37%}}
