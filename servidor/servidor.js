@@ -13,7 +13,7 @@ const srv = http.createServer((q, r) => {
   let p; try { p = decodeURIComponent(q.url.split('?')[0]); } catch (e) { return nega(400, 'Endereço inválido.'); } if (p === '/') p = '/index.html';
   const f = path.resolve(RAIZ, '.' + p), rel = path.relative(RAIZ, f).replace(/\\/g, '/'), tipo = TIPOS[path.extname(f).toLowerCase()];
   if (!tipo || !(rel === 'index.html' || /^(css|js|lib|escudos|fotos|img)\//.test(rel)) || rel.includes('..')) return nega(404, 'Não encontrado.'); // só arquivos do jogo
-  fs.readFile(f, (e, b) => { if (e) return nega(404, 'Não encontrado.'); if (rel === 'index.html') b = Buffer.from(b.toString('utf8').replace("connect-src 'none'", `connect-src 'self' ws://${q.headers.host}`)); r.writeHead(200, { 'Content-Type': tipo, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' }); r.end(q.method === 'HEAD' ? undefined : b); });
+  fs.readFile(f, (e, b) => { if (e) return nega(404, 'Não encontrado.'); if (rel === 'index.html') b = Buffer.from(b.toString('utf8').replace("connect-src https://0.peerjs.com wss://0.peerjs.com", `connect-src 'self' ws://${q.headers.host}`)); r.writeHead(200, { 'Content-Type': tipo, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' }); r.end(q.method === 'HEAD' ? undefined : b); });
 });
 const gente = new Map(), erros = new Map(); let prox = 1, mestre = null;
 const quadro = (op, b) => { const n = b.length, h = n < 126 ? Buffer.from([128 | op, n]) : n < 65536 ? Buffer.from([128 | op, 126, n >> 8, n & 255]) : Buffer.alloc(10); if (n >= 65536) { h[0] = 128 | op; h[1] = 127; h.writeBigUInt64BE(BigInt(n), 2); } return [h, b]; };
