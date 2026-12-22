@@ -1,0 +1,28 @@
+#!/bin/sh
+# Barra o push quando o remoto tem commits que voce ainda nao tem.
+# Evita push rejeitado e conflito no meio do trabalho em dupla.
+#
+# Para ativar neste clone, rode uma vez:
+#     git config core.hooksPath .githooks
+
+remote="$1"
+branch=$(git rev-parse --abbrev-ref HEAD)
+
+git fetch --quiet "$remote" "$branch" 2>/dev/null || exit 0
+
+base=$(git rev-parse "$remote/$branch" 2>/dev/null) || exit 0
+atras=$(git rev-list --count "HEAD..$base")
+
+if [ "$atras" -gt 0 ]; then
+  echo ""
+  echo "  PUSH BLOQUEADO: a branch '$branch' do remoto tem $atras commit(s) que voce ainda nao tem."
+  echo "  Alguem subiu algo antes de voce. Sincronize primeiro:"
+  echo ""
+  echo "      git pull --rebase && git push"
+  echo ""
+  git log --oneline "HEAD..$base" | sed 's/^/      /'
+  echo ""
+  exit 1
+fi
+
+exit 0
