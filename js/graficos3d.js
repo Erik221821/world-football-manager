@@ -16,6 +16,8 @@ const Graficos = WF.Graficos = {
 const imgs = {}; // a mesma imagem serve para todas as partidas (cada partida cria as suas texturas)
 function imagem(src, cb) { let i = imgs[src]; if (!i) { i = imgs[src] = new Image(); i.src = src; } if (i.complete && i.naturalWidth) cb(i); else i.addEventListener('load', () => cb(i), { once: true }); }
 function texFoto(L, src, srgb, pronto) { const t = L.guardar(new T.Texture()); t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; imagem(src, i => { if (!L.lixo.length) return; t.image = i; t.needsUpdate = true; if (pronto) pronto(t); }); return t; }
+{ const C = T.ShaderChunk, a = 'color = ACESOutputMat * color;'; // depois da curva ACES, tira um pouco da saturação: cores de TV, não de desenho animado
+  if (C && C.tonemapping_pars_fragment && C.tonemapping_pars_fragment.includes(a) && !C.tonemapping_pars_fragment.includes('wfmSat')) C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace(a, a + '\n\tfloat wfmSat = .84; color = mix( vec3( dot( color, vec3( .2126, .7152, .0722 ) ) ), color, wfmSat );'); }
 const COR = { solTarde: new T.Color(0xff8a45), hemiTarde: new T.Color(0x8e98c8), ceuTarde: new T.Color(0x7d6f86), solMeio: new T.Color(0xffb46e) };
 
 // o sol do pôr do sol já vem na foto do céu: o disco desenhado ficaria repetido
@@ -26,7 +28,11 @@ L3.melhorar = function () { // chamado no fim do construtor do Leitor3D, antes d
   this.r.shadowMap.type = this.nivel >= 2 ? T.PCFSoftShadowMap : T.PCFShadowMap;
   const cl = this.cfg.clima, sd = this.cfg.seed >>> 0; this.neblina = cl === 'neblina' || ['nublado', 'chuva', 'noite'].includes(cl) && sd % 4 === 1;
   this.garoa = cl === 'nublado' && !this.neblina && sd % 3 === 0; this.raios = this.molhado && (this.noite || sd % 3 === 0);
-  this.ceuFoto(); this.gramaFoto(); this.climaBase(); this.aplicarQualidade();
+  this.ceuFoto(); this.gramaFoto(); this.climaBase(); this.tonsCinema(); this.aplicarQualidade();
+};
+L3.tonsCinema = function () { // curva de cor de cinema (ACES): realces suaves, cores menos chapadas; telas, LED e brilhos ficam de fora
+  const r = this.r, X = raiz.WFM_TONS || {}; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = X.exp || (this.noite ? 1.12 : this.molhado ? 1.12 : 1.06);
+  this.s.traverse(o => { const m = o.material; if (!m || Array.isArray(m)) return; if (o.isSprite || m.blending === T.AdditiveBlending) m.toneMapped = false; });
 };
 L3.ceuFoto = function () { // panorama CC0 só da metade de cima, girado para o sol da foto bater com a luz da cena
   const X = TX(); if (!X) return; const cl = this.cfg.clima, h = this.hora;
@@ -40,12 +46,15 @@ L3.gramaFoto = function () { // grama de verdade (CC0) multiplicada sobre o dese
   const X = TX(), mg = this.mGrama; if (!X || !X.grama || !mg || this.cfg.clima === 'terra') return;
   const cinza = this.guardar(new T.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1)); cinza.needsUpdate = true;
   const U = this.uGrama = { tFoto: { value: cinza }, tDet: { value: this.texGrama() }, uCamX: { value: 0 }, uFaixa: { value: this.molhado ? .05 : .085 } };
+  const W = raiz.WFM_TONS || {}, SAT = W.sat || .92, TINT = W.tint || (this.noite ? '.67, .79, .63' : '.78, .84, .72'), BORDA = this.noite ? .2 : 0;
   const tex = texFoto(this, X.grama, false, t => { U.tFoto.value = t; }); tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.anisotropy = this.nivel >= 2 ? 8 : 4;
   mg.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.fragmentShader = 'uniform sampler2D tDet, tFoto; uniform float uCamX, uFaixa;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
  { vec2 q = vMapUv * vec2(76.0, 53.0); vec3 f = texture2D(tFoto, q * .5).rgb * 2.0, f2 = texture2D(tFoto, q * .071 + .37).rgb * 2.0; float d = texture2D(tDet, q * 1.6).r;
    diffuseColor.rgb *= clamp(mix(vec3(1.0), f * .62 + f2 * .38, .78) * (.86 + d * .28), .3, 1.9);
    float xm = vMapUv.x * 121.0 - 60.5, fx = mod(floor((xm + 52.5) / 7.5), 2.0) * 2.0 - 1.0;
-   diffuseColor.rgb *= 1.0 + uFaixa * fx * clamp((uCamX - xm) / 28.0, -1.0, 1.0) * step(abs(xm), 52.5); }`); }; // faixas de corte: a grama deitada muda de tom conforme o lado de onde a câmera olha
+   diffuseColor.rgb *= 1.0 + uFaixa * fx * clamp((uCamX - xm) / 28.0, -1.0, 1.0) * step(abs(xm), 52.5);
+   float lu = dot(diffuseColor.rgb, vec3(.299, .587, .114)); diffuseColor.rgb = mix(vec3(lu), diffuseColor.rgb, ${SAT.toFixed(2)}) * vec3(${TINT});
+   diffuseColor.rgb *= 1.0 - ${BORDA.toFixed(2)} * smoothstep(.5, 1.2, length(vec2(xm / 60.0, (vMapUv.y * 84.0 - 42.0) / 40.0))); }`); }; // faixas de corte: a grama deitada muda de tom conforme o lado de onde a câmera olha; o verde fica menos de desenho
   mg.needsUpdate = true;
 };
 L3.climaBase = function () { // guarda a luz do começo do jogo; daqui ela muda aos poucos

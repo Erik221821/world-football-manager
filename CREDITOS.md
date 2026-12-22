@@ -54,6 +54,20 @@ Se o arquivo não carregar, o jogo volta aos sons sintetizados de antes.
 | rede | "Soccer net" — Luisa_Sanchez | https://freesound.org/people/Luisa_Sanchez/sounds/813410/ | CC0 |
 | trave | "Impact Sounds" (impactMetal_heavy_000) — Kenney, misturado com o chute1 | https://kenney.nl/assets/impact-sounds | CC0 |
 
+## Modelos 3D feitos no Blender (lib/modelos-dados.js)
+
+O avião da "Bem-te-vi Linhas Aéreas", as torres de refletores treliçadas dos estádios menores e os bancos de reservas
+com concha de acrílico foram **modelados para este jogo** no Blender 5.3 (software livre, licença GPL — a licença do
+programa não se aplica ao que é feito com ele), por script: `lib/modelos-blender.py`. Não usam nenhum arquivo de terceiros.
+Podem ser usados livremente (**CC0 1.0**).
+
+Para refazer: `blender -b --factory-startup --python lib/modelos-blender.py -- <pasta>` gera os `.glb`, e
+`node lib/conv-modelos.js <pasta> lib/modelos-dados.js` converte para o formato embutido (posições em 16 bits,
+normais em 8 bits, base64), para o jogo funcionar também abrindo o `index.html` direto do computador.
+
+A cobertura com treliças, os camarotes, a faixa de refletores, os fachos de luz e o reflexo na grama molhada
+(`js/estadio3d.js`) são desenhados pelo próprio jogo, sem arquivos externos.
+
 ## Emissoras de TV
 
 Todas as emissoras das partidas (Resenha Play, Arena Esportes, TV Grande Área, Prisma+, Pitch One, Turbo Sports,
