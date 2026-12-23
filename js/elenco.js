@@ -76,7 +76,7 @@ Object.assign(K, {
   responderConversa(C, h, i) { const c = this.conversaDe(C, h); h.conversa = null; if (!c || !c.faz[i]) return null; return c.faz[i](C, h, this.time(C, h.clube), c.jogador, this.rng(C, 'conversa', c.j, C.data), c.x); },
   // ---------- pedidos da torcida ----------
   pedirReforco(C, h, rng) {
-    const t = this.time(C, h.clube), nv = this.nivel(t), b = t.base.filter(j => j.idade >= 20 && M.geral(j) >= nv - 14 && this.autoriza(C, t, j).ok).sort((a, b) => b.pot - a.pot)[0];
+    const t = this.time(C, h.clube), nv = this.nivel(t), b = t.base.filter(j => j.idade >= 16 && M.geral(j) >= nv - 14 && this.autoriza(C, t, j).ok).sort((a, b) => b.pot - a.pot)[0];
     if (b && rng.chance(this.janela(C) ? .25 : .7)) { h.pedido = { tipo: 'subir', j: b.id, nome: b.nome, vence: C.data + 6 }; this.noticia(C, '📣', `A torcida do ${t.nome} pede uma chance para ${b.nome}, de ${b.idade} anos, da base.`, 'clube'); return; }
     if (!this.janela(C) || t.jogadores.length >= E.elencoMax) return; const pais = t.pais || D.LIGAS[t.div].pais, v = [];
     for (const c of C.times) if (c !== t && !this.humano(C, c.id)) for (const j of c.jogadores) { const g = M.geral(j); if (g < nv + 1 || j.idade > 34 || !this.querVir(C, j, c, t)) continue; const p = this.pedido(C, j, c); if (p <= t.caixa * 1.05) v.push({ j, c, n: g + ((c.pais || D.LIGAS[c.div].pais) === pais ? 2 : 0) + (j.idade >= 30 ? 1 : 0) }); }

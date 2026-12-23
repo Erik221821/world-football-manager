@@ -80,6 +80,18 @@ T.LISTA.push(
     const er = J.eventos.filter(e => e.tipo === 'PASSE_ERRADO'); ok(er.length > 0, 'nenhum passe errado registrado'); ok(er.every(e => e.autor && e.time && e.resultado === 'ERRADO' && J.P.get(e.alvo) && J.P.get(e.alvo).lado !== e.time), 'passe errado com dados errados');
     if (!MP) return `${er.length} passes errados (sem as metas para conferir)`; const id = er[0].autor, s = MP.estatisticas(J.partida(), id); ok(s.passesErrados >= er.filter(e => e.autor === id).length && s.pctPasse < 100, 'as metas não contaram o passe errado');
     return `${er.length} passes errados; ${s.passes} certos e ${s.passesErrados} errados do primeiro (${s.pctPasse}%)`;
+  }],
+  ['AR9', 'Lateral com as mãos: a bola sobe acima da cabeça, sai do alto e chega em alguém', () => {
+    if (!WF.Arcade) return 'Sem o modo no controle'; let n = 0, certos = 0; for (let s = 0; s < 8; s++) for (const L of ['CASA', 'FORA']) { const J = novo(40 + s, { humanos: {} }); rodar(J, 1); const sons = []; J.aoSom = k => sons.push(k); const y = s % 2 ? .1 : 67.9; J.parar('LATERAL', L, 30 + s * 6, y); const q = J.pd.quem; let alto = 0, solta = null;
+      for (let i = 0; i < 60 * 7 && !solta; i++) { const z0 = J.bola.z; J.atualizar(1 / 60, {}); if (J.fase === 'parada') { if (q.acao === 'lateral') alto = Math.max(alto, J.bola.z); } else solta = { z: J.bola.z, z0, ac: q.acao }; }
+      ok(solta && alto > 1.9 && solta.z > 1.7, `a bola não saiu das mãos (altura ${alto.toFixed(2)})`); ok(solta.ac === 'arremessa' && !sons.includes('chute'), 'o lateral saiu com o pé'); n++; const x0 = q.x; for (let i = 0; i < 15; i++) J.atualizar(1 / 60, {}); ok(Math.abs(q.x - x0) < .8, 'os pés saíram do lugar no arremesso'); for (let i = 0; i < 150 && !(J.com && J.com !== q); i++) J.atualizar(1 / 60, {}); if (J.com && J.com.lado === L) certos++; }
+    ok(certos >= n * .5, `só ${certos} de ${n} laterais chegaram no time`); return `${n} laterais com as mãos; ${certos} chegaram num colega`;
+  }],
+  ['AR10', 'Interceptação: parte dos passes é cortada, nem pouco nem demais', () => {
+    if (!WF.Arcade) return 'Sem o modo no controle'; let c = 0, e = 0, i2 = 0; for (let s = 0; s < 3; s++) { const J = novo(60 + s * 7, { humanos: {} }); rodar(J, 130); for (const x of J.eventos) { if (x.tipo === 'PASSE') c++; if (x.tipo === 'PASSE_ERRADO') { e++; if (x.corte) i2++; } } }
+    const p = e / (c + e); ok(c > 80, 'poucos passes para medir'); ok(p > .09 && p < .3 && i2 > 5, `passes cortados fora do esperado: ${Math.round(p * 100)}% (${i2} interceptações)`);
+    const J = novo(3), a = J.T.CASA.campo[2], bom = { ...a, x: 50, y: 34, j: { ...a.j, attr: { ...a.j.attr, des: 85 } } }, ruim = { ...bom, j: { ...a.j, attr: { ...a.j.attr, des: 40 } } }; Object.assign(J.bola, { x: 50.3, y: 34, z: 0 }); ok(J.lerPasse(bom, 12) > J.lerPasse(ruim, 12) + .15 && J.lerPasse(bom, 25) < J.lerPasse(bom, 8), 'bom desarme e bola devagar deviam ajudar a cortar');
+    return `${Math.round(p * 100)}% dos passes cortados, ${i2} interceptações em ${c + e} passes`;
   }]
 );
 })(typeof window !== 'undefined' ? window : globalThis);

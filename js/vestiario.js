@@ -65,10 +65,13 @@ Object.assign(K, {
   },
   virada(C, rng) { this.fimDeContratos(C); return antes.virada.call(this, C, rng); },
   novaTemporada(C) { const r = antes.novaTemporada.call(this, C); this.contratos(C); return r; },
-  // ---------- base: só sobe com 20 anos e com o aval do auxiliar ----------
+  // ---------- base: sobe com o aval do auxiliar; antes dos 20 anos, só quem já é bom de verdade ----------
   autoriza(C, t, j) {
-    if (j.idade < IDADE_BASE) return { ok: false, cedo: true, txt: `${j.nome} tem ${j.idade} anos. Só libero a subida com ${IDADE_BASE}.` };
     const g = M.geral(j), nv = this.nivel(t), n = t.jogadores.filter(x => x.pos === j.pos).length, min = { GOL: 2, ZAG: 4, LAT: 3, MEI: 5, ATA: 4 }[j.pos];
+    if (j.idade < IDADE_BASE) { // garoto muito bom não precisa esperar os 20 anos
+      if (j.idade >= 16 && (g >= nv - 8 || j.pot >= nv + 4 && g >= nv - 12)) return { ok: true, joia: true, txt: `Pode subir agora: com ${j.idade} anos e geral ${g}, ele é bom demais para esperar.` };
+      return { ok: false, cedo: true, txt: j.idade < 16 ? `${j.nome} tem só ${j.idade} anos. Vamos com calma.` : `${j.nome} tem ${j.idade} anos e geral ${g}. Para subir antes dos ${IDADE_BASE}, precisa chegar perto de ${Math.ceil(nv - 8)}.` };
+    }
     if (g >= nv - 11) return { ok: true, txt: BT.um(C, 'aval.sim', `Pode subir: com geral ${g}, já ajuda o time.`, { g }) }; if (j.pot >= nv + 1 && g >= nv - 17) return { ok: true, txt: BT.um(C, 'aval.futuro', 'Autorizo: ainda está verde, mas tem muito para crescer.') }; if (n < min) return { ok: true, txt: `Autorizo: faltam jogadores na posição dele (${D.POS_NOME[j.pos].toLowerCase()}).` };
     return { ok: false, txt: `Ainda não. Tem geral ${g} e o time joga perto de ${Math.round(nv)}. Precisa chegar a ${Math.ceil(nv - 11)}.` };
   },

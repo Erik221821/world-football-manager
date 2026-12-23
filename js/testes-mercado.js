@@ -53,6 +53,16 @@ T.LISTA.push(
     let n = 0; v.forEach(c => { const r = K.aplicarConselho(C, h, c); ok(r.msg || r.abrir, 'conselho não aplicou: ' + c.id); n++; });
     const i = K.conselhoIntervalo({ meus: 0, deles: 1, posse: 40, fin: 3, finDeles: 9, noAlvo: 1, tatica: { mentalidade: 0, pressao: 0, ritmo: 0, linha: 0 } }); ok(i.length && i[0].dados.mentalidade === 1, 'intervalo perdendo não manda atacar');
     return `${n} conselhos aplicados (${v.map(c => c.id).join(', ')}); intervalo: ${i.length} sugestões`;
+  }],
+  ['MC5', 'Base: joia sobe antes dos 20, auxiliar sobe sozinho, insatisfeito vai embora e toda chegada tem apresentação', () => {
+    if (!K.baseDaData) return 'Sem as revelações'; const { C, h, t } = nova(61), nv = K.nivel(t), por = (j, g) => { for (let i = 0; i < 99 && M.geral(j) < g; i++) for (const a in j.attr) j.attr[a] = Math.min(99, j.attr[a] + 1); for (let i = 0; i < 99 && M.geral(j) > g; i++) for (const a in j.attr) j.attr[a] = Math.max(1, j.attr[a] - 1); j.pot = Math.max(M.geral(j), g + 3); }, j = t.base[0], fraco = t.base[1]; while (t.jogadores.length > 24) t.jogadores.pop(); K.mudou(C);
+    j.idade = 17; por(j, Math.round(nv - 2)); fraco.idade = 17; por(fraco, Math.round(nv - 25)); fraco.pot = M.geral(fraco) + 5; ok(K.autoriza(C, t, j).ok && K.autoriza(C, t, j).joia, 'a joia de 17 anos não pode subir'); const f = K.autoriza(C, t, fraco); ok(!f.ok && f.cedo, 'garoto fraco de 17 anos subiu');
+    j.idade = 15; ok(!K.autoriza(C, t, j).ok, 'subiu com 15 anos'); j.idade = 17; C.apresentar = [];
+    h.subirAuto = false; for (let i = 0; i < 12; i++) { C.data++; j.moral = 80; K.baseDaData(C, h); } ok(t.base.includes(j), 'o auxiliar subiu mesmo desligado'); h.subirAuto = true; let n = 0; while (t.base.includes(j) && n++ < 60) { C.data++; j.moral = 80; K.baseDaData(C, h); } ok(t.jogadores.includes(j), 'o auxiliar não subiu a joia');
+    const ap = K.proximaApresentacao(C, t.id); ok(ap && ap.j === j && ap.base && ap.aux, 'a subida ficou sem apresentação'); ok(!K.proximaApresentacao(C, t.id), 'a apresentação repetiu');
+    h.subirAuto = false; const k = t.base.find(x => x !== fraco); k.idade = 18; por(k, Math.round(nv - 4)); k.moral = 60; let avisou = false, d = 0; const cx = t.caixa, nj = t.jogadores.length; while (t.base.includes(k) && d++ < 90) { C.data++; K.baseDaData(C, h); if (k.pedeVez) avisou = true; } const novo = K.clubeDe(C, k.id); ok(avisou && novo && novo !== t && novo.jogadores.includes(k), 'o insatisfeito não avisou ou não saiu'); ok(d > 6, 'saiu rápido demais'); ok(t.caixa > cx && t.jogadores.length === nj, 'a saída mexeu no elenco ou não pagou nada'); ok(new Set(C.times.flatMap(x => x.jogadores.concat(x.base)).map(x => x.id)).size === C.times.reduce((s, x) => s + x.jogadores.length + x.base.length, 0), 'jogador em dois clubes');
+    const l = C.livres[0]; t.caixa = 1e6; K.transferir(C, l.id, t.id, 0); const V = salvaVolta(C); ok(V.apresentar && V.apresentar.some(x => x.j === l.id) && V.humanos[0].subirAuto === false, 'o save perdeu a apresentação'); const e = K.proximaApresentacao(C, t.id); ok(e && e.j === l && !e.base, 'contratação sem apresentação');
+    return `joia de 17 anos subiu pelo auxiliar em ${n} datas; insatisfeito foi para o ${novo.nome} em ${d} datas; chegada de ${l.nome} na fila`;
   }]
 );
 })(typeof window !== 'undefined' ? window : globalThis);

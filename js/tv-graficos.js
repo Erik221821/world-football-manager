@@ -37,7 +37,7 @@ function TVG(palco, o) {
       obs.observe(palco, { attributes: true, attributeFilter: ['hidden'], subtree: true }); if (palco.parentNode) obs.observe(palco.parentNode, { attributes: true, attributeFilter: ['hidden'], subtree: true });
     }
   }
-  let tVin = 0;
+  let tVin = 0, intv = null; // intv: painel do intervalo, que some assim que o segundo tempo começa
   function vinheta(txt, curta) { // a vinheta: faixas nas cores do canal cruzam a tela com o logotipo no meio
     if (!EM) return 0; if (!curta && WF.Musica) WF.Musica.vinheta(); if (calmo()) return 0; clearTimeout(tVin); vin.hidden = false; vin.className = 'tvg-vin' + (curta ? ' curta' : ''); vin.innerHTML = `<i></i><i></i><i></i><div class="tv-vl">${EM.logo(curta ? 46 : 64)}${txt ? `<b>${esc(txt)}</b>` : ''}</div>`; void vin.offsetWidth; vin.classList.add('on');
     tVin = setTimeout(() => { if (vivo) { vin.hidden = true; vin.classList.remove('on'); } }, curta ? 1100 : 2000); return curta ? 700 : 1500;
@@ -80,7 +80,7 @@ function TVG(palco, o) {
     else if (e.tipo === 'CARTAO') { const v = e.resultado !== 'AMARELO'; faixa({ tag: v ? '🟥 ' + TX.expulso : '🟨 ' + TX.amarelo, cor: v ? '#c22a20' : '#f2d21b', num: num(e.autor), titulo: nome(e.autor), sub: `${esc(m)} · ${esc(time(L).nome)}${e.segundoAmarelo ? ' · segundo amarelo' : ''}`, sigla: time(L).sigla }, 3.8); }
     else if (e.tipo === 'SUBSTITUICAO') faixa({ tag: '🔁 ' + TX.troca, cor: cor(L), titulo: `⬆ ${nome(e.alvo)}`, sub: `⬇ ${esc(nome(e.autor))} · ${esc(m)}`, sigla: time(L).sigla }, 3.8);
     else if (e.tipo === 'DEFESA' && e.resultado === 'DIFICIL' && Math.random() < .5) faixa({ tag: '🧤 ' + TX.defesa, cor: cor(L), num: num(e.autor), titulo: nome(e.autor), sub: esc(time(L).nome) }, 3);
-    else if (e.tipo === 'PERIODO' && e.resultado === 'INTERVALO') { const d = EM ? vinheta(EM.intervalo) : 0; setTimeout(() => vivo && stats(EM ? EM.intervalo : 'INTERVALO', 8), d); }
+    else if (e.tipo === 'PERIODO' && e.resultado === 'INTERVALO') { const d = EM ? vinheta(EM.intervalo) : 0; intv = { em: Date.now(), min: null }; const eu = intv; setTimeout(() => vivo && intv === eu && stats(EM ? EM.intervalo : 'INTERVALO', 5), d); }
     else if (e.tipo === 'PERIODO' && (e.resultado === 'FIM' || e.resultado === 'FIM90')) { const d = EM && e.resultado === 'FIM' ? vinheta(EM.fim) : 0; setTimeout(() => vivo && stats(EM && e.resultado === 'FIM' ? EM.fim : 'FIM DE JOGO', 9), d); }
   }
   function placar(min) { // o placar do canal, no canto de cima (quando a tela ainda não tem um)
@@ -90,14 +90,16 @@ function TVG(palco, o) {
   function tick(dt, min) { // min: minuto de jogo, para o painel de números a cada 15 minutos e o destaque
     if (tT > 0 && (tT -= dt) <= 0) { sair(terco); setTimeout(() => { if (vivo && tT <= 0) proxima(); }, 500); }
     if (tS > 0 && (tS -= dt) <= 0) sair(painel); if (tA > 0 && (tA -= dt) <= 0) sair(abre); if (tE > 0 && (tE -= dt) <= 0) sair(escP); if (tB > 0 && (tB -= dt) <= 0) sair(tabP);
+    if (intv && min !== undefined) { if (intv.min === null) intv.min = min; else if (min !== intv.min) { const parou = Date.now() - intv.em > 2500; if (parou || Date.now() - intv.em > 5500) { intv = null; if (parou) fechaIntervalo(); } } } // a bola voltou a rolar
     if (min === undefined) return; if (pl && (tPl -= dt) <= 0) { tPl = 1; placar(min); }
     const q = Math.floor(min / 10); if (q > ultMin && min % 45 > 2 && tS <= 0 && tT <= 0) { ultMin = q; stats(`${q * 10}'`, 6, true); }
     if (depoisGol && tT <= 0 && !fila.length && tS <= 0) { depoisGol = 0; stats(TX.depois, 6, true); }
     if (min - ultDest >= 22 && tT <= 0 && tS <= 0 && min > 10) { ultDest = min; const r = o.resumo(), j = r && Object.values(r.jogadores).filter(x => x.nota).sort((a, b) => b.nota - a.nota)[0]; if (j && j.nota >= 6.8) faixa({ tag: '⭐ ' + TX.destaque, cor: cor(j.time), num: num(j.id), titulo: nome(j.id), sub: `Nota ${String(j.nota.toFixed(1)).replace('.', ',')}${j.gols ? ` · ${j.gols} gol${j.gols > 1 ? 's' : ''}` : ''}${j.assist ? ` · ${j.assist} assist.` : ''}${j.desarmes ? ` · ${j.desarmes} desarmes` : ''}${j.passes ? ` · ${j.passes} passes` : ''}`, sigla: time(j.time).sigla }, 4.5); }
   }
   function fechar() { vivo = false; clearTimeout(tVin); if (obs) obs.disconnect(); el.remove(); if (EM) palco.classList.remove('tvem', 'em-' + EM.id, 'tem-tvpl'); }
+  function fechaIntervalo() { intv = null; depoisGol = 0; fila.length = 0; if (tT > 0) { tT = 0; sair(terco); } if (tS > 0) { tS = 0; sair(painel); } clearTimeout(tVin); vin.hidden = true; vin.classList.remove('on'); limpa(); } // segundo tempo: tela livre
   function limpa() { if (tE > 0) { tE = 0; sair(escP); } if (tB > 0) { tB = 0; sair(tabP); } }
-  return { faixa, stats, abertura, escalacao, tabela, limpa, evento, tick, vinheta, emissora: EM, textos: TX, fechar, el };
+  return { faixa, stats, abertura, escalacao, tabela, limpa, fechaIntervalo, evento, tick, vinheta, emissora: EM, textos: TX, fechar, el };
 }
 // faixa "MERCADO DA BOLA" que corre embaixo da tela, com as contratações do dia: lista = [{ nome, para, valorTxt }]
 TVG.faixaMercado = lista => lista.length ? `<div class="tvg-mercado" role="marquee" aria-label="Mercado da bola"><b>MERCADO DA BOLA</b><p><span>${lista.slice(0, 14).map(x => `${esc(x.para)} anuncia <i>${esc(x.nome)}</i>${x.valorTxt ? ' · ' + esc(x.valorTxt) : ''}`).join(' &nbsp; ◆ &nbsp; ')}</span></p></div>` : '';

@@ -1,5 +1,5 @@
 /* REPLAY DO GOL COMO NA TV: depois da comemoração, a vinheta da emissora do campeonato (inventada, ver transmissao.js)
-   cruza a tela e o lance volta em três câmeras — lateral baixa, atrás do gol e a que segue o artilheiro — com câmera lenta
+   cruza a tela e o lance volta em três câmeras — do alto da lateral, nas costas de quem chutou e do alto do gol — com câmera lenta
    no chute, o letreiro REPLAY, o nome de quem fez e o minuto. Qualquer tecla, botão do controle ou toque na tela pula.
    Usa a gravação que o próprio jogo já faz no gol (arcade.js guarda os últimos quadros em J.replay e arcade-tela.js toca
    o replay com o evento REPLAY): aqui só se escolhe o quadro e a câmera de cada momento. O jogo fica parado enquanto o
@@ -7,7 +7,7 @@
 (function (raiz) {
 'use strict';
 const WF = raiz.WFM = raiz.WFM || {};
-const LENTO = .3, VIN = .85, HZ = 30, NOMES = { lado: 'CÂMERA LATERAL', gol: 'ATRÁS DO GOL', artilheiro: 'CÂMERA DO ARTILHEIRO' };
+const LENTO = .3, VIN = .85, HZ = 30, NOMES = { lado: 'CÂMERA DA TV', gol: 'ATRÁS DO GOL', artilheiro: 'VISÃO DO ARTILHEIRO' };
 const suave = v => v * v * (3 - 2 * v), esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const velBola = (F, i) => { const a = F[i - 1].bola, b = F[i].bola; return Math.hypot(b.x - a.x, b.y - a.y, (b.z || 0) - (a.z || 0)) * HZ; };
 
@@ -22,7 +22,7 @@ function roteiro(F, orc) {
   const ritmo = p => HZ * (LENTO + (1 - LENTO) * suave(Math.min(1, Math.abs(p - chute) / 16))); // quadros por segundo de verdade
   const total = Math.max(2.4, orc - VIN), lado = F[gol].bola.x > 52.5 ? 1 : -1;
   const plano = (tipo, fim, dur) => { let ini = fim, s = 0; while (ini > 0 && s < dur) { s += 1 / ritmo(ini); ini--; } return { tipo, ini, fim, dur: s }; };
-  const planos = [plano('lado', Math.min(N - 1, gol + 10), total * .36), plano('gol', Math.min(N - 1, gol + 6), total * .31), plano('artilheiro', N - 1, total * .33)];
+  const fim = Math.min(N - 1, gol + 6), planos = [plano('lado', fim, total * .42), plano('artilheiro', fim, total * .3), plano('gol', fim, total * .28)];
   return { chute, gol, lado, planos, ritmo, dur: VIN + planos.reduce((s, p) => s + p.dur, 0) };
 }
 const mist = (a, b, f) => a + (b - a) * f;
@@ -31,8 +31,21 @@ function entre(q, n, f) { // quadro no meio de dois (câmera lenta sem trancos)
   return { ...q, bola: B, P: q.P.map(a => { const b = N.get(a.id); if (!b || Math.hypot(b.x - a.x, b.y - a.y) > 3) return a; const g = Math.atan2(Math.sin(b.dir - a.dir), Math.cos(b.dir - a.dir)); return { ...a, x: mist(a.x, b.x, f), y: mist(a.y, b.y, f), vel: mist(a.vel, b.vel, f), passo: mist(a.passo, b.passo, f), dir: a.dir + g * f, ta: a.acao === b.acao && b.ta > a.ta ? mist(a.ta, b.ta, f) : a.ta }; }) };
 }
 
+/* Onde ficam as câmeras (metros, meio do campo = 0): presas em tripé e acima da altura dos jogadores, para nada tapar a bola.
+   Todas partem do ponto do chute; só o giro e o zoom acompanham a bola. */
+function tripes(F, r, id) {
+  const q = F[r.chute], s = r.lado, bx = q.bola.x - 52.5, bz = q.bola.y - 34, perto = v => v.slice().sort((a, b) => Math.hypot(a.x - q.bola.x, a.y - q.bola.y) - Math.hypot(b.x - q.bola.x, b.y - q.bola.y))[0], a = q.P.find(p => p.id === id && Math.hypot(p.x - q.bola.x, p.y - q.bola.y) < 3) || perto(q.P), ax = a ? a.x - 52.5 : bx, az = a ? a.y - 34 : bz;
+  const gx = s * 52.5, dx = gx - ax, dz = -az, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, v = az > 0 ? -1 : 1, longe = Math.min(17, 11 + d * .3);
+  return { lado: [(ax + gx) / 2 - s * 1.5, 5.4 + d * .06, Math.min(36, Math.max(az, 0) + longe)], artilheiro: [ax - ux * 6.4 - uz * 2.5 * v, 3.5, az - uz * 6.4 + ux * 2.5 * v], gol: [s * 58.6, 6.3, Math.max(-9, Math.min(9, az * .35))], chute: [ax, az], autor: a ? a.id : null };
+}
+function zoom(de, para, pontos, asp, min, max) { // abertura da lente que deixa todos os pontos no quadro, com folga
+  const h = Math.atan2(para[2] - de[2], para[0] - de[0]), e = Math.atan2(para[1] - de[1], Math.hypot(para[0] - de[0], para[2] - de[2])); let v = 0;
+  for (const p of pontos) { const g = Math.atan2(p[2] - de[2], p[0] - de[0]) - h, l = Math.abs(Math.atan2(Math.sin(g), Math.cos(g))), y = Math.abs(Math.atan2(p[1] - de[1], Math.hypot(p[0] - de[0], p[2] - de[2])) - e); v = Math.max(v, y, Math.atan(Math.tan(Math.min(1.2, l)) / asp)); }
+  return Math.max(min, Math.min(max, v * 2 * 57.3 * 1.3));
+}
+
 let ativo = null; // o replay que está passando agora (um por vez)
-const ReplayGol = { roteiro, entre, LENTO, VIN, get ativo() { return !!ativo; }, // estado: para as fotos de conferência
+const ReplayGol = { roteiro, entre, tripes, zoom, LENTO, VIN, get ativo() { return !!ativo; }, // estado: para as fotos de conferência
   get estado() { return ativo ? { t: ativo.t, camera: (ativo.r.planos[ativo.k] || {}).tipo || 'vinheta', quadro: ativo.p, quadros: ativo.F.length, chute: ativo.r.chute, gol: ativo.r.gol, planos: ativo.r.planos.map(p => [p.tipo, p.ini, p.fim, +p.dur.toFixed(2)]) } : null; } };
 WF.ReplayGol = ReplayGol;
 if (typeof module !== 'undefined' && module.exports) module.exports = ReplayGol;
@@ -47,7 +60,7 @@ function captura(J, L) { // na hora do gol: os quadros gravados, quem fez, o min
 
 class Diretor {
   constructor(L, cap) {
-    const F = this.F = cap.quadros; this.L = L; this.cap = cap; this.r = roteiro(F, F.length / 15 - .35); if (!this.r) throw new Error('replay curto');
+    const F = this.F = cap.quadros; this.L = L; this.cap = cap; this.r = roteiro(F, F.length / 15 - .35); if (!this.r) throw new Error('replay curto'); this.tri = tripes(F, this.r, cap.id);
     this.t = 0; this.k = -1; this.p = this.r.planos[0].ini; this.vivo = true; this.saiu = false; this.corte = true;
     const EM = this.EM = WF.Transmissao && WF.Transmissao.escolher ? (() => { try { return WF.Transmissao.escolher(L.cfg); } catch (e) { return null; } })() : null;
     const palco = this.palco = L.caixa, raizT = this.raiz = palco && palco.parentNode || document.body, logo = n => EM && EM.logo ? EM.logo(n) : '', toque = raiz.matchMedia && matchMedia('(pointer: coarse)').matches;
@@ -74,16 +87,15 @@ class Diretor {
       const pl = r.planos[this.k]; if (pl) { this.p += dt * r.ritmo(this.p); if (this.p >= pl.fim) { if (this.k + 1 < r.planos.length) this.cortar(this.k + 1); else { this.p = pl.fim; this.pular(); } } } }
     const pl = r.planos[Math.max(0, this.k)], i = Math.min(F.length - 1, Math.max(0, Math.floor(this.p))), q = entre(F[i], F[i + 1], Math.min(1, this.p - i));
     this.lento.classList.toggle('on', this.t >= VIN && r.ritmo(this.p) < HZ * .6); void pl;
-    return Object.assign({}, co, { P: new Map(q.P.map(a => [a.id, a])), bola: q.bola, posse: q.posse || co.posse, evento: { tipo: 'REPLAY' } });
+    return Object.assign({}, co, { P: new Map((this.k >= 0 ? q.P.filter(a => a.id === this.tri.autor || Math.hypot(a.x - 52.5 - this.tri[pl.tipo][0], a.y - 34 - this.tri[pl.tipo][2]) > 3.4) : q.P).map(a => [a.id, a])), // quem passa colado na câmera não aparece
+      bola: q.bola, posse: q.posse || co.posse, evento: { tipo: 'REPLAY' } });
   }
   cortar(k) { this.k = k; const pl = this.r.planos[k]; this.p = pl.ini; this.corte = true; this.cam.textContent = NOMES[pl.tipo] || ''; const f = this.flash; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
-  camera(L, B, x, z, dt) { // as três câmeras da TV
-    const pl = this.r.planos[Math.max(0, this.k)], s = this.r.lado, P = L.cam.position, f = L.foco, bz = B.z || 0, retrato = L.cam.aspect < 1 ? 1.35 : 1; let de, para, fov;
-    if (pl.tipo === 'lado') { de = [x * .92 - s * 2.5, 1.9, Math.max(z + 16, 37.5)]; para = [x, .5 + bz * .8, z]; fov = 30; } // baixa, na beira do gramado
-    else if (pl.tipo === 'gol') { de = [s * 61.5, 2.3, z * .25]; para = [x, .45 + bz * .85, z]; fov = 30; } // atrás da rede
-    else { const a = this.ultimoP && this.ultimoP.get(this.cap.id), ax = a ? a.x - 52.5 : x, az = a ? a.y - 34 : z; de = [ax - s * 5.2, 1.75, az + (az > 0 ? -4.2 : 4.2)]; para = [ax * .7 + x * .3, 1.05, az * .7 + z * .3]; fov = 36; } // colada no artilheiro
-    fov *= retrato;
-    if (this.corte) { this.corte = false; P.set(...de); f.set(...para); } else { const q = 1 - Math.exp(-dt * 5), q2 = 1 - Math.exp(-dt * 9); P.x += (de[0] - P.x) * q; P.y += (de[1] - P.y) * q; P.z += (de[2] - P.z) * q; f.x += (para[0] - f.x) * q2; f.y += (para[1] - f.y) * q2; f.z += (para[2] - f.z) * q2; }
+  camera(L, B, x, z, dt) { // as três câmeras da TV: tripé parado, o olho vai atrás da bola e o zoom guarda bola e chutador no quadro
+    const pl = this.r.planos[Math.max(0, this.k)], s = this.r.lado, P = L.cam.position, f = L.foco, bz = B.z || 0, asp = L.cam.aspect || 1.7, de = this.tri[pl.tipo], antes = this.p < this.r.chute, a = this.ultimoP && this.ultimoP.get(this.tri.autor), ax = a ? a.x - 52.5 : this.tri.chute[0], az = a ? a.y - 34 : this.tri.chute[1], gx = s * 52.5;
+    const bola = [x, .3 + bz, z], ele = [ax, 1, az], k = pl.tipo === 'artilheiro' ? .35 : pl.tipo === 'lado' ? .22 : 0, para = [x + (gx - x) * k, .75 + bz * .55, z * (1 - k)], pontos = antes ? [bola, ele] : [bola, pl.tipo === 'gol' ? bola : [gx, 1.2, 0]];
+    let fov = zoom(de, para, pontos, asp, asp < 1 ? 34 : pl.tipo === 'artilheiro' ? 34 : 24, asp < 1 ? 74 : 50);
+    if (this.corte) { this.corte = false; this.fov = fov; P.set(...de); f.set(...para); } else { const q = 1 - Math.exp(-dt * 8), q2 = 1 - Math.exp(-dt * 3.5); P.set(...de); f.x += (para[0] - f.x) * q; f.y += (para[1] - f.y) * q; f.z += (para[2] - f.z) * q; fov = this.fov += (fov - this.fov) * q2; }
     if (Math.abs(L.cam.fov - fov) > .05) { L.cam.fov = fov; L.cam.updateProjectionMatrix(); } L.rep = null; // sem as faixas pretas de cinema: é TV
   }
   fechar() { if (!this.vivo) return; this.vivo = false; if (ativo === this) ativo = null; document.removeEventListener('keydown', this.tecla, true); document.removeEventListener('pointerdown', this.toque, true); this.raiz.classList.remove('rg-on'); const el = this.el; el.classList.add('sai'); setTimeout(() => el.remove(), 320); }
