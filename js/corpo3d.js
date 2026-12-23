@@ -9,21 +9,39 @@ const lim = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - 
 // ---------- personagem de verdade: malha com esqueleto (Quaternius, CC0, em lib/boneco-dados.js) que copia as juntas do boneco ----------
 // O boneco continua sendo um esqueleto de grupos (corpo, tronco, cabeça, pernas, braços) e todas as poses mexem nele; a cada quadro os
 // ossos do modelo copiam a rotação de cada grupo, e as pernas acham o joelho para o tornozelo cair onde o boneco pôs o pé.
-const MOD = WF.MODELO, IMG = {}, ESC_MOD = 1.05; if (MOD && raiz.Image) for (const n of ['pele', 'olho', 'cabelo']) { const im = IMG[n] = new raiz.Image(); im.src = MOD.tex[n]; }
+// Dois personagens com o MESMO esqueleto (mesmos ossos, na mesma ordem, com o mesmo giro na pose em T): o "clássico" (Quaternius,
+// lib/boneco-dados.js) e o "realista" (MakeHuman/MPFB, CC0, lib/atletas-dados.js, em três biótipos). Opções → "Jogadores".
+// Tudo o que mexe nos ossos (poses, animações, mãos do goleiro) serve para os dois; cada boneco guarda o seu em b.dec.
+const MODS = { classico: WF.MODELO, realista: WF.ATLETA }, ESC_MOD = { classico: 1.05, realista: 1.07 }, DECS = {};
 let DEC = null; const bin = s => { const t = raiz.atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u.buffer; };
-const CABELOS = ['simpleparted', 'buzzed', 'simpleparted', 'long', 'buzzed', 'simpleparted', null]; // pelo estilo do boneco (6 = careca com barba)
-function decodificar() {
-  if (DEC) return DEC; if (!MOD || !raiz.atob) return null; const O = MOD.ossos, J = O.length, nome = O.map(o => o.n), ix = n => nome.indexOf(n), V3 = a => new T.Vector3(...a), Q4 = a => new T.Quaternion(...a);
-  const malha = m => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(bin(m.pos)), 3)); g.setAttribute('normal', new T.BufferAttribute(new Int8Array(bin(m.nor)), 3, true)); g.setAttribute('uv', new T.BufferAttribute(new Uint16Array(bin(m.uv)), 2, true)); g.setAttribute('skinIndex', new T.BufferAttribute(new Uint8Array(bin(m.ji)), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(new Uint8Array(bin(m.jw)), 4, true)); g.setIndex(new T.BufferAttribute(m.i32 ? new Uint32Array(bin(m.idx)) : new Uint16Array(bin(m.idx)), 1)); g.boundingSphere = new T.Sphere(new T.Vector3(0, .9, 0), 1.2); if (m.reg) g.userData.reg = new Uint8Array(bin(m.reg)); return g; };
-  const d = DEC = { J, pai: O.map(o => o.p), lq: O.map(o => Q4(o.lq)), lp: O.map(o => V3(o.lp)), rq: O.map(o => Q4(o.rq)), rp: O.map(o => V3(o.rp)), tipo: new Int8Array(J), lado: new Int8Array(J), fat: new Float32Array(J), iHead: ix('Head'), esfera: new T.Sphere(new T.Vector3(0, .8, 0), 2) };
+const CABELOS = { classico: ['simpleparted', 'buzzed', 'simpleparted', 'long', 'buzzed', 'simpleparted', null], realista: ['short02', 'short04', 'short03', 'afro01', 'short04', 'short02', null] }; // pelo estilo do boneco (6 = careca com barba)
+function decodificar(tipo) {
+  tipo = tipo === 'realista' && MODS.realista ? 'realista' : 'classico'; if (DECS[tipo] !== undefined) return DECS[tipo] || (tipo === 'realista' ? decodificar('classico') : null);
+  const MOD = MODS[tipo]; if (!MOD || !raiz.atob) return (DECS[tipo] = null) || (tipo === 'realista' ? decodificar('classico') : null);
+  try { return DECS[tipo] = montarDec(MOD, tipo); } catch (e) { console.warn('Personagem ' + tipo + ' não carregou:', e); DECS[tipo] = null; return tipo === 'realista' ? decodificar('classico') : null; } // dado com defeito: fica o clássico
+}
+function montarDec(MOD, tipo) {
+  const O = MOD.ossos, J = O.length, nome = O.map(o => o.n), ix = n => nome.indexOf(n), V3 = a => new T.Vector3(...a), Q4 = a => new T.Quaternion(...a);
+  if (DEC && (J !== DEC.J || nome.some((n, j) => n !== DEC.nome[j]))) throw new Error('esqueleto diferente');
+  const malha = (m, base) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(bin(m.pos)), 3)); g.setAttribute('normal', new T.BufferAttribute(new Int8Array(bin(m.nor)), 3, true));
+    if (base) { for (const a of ['uv', 'skinIndex', 'skinWeight']) g.setAttribute(a, base.getAttribute(a)); g.setIndex(base.index); } // biótipo: mesma malha, outra forma
+    else { g.setAttribute('uv', new T.BufferAttribute(new Uint16Array(bin(m.uv)), 2, true)); g.setAttribute('skinIndex', new T.BufferAttribute(new Uint8Array(bin(m.ji)), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(new Uint8Array(bin(m.jw)), 4, true)); g.setIndex(new T.BufferAttribute(m.i32 ? new Uint32Array(bin(m.idx)) : new Uint16Array(bin(m.idx)), 1)); }
+    g.boundingSphere = new T.Sphere(new T.Vector3(0, .9, 0), 1.2); if (m.reg) g.userData.reg = new Uint8Array(bin(m.reg)); return g; };
+  const d = { mod: tipo, MOD, IMG: {}, J, pai: O.map(o => o.p), lq: O.map(o => Q4(o.lq)), lp: O.map(o => V3(o.lp)), rq: O.map(o => Q4(o.rq)), rp: O.map(o => V3(o.rp)), tipo: new Int8Array(J), lado: new Int8Array(J), fat: new Float32Array(J), iHead: ix('Head'), esfera: new T.Sphere(new T.Vector3(0, .8, 0), 2) };
+  if (raiz.Image) for (const n in MOD.tex) { const im = d.IMG[n] = new raiz.Image(); im.src = MOD.tex[n]; }
   const inv = new Float32Array(bin(MOD.inversas)); d.inv = O.map((_, j) => new T.Matrix4().fromArray(inv, j * 16));
   // 0 segue o pai; 1 quadril; 2 coluna (mistura quadril→peito); 3 peito; 4 pescoço; 5 cabeça; 6 braço; 7 antebraço e mão; 8 coxa; 9 canela; 10 pé
   O.forEach((o, j) => { const n = o.n, s = /_r$/.test(n) ? 1 : 0; d.lado[j] = s; d.tipo[j] = n === 'root' || n === 'pelvis' ? 1 : n === 'spine_01' ? 2 : n === 'spine_02' ? 2 : n === 'spine_03' || /^clavicle/.test(n) ? 3 : n === 'neck_01' ? 4 : n === 'Head' ? 5 : /^upperarm/.test(n) ? 6 : /^lowerarm_/.test(n) ? 7 : /^hand_/.test(n) ? 11 : /^thigh/.test(n) ? 8 : /^calf/.test(n) ? 9 : /^foot/.test(n) ? 10 : 0; d.fat[j] = n === 'spine_01' ? .35 : .7; });
   d.A1 = [0, 1].map(s => d.rp[ix('lowerarm_' + 'lr'[s])].distanceTo(d.rp[ix('upperarm_' + 'lr'[s])])); d.A2 = [0, 1].map(s => d.rp[ix('hand_' + 'lr'[s])].distanceTo(d.rp[ix('lowerarm_' + 'lr'[s])])); d.L1 = [0, 1].map(s => d.rp[ix('calf_' + 'lr'[s])].distanceTo(d.rp[ix('thigh_' + 'lr'[s])])); d.L2 = [0, 1].map(s => d.rp[ix('foot_' + 'lr'[s])].distanceTo(d.rp[ix('calf_' + 'lr'[s])]));
   d.dPe = [0, 1].map(s => d.rp[ix('foot_' + 'lr'[s])].clone().sub(new T.Vector3(0, .077, s ? .095 : -.095))); // do tornozelo do boneco ao do modelo, parado
-  d.corpo = malha(MOD.corpo); d.olhos = malha(MOD.olhos); d.sobr = malha(MOD.sobr); d.cab = {}; for (const k in MOD.cabelos) d.cab[k] = malha(MOD.cabelos[k]);
-  d.nome = nome; d.bind = d.inv.map(m => new T.Vector3().setFromMatrixPosition(m.clone().invert())); d.W = O.map(() => new T.Quaternion()); d.Pw = O.map(() => new T.Vector3()); return d;
+  d.corpo = malha(MOD.corpo); d.corpos = { atleta: d.corpo }; for (const k in MOD.variantes || {}) d.corpos[k] = malha(MOD.variantes[k], d.corpo); d.olhos = malha(MOD.olhos); d.sobr = malha(MOD.sobr); d.cab = {}; for (const k in MOD.cabelos) d.cab[k] = malha(MOD.cabelos[k]);
+  d.nome = nome; d.bind = d.inv.map(m => new T.Vector3().setFromMatrixPosition(m.clone().invert())); d.W = O.map(() => new T.Quaternion()); d.Pw = O.map(() => new T.Vector3()); d.Wb = O.map(() => new T.Quaternion()); d.Pb = O.map(() => new T.Vector3());
+  if (!DEC) DEC = d; return d;
 }
+// número e nome nas costas, patrocínio e escudo na frente: lugar e tamanho em cima da camisa de cada personagem
+// barba do realista: cor do cabelo, mas nunca mais clara que a pele (cabelo claro em pele escura virava uma mancha no rosto)
+function corBarba(barba, pele) { const v = new T.Vector4(0, 0, 0, 0); if (!barba) return v; const lum = x => x.r * .3 + x.g * .59 + x.b * .11, c = new T.Color(barba), lp = lum(new T.Color(pele)) * .55, lc = lum(c) * .62; if (lc > lp) c.multiplyScalar(lp / lc); return v.set(c.r, c.g, c.b, 1); }
+const FAIXAS = { classico: { cx: -.012, cy: .035, csx: 1.22, csz: .9, fx: -.012, fy: 1.235, fsx: .95, fsz: .85, ex: .132, ey: 1.3, ez: .07 }, realista: { cx: -.012, cy: .035, csx: 1.22, csz: .9, fx: -.012, fy: 1.235, fsx: .95, fsz: .85, ex: .132, ey: 1.3, ez: .07 } };
 // ---------- animações de captura (Universal Animation Library, Quaternius, CC0, em lib/animacoes-dados.js) ----------
 // Cada animação traz o giro de 23 ossos grandes a 30 quadros por segundo; o boneco mistura várias (parado, andando, trotando, correndo)
 // pela velocidade, com a passada no mesmo compasso do boneco, e troca para a da ação (dança, carrinho, queda...) em fade suave.
@@ -31,7 +49,7 @@ const ANI = WF.ANIMACOES; let CLI = null; const AC = new Float32Array(23 * 4), A
 function clipes() {
   if (CLI !== null) return CLI; if (!ANI || !DEC || !raiz.atob) return CLI = false; const osso = ANI.ossos.map(n => DEC.nome.indexOf(n)), slot = new Int8Array(DEC.J).fill(-1); osso.forEach((j, i) => { slot[j] = i; });
   const c = {}; for (const k in ANI.clipes) { const x = ANI.clipes[k]; c[k] = Object.assign({}, x, { q: new Int16Array(bin(x.q)), p: new Int16Array(bin(x.p)) }); }
-  DEC.Wb = DEC.W.map(() => new T.Quaternion()); DEC.Pb = DEC.W.map(() => new T.Vector3()); return CLI = { osso, slot, n: osso.length, c, fps: ANI.fps, iPel: DEC.nome.indexOf('pelvis'), mHead: DEC.nome.indexOf('Head'), mNeck: DEC.nome.indexOf('neck_01') };
+  return CLI = { /* os dois personagens têm os mesmos ossos na mesma ordem: as mesmas posições servem para ambos */ osso, slot, n: osso.length, c, fps: ANI.fps, iPel: DEC.nome.indexOf('pelvis'), mHead: DEC.nome.indexOf('Head'), mNeck: DEC.nome.indexOf('neck_01') };
 }
 function somarClipe(nome, tempo, peso, acc) { // soma a pose do quadro (interpolada) com este peso
   const C = CLI.c[nome]; if (!C || !(peso > 0)) return; const nb = CLI.n, ult = C.n - 1; let f = tempo * CLI.fps; if (C.laco) { f %= ult; if (f < 0) f += ult; } else f = lim(f, 0, ult); const i0 = Math.floor(f), i1 = Math.min(i0 + 1, ult), u = f - i0, q = C.q, p = C.p;
@@ -57,19 +75,25 @@ Object.assign(L3, {
     const braco = [[bola(.076, 1, 1, 1), gol || longa ? cam : pad === 'v' ? det : cam, 0, 0], [cil(.072, .08, .18, 12), pad === 'v' && !longa ? det : cam, 0, -.09], [cil(.082, .082, .022, 12), det, 0, -.185], [cil(.045, .038, .17, 8), gol || longa ? cam : pele, 0, -.22]], ante = gol ? [[cil(.046, .04, .24, 8), cam, 0, -.11], [bola(.062, .7, 1.1, 1), '#f4f6f8', 0, -.275]] : [[bola(.04, 1, 1, 1), longa ? cam : pele, 0, 0], [cil(.038, .027, .23, 8), longa ? cam : pele, 0, -.115], [bola(.036, .62, 1.25, .95), pele, 0, -.262], [cil(.01, .012, .05, 5), pele, .028, -.245, 0, .5]];
     const g = this.corpos[ch] = {}; for (const [n, v] of Object.entries({ tronco, quadril, cabeca: c, coxa, canela, pe, braco, ante })) g[n] = this.juntar(v); return g;
   },
-  matModelo() { // o que todos os personagens dividem: texturas, olhos e as medidas que separam camisa, calção, meia e chuteira
-    if (this.modMat) return this.modMat; const tex = n => { const t = this.guardar(new T.Texture(IMG[n])); t.colorSpace = T.SRGBColorSpace; t.flipY = false; if (IMG[n].complete) t.needsUpdate = true; else IMG[n].addEventListener('load', () => { t.needsUpdate = true; }); return t; };
-    const lin = a => new T.Color().setRGB(a[0], a[1], a[2], T.SRGBColorSpace), mp = lin(MOD.media.pele), mc = lin([MOD.media.cabelo, MOD.media.cabelo, MOD.media.cabelo]).r, f = x => x.toFixed(4), molhado = !!this.molhado, d = DEC, B = d.bind, o = n => B[d.nome.indexOf(n)];
+  matModelo(d) { // o que todos os personagens do mesmo tipo dividem: texturas, olhos e as medidas que separam camisa, calção, meia e chuteira
+    d = d || DEC; const MM = this.modMats || (this.modMats = {}); if (MM[d.mod]) return MM[d.mod]; const MOD = d.MOD, IMG = d.IMG, R = d.mod === 'realista';
+    const tex = n => { const t = this.guardar(new T.Texture(IMG[n])); t.colorSpace = T.SRGBColorSpace; t.flipY = false; if (IMG[n].complete) t.needsUpdate = true; else IMG[n].addEventListener('load', () => { t.needsUpdate = true; }); return t; };
+    const lin = a => new T.Color().setRGB(a[0], a[1], a[2], T.SRGBColorSpace), mp = lin(MOD.media.pele), mc = R ? 1 : lin([MOD.media.cabelo, MOD.media.cabelo, MOD.media.cabelo]).r, f = x => x.toFixed(4), molhado = !!this.molhado, B = d.bind, o = n => B[d.nome.indexOf(n)];
     const contorno = (sh, forca) => { const k = sh.fragmentShader.includes('#include <opaque_fragment>') ? '#include <opaque_fragment>' : '#include <output_fragment>'; sh.fragmentShader = sh.fragmentShader.replace(k, 'float rimW = 1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0); outgoingLight += vec3(1.0, .96, .88) * pow(rimW, 2.6) * ' + (molhado ? forca * 1.7 : forca).toFixed(3) + ' + diffuseColor.rgb * .06;\n' + k); };
     // medidas na pose em T do modelo (espaço do jogo): braço aberto em z, o resto pela altura
     const ombro = Math.abs(o('upperarm_l').z), cot = Math.abs(o('lowerarm_l').z), punho = Math.abs(o('hand_l').z), joelho = o('calf_l').y, coxa = o('thigh_l').y;
-    const L = { ombro, manga: ombro + (cot - ombro) * .55, punho: punho - .012, pesc: o('neck_01').y + .03, nx: o('neck_01').x, cint: o('pelvis').y + .055, barra: joelho + (coxa - joelho) * .47, meia: joelho - .065, torn: o('foot_l').y + .028 };
-    const frag = `uniform vec3 uCam, uDet, uGola, uManga, uAnte, uMao, uCal, uBainha, uCoxa, uMeia, uBorda, uPele; uniform vec4 uPl; varying vec3 vRest;
+    const L = { ombro, manga: ombro + (cot - ombro) * .55, punho: punho - .012, pesc: o('neck_01').y + .03, nx: o('neck_01').x, cint: o('pelvis').y + .055, barra: joelho + (coxa - joelho) * .47, meia: joelho - .065, torn: o('foot_l').y + .028, rP: R ? .079 : .066, rG: R ? .093 : .083 }; // rP e rG: raio do pescoço (pele) e da gola, o pescoço do realista é mais grosso
+    const frag = `uniform vec3 uCam, uDet, uGola, uManga, uAnte, uMao, uCal, uBainha, uCoxa, uMeia, uBorda, uPele; uniform vec4 uPl; varying vec3 vRest;${R ? `
+uniform vec4 uBarba; // barba do realista: cor do cabelo, pintada na pele do queixo, das bochechas e do bigode (medidas da cabeça do MakeHuman)
+vec3 pele(vec3 p) { if (uBarba.a < .5) return uPele; float x = p.x - ${f(L.nx)}, az = abs(p.z), y = p.y;
+  float m = smoothstep(-.012, .035, x) * step(1.418, y) * (1.0 - smoothstep(mix(1.535, 1.497, smoothstep(.045, .085, x)) - .008, mix(1.535, 1.497, smoothstep(.045, .085, x)), y));
+  m *= 1.0 - step(.086, x) * (1.0 - smoothstep(.016, .03, az)) * step(1.468, y) * step(y, 1.49); // boca sem barba
+  float g = fract(sin(dot(floor(p * 260.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453); return mix(uPele, uBarba.rgb * .62, m * (.38 + .3 * g)); } // barba rala, mais escura que o cabelo, com falhas` : 'vec3 pele(vec3 p) { return uPele; }'}
 vec3 roupa(out float pl) { vec3 p = vRest; float az = abs(p.z), y = p.y; pl = 0.0;
   if (y > 1.24 && az > ${f(L.ombro)}) { if (az < ${f(L.manga - .022)}) return uManga; if (az < ${f(L.manga)}) return uDet; if (az < ${f(L.punho)}) { pl = uPl.x; return uAnte; } pl = uPl.z; return uMao; }
   float rN = length(vec2(p.x - ${f(L.nx)}, p.z));
-  if (y > ${f(L.pesc + .07)} || y > ${f(L.pesc - .06)} && rN < .066 || y > ${f(L.pesc + .005)} && p.x > ${f(L.nx + .025)}) { pl = 1.0; return uPele; }
-  if (y > ${f(L.pesc - .075)} && rN < .083) return uGola;
+  if (y > ${f(L.pesc + .07)} || y > ${f(L.pesc - .06)} && rN < ${f(L.rP)} || y > ${f(L.pesc + (R ? -.024 : .005))} && p.x > ${f(L.nx + .025)}) { pl = 1.0; return pele(p); }
+  if (y > ${f(L.pesc - .075)} && rN < ${f(L.rG)}) return uGola;
   if (y > ${f(L.cint)}) { float li = 0.0; if (uPl.w > 2.5) li = step(abs(p.x + .015), .04) * step(.09, az) * step(y, 1.3); else if (uPl.w > 1.5) li = mod(floor(y / .1), 2.0); else if (uPl.w > .5) li = mod(floor((p.z + 1.0) / .085), 2.0); return mix(uCam, uDet, li); }
   if (y > ${f(L.barra + .017)}) return uCal;
   if (y > ${f(L.barra)}) return uBainha;
@@ -79,14 +103,18 @@ vec3 roupa(out float pl) { vec3 p = vRest; float az = abs(p.z), y = p.y; pl = 0.
   return uMeia; }
 `;
     const olho = this.guardar(new T.MeshLambertMaterial({ map: tex('olho') })); olho.userData.pessoa = true;
-    return this.modMat = { olho, pele: tex('pele'), texCab: tex('cabelo'), mc, contorno, cab: {}, kit: {}, frag, media: `vec3(${f(mp.r)}, ${f(mp.g)}, ${f(mp.b)})`, molhado };
+    const texCab = {}; if (R) for (const n in MOD.cabelos) texCab[n] = tex('cab_' + n); else texCab._ = tex('cabelo');
+    return MM[d.mod] = { mod: d.mod, olho, pele: tex('pele'), texCab, texSobr: R ? tex('sobr') : null, mc, contorno, cab: {}, kit: {}, frag, media: `vec3(${f(mp.r)}, ${f(mp.g)}, ${f(mp.b)})`, molhado };
   },
-  matCabelo(hex) { const M = this.matModelo(); if (M.cab[hex]) return M.cab[hex]; const m = M.cab[hex] = this.guardar(new T.MeshLambertMaterial({ map: M.texCab })); m.color.set(hex).multiplyScalar(.85 / M.mc); m.userData.pessoa = true; m.onBeforeCompile = sh => M.contorno(sh, .2); m.customProgramCacheKey = () => 'wfmCab' + M.molhado; return m; },
-  matKit(k) { // um material por uniforme: as cores vão em uniforms e o shader decide, ponto a ponto, onde acaba a manga, o calção e a meia
-    const M = this.matModelo(), ch = Object.values(k).join('|'); if (M.kit[ch]) return M.kit[ch]; const { cam, det, meia, pele, pad, gol, chut, cal, longa } = k, calcao = cal || det, c = h => ({ value: new T.Color(h) });
-    const u = { uCam: c(cam), uDet: c(det), uGola: c(gol ? det : pad ? cam : det), uManga: c(gol || longa ? cam : pad === 'v' ? det : cam), uAnte: c(gol || longa ? cam : pele), uMao: c(gol ? '#f4f6f8' : pele), uCal: c(calcao), uCoxa: c(longa ? calcao : pele), uMeia: c(longa ? calcao : meia), uBorda: c(longa ? calcao : det === meia ? cam : det), uBainha: { value: new T.Color(calcao).multiplyScalar(.6) }, uPele: c(pele),
+  matCabelo(hex, d, estilo) { // realista: mechas recortadas (alphaTest), uma textura por corte; clássico: uma textura para todos
+    const M = this.matModelo(d), R = M.mod === 'realista', ch = hex + (R ? '|' + estilo : ''); if (M.cab[ch]) return M.cab[ch];
+    const m = M.cab[ch] = this.guardar(new T.MeshLambertMaterial(R ? { map: estilo === 'sobr' ? M.texSobr : M.texCab[estilo], alphaTest: estilo === 'sobr' ? .3 : .45, side: T.DoubleSide } : { map: M.texCab._ }));
+    m.color.set(hex).multiplyScalar(R ? (estilo === 'sobr' ? .55 : 1.7) : .85 / M.mc); m.userData.pessoa = true; m.onBeforeCompile = sh => M.contorno(sh, .2); m.customProgramCacheKey = () => 'wfmCab' + M.mod + M.molhado; return m; },
+  matKit(k, d) { // um material por uniforme: as cores vão em uniforms e o shader decide, ponto a ponto, onde acaba a manga, o calção e a meia
+    const M = this.matModelo(d), ch = Object.values(k).join('|'); if (M.kit[ch]) return M.kit[ch]; const { cam, det, meia, pele, pad, gol, chut, cal, longa } = k, calcao = cal || det, c = h => ({ value: new T.Color(h) });
+    const u = { uCam: c(cam), uDet: c(det), uGola: c(gol ? det : pad ? cam : det), uManga: c(gol || longa ? cam : pad === 'v' ? det : cam), uAnte: c(gol || longa ? cam : pele), uMao: c(gol ? '#f4f6f8' : pele), uCal: c(calcao), uCoxa: c(longa ? calcao : pele), uMeia: c(longa ? calcao : meia), uBorda: c(longa ? calcao : det === meia ? cam : det), uBainha: { value: new T.Color(calcao).multiplyScalar(.6) }, uPele: c(pele), uBarba: { value: corBarba(k.barba, pele) },
       uPl: { value: new T.Vector4(gol || longa ? 0 : 1, longa ? 0 : 1, gol ? 0 : 1, gol || longa ? 0 : pad === 'v' ? 1 : pad === 'h' ? 2 : 3) } };
-    const m = M.kit[ch] = this.guardar(new T.MeshLambertMaterial({ map: M.pele })); m.userData.pessoa = true; m.customProgramCacheKey = () => 'wfmCorpo' + M.molhado;
+    const m = M.kit[ch] = this.guardar(new T.MeshLambertMaterial({ map: M.pele })); m.userData.pessoa = true; m.customProgramCacheKey = () => 'wfmCorpo' + M.mod + M.molhado;
     m.onBeforeCompile = sh => { Object.assign(sh.uniforms, u);
       sh.vertexShader = 'varying vec3 vRest;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
       sh.fragmentShader = M.frag + sh.fragmentShader.replace('#include <map_fragment>', `if (vRest.y < .085) discard; float plR; vec3 corR = roupa(plR);
@@ -99,7 +127,7 @@ vec3 roupa(out float pl) { vec3 p = vRest; float az = abs(p.z), y = p.y; pl = 0.
     return m;
   },
   chuteira(cor) { // bico arredondado, calcanhar, cano baixo, solado escuro com travas, cadarço e a faixa da marca; medidas a partir do tornozelo
-    this.modBota = this.modBota || {}; if (this.modBota[cor]) return this.modBota[cor]; const { cil, caixa } = this.G, bola = (r, x, y, z) => new T.SphereGeometry(r, 16, 10).scale(x, y, z), cl = new T.Color(cor), luz = cl.r * .3 + cl.g * .59 + cl.b * .11;
+    this.modBota = this.modBota || {}; if (this.modBota[cor]) return this.modBota[cor]; const { cil, caixa } = this.G, sg = this.nivel >= 2 ? [16, 10] : [10, 7], bola = (r, x, y, z) => new T.SphereGeometry(r, ...sg).scale(x, y, z), cl = new T.Color(cor), luz = cl.r * .3 + cl.g * .59 + cl.b * .11;
     const marca = luz < .08 ? '#f2f3f5' : luz > .7 ? '#15181d' : '#ffffff', laco = luz > .7 ? '#d6dae0' : luz < .08 ? '#2a2d33' : '#f2f3f5', sola = '#1b1d21', trava = '#a7adb4';
     const p = [[bola(.127, 1, .1, .47), sola, .026, -.0662], [bola(.062, 1, .2, .95), sola, -.05, -.066], [bola(.123, 1, .4, .45), cor, .028, -.045], [bola(.058, 1, .9, .93), cor, -.052, -.031], [cil(.05, .057, .056, 14), cor, -.014, .0], [cil(.052, .052, .008, 14), marca, -.014, .027]];
     for (const z of [.0547, -.0547]) p.push([caixa(.08, .012, .004), marca, .04, -.047, z, .38]);
@@ -108,17 +136,18 @@ vec3 roupa(out float pl) { vec3 p = vRest; float az = abs(p.z), y = p.y; pl = 0.
     return this.modBota[cor] = this.juntar(p);
   },
   montarModelo(b, k, crianca) { // ossos soltos dentro da raiz (posição e giro calculados a cada quadro) e as malhas presas a eles
-    const d = DEC, M = this.matModelo(), cont = new T.Group(), ossos = d.lq.map(() => new T.Bone()); ossos.forEach(o => cont.add(o)); b.raiz.add(cont); const sk = new T.Skeleton(ossos, d.inv);
-    const malha = (g, mat) => { const m = new T.SkinnedMesh(g, mat); m.bind(sk, IDENT); m.boundingSphere = d.esfera; m.castShadow = true; b.raiz.add(m); return m; }, mc = this.matCabelo(k.cab);
-    malha(d.corpo, this.matKit({ cam: k.cam, det: k.det, meia: k.meia, pele: k.pele, pad: k.pad, gol: !!k.gol, chut: k.chut, cal: k.cal, longa: !!k.longa })); malha(d.olhos, M.olho); malha(d.sobr, mc);
-    const c = CABELOS[k.estilo]; if (c) malha(d.cab[c], mc); if (c === 'long' || c === 'buns') malha(d.cab.buzzed, mc); /* cabelo comprido não cobre o alto da cabeça: põe o raspado por baixo */ if (k.estilo === 6 || k.barba) malha(d.cab.beard, mc); if (crianca) ossos[d.iHead].scale.setScalar(1.22);
+    const d = b.dec, R = d.mod === 'realista', M = this.matModelo(d), cont = new T.Group(), ossos = d.lq.map(() => new T.Bone()); ossos.forEach(o => cont.add(o)); b.raiz.add(cont); const sk = new T.Skeleton(ossos, d.inv);
+    const malha = (g, mat, sombra) => { const m = new T.SkinnedMesh(g, mat); m.bind(sk, IDENT); m.boundingSphere = d.esfera; m.castShadow = sombra !== false; b.raiz.add(m); return m; }, c0 = CABELOS[d.mod][k.estilo], c = R && c0 === 'short02' && this.nivel < 2 ? 'short03' : c0, mc = this.matCabelo(k.cab, d, c);
+    const corpo = R ? d.corpos[k.porte < .97 ? 'magro' : k.porte > 1.02 ? 'forte' : 'atleta'] || d.corpo : d.corpo; // realista: o porte escolhe o biótipo (malhas prontas, nada esticado)
+    malha(corpo, this.matKit({ cam: k.cam, det: k.det, meia: k.meia, pele: k.pele, pad: k.pad, gol: !!k.gol, chut: k.chut, cal: k.cal, longa: !!k.longa, barba: R && (k.estilo === 6 || k.barba) && !crianca ? k.cab : '' }, d)); malha(d.olhos, M.olho, !R); malha(d.sobr, R ? this.matCabelo(k.cab, d, 'sobr') : mc, !R);
+    if (c && d.cab[c]) malha(d.cab[c], mc, !R); if (!R && (c === 'long' || c === 'buns')) malha(d.cab.buzzed, mc); /* cabelo comprido não cobre o alto da cabeça: põe o raspado por baixo */ if (!R && (k.estilo === 6 || k.barba)) malha(d.cab.beard, mc); if (crianca) ossos[d.iHead].scale.setScalar(1.22); // mechas recortadas não fazem sombra (a sombra sairia em blocos)
     for (const n of ['foot_l', 'foot_r']) { const j = d.nome.indexOf(n), m = new T.Mesh(this.chuteira(k.chut), this.mPessoa || this.mCorpo); m.quaternion.copy(d.rq[j]).invert(); m.castShadow = true; ossos[j].add(m); } // chuteira presa ao osso do pé
-    b.mod = ossos; b.cabeca.position.y = 1.45; b.rosto.position.y = 1.578 - .82 * 1.715 - 1.45; b.rosto.scale.setScalar(.82); // o que vai na cabeça (boné, capacete) cai na cabeça do modelo
-    b.bracos.forEach((p, i) => p.position.set(-.06, 1.353, i ? .197 : -.197)); b.cotovelos.forEach(p => p.position.y = -.233); // bandeira e cartão na mão do modelo
-    if (!crianca) { const s = k.porte; for (const n of ['spine_02', 'spine_03', 'clavicle_l', 'clavicle_r']) ossos[d.nome.indexOf(n)].scale.setScalar(s); for (const n of ['thigh_l', 'thigh_r']) ossos[d.nome.indexOf(n)].scale.set(1, (s + 1) / 2, (s + 1) / 2); ossos[d.nome.indexOf('neck_01')].scale.setScalar((s + 2) / 3); } // porte: magro, normal ou forte
+    const rH = d.rp[d.iHead], rA = d.rp[d.nome.indexOf('upperarm_l')]; b.mod = ossos; b.cabeca.position.y = 1.45 + rH.y - 1.487; b.rosto.position.y = 1.578 - .82 * 1.715 - 1.45; b.rosto.position.x = rH.x + .016; b.rosto.scale.setScalar(.82); // o que vai na cabeça (boné, capacete) cai na cabeça do modelo
+    b.bracos.forEach((p, i) => p.position.set(rA.x, rA.y, i ? -rA.z : rA.z)); b.cotovelos.forEach(p => p.position.y = -d.A1[0]); // bandeira e cartão na mão do modelo
+    if (!crianca && !R) { const s = k.porte; for (const n of ['spine_02', 'spine_03', 'clavicle_l', 'clavicle_r']) ossos[d.nome.indexOf(n)].scale.setScalar(s); for (const n of ['thigh_l', 'thigh_r']) ossos[d.nome.indexOf(n)].scale.set(1, (s + 1) / 2, (s + 1) / 2); ossos[d.nome.indexOf('neck_01')].scale.setScalar((s + 2) / 3); } // porte: magro, normal ou forte
   },
   ancorar(b, liga) { // número, patrocínio, escudo, cartão, bandeira e o que vai na cabeça acompanham o osso do modelo quando a animação de captura manda
-    const d = DEC, J = b.juntasP || (b.juntasP = new Set([b.cabeca, b.rosto, ...b.bracos, ...b.cotovelos])), A = b.ancoras || (b.ancoras = [[b.peito, d.nome.indexOf('spine_03')], [b.rosto, d.iHead], [b.cotovelos[0], d.nome.indexOf('lowerarm_l')], [b.cotovelos[1], d.nome.indexOf('lowerarm_r')]]);
+    const d = b.dec, J = b.juntasP || (b.juntasP = new Set([b.cabeca, b.rosto, ...b.bracos, ...b.cotovelos])), A = b.ancoras || (b.ancoras = [[b.peito, d.nome.indexOf('spine_03')], [b.rosto, d.iHead], [b.cotovelos[0], d.nome.indexOf('lowerarm_l')], [b.cotovelos[1], d.nome.indexOf('lowerarm_r')]]);
     if (!liga) { for (const [g] of A) for (const o of g.children) if (!J.has(o) && o.userData.m0) o.userData.m0.decompose(o.position, o.quaternion, o.scale); b.ancorado = false; return; }
     for (const [g, j] of A) { let tem = false; for (const o of g.children) if (!J.has(o) && o.children.length + (o.isMesh ? 1 : 0)) { tem = true; break; } if (!tem) continue;
       mRg.identity(); for (let o = g; o && o !== b.raiz; o = o.parent) { o.updateMatrix(); mRg.premultiply(o.matrix); } // do grupo do boneco até a raiz
@@ -127,7 +156,7 @@ vec3 roupa(out float pl) { vec3 p = vRest; float az = abs(p.z), y = p.y; pl = 0.
     b.ancorado = true;
   },
   moverModelo(b) { // copia a pose do boneco para os ossos do modelo
-    const d = DEC, c = b.corpo, W = d.W, Pw = d.Pw, os = b.mod, dt = this.dtp || 0; b.alS = (b.alS || 0) + ((b.alc || 0) - (b.alS || 0)) * (dt ? Math.min(1, dt * 12) : 1); b.alc = 0; const al = b.alS, cheio = !!(b.anim && b.anim.k > .999 && al <= .01 && CLI && !(b.pedeW > .01)); qC.copy(c.quaternion); qP.multiplyQuaternions(qC, b.tronco.quaternion); qR.multiplyQuaternions(qP, b.cabeca.quaternion); // cheio: a animação de captura manda em tudo, então braços e pernas do boneco nem são calculados
+    const d = b.dec, c = b.corpo, W = d.W, Pw = d.Pw, os = b.mod, dt = this.dtp || 0; b.alS = (b.alS || 0) + ((b.alc || 0) - (b.alS || 0)) * (dt ? Math.min(1, dt * 12) : 1); b.alc = 0; const al = b.alS, cheio = !!(b.anim && b.anim.k > .999 && al <= .01 && CLI && !(b.pedeW > .01)); qC.copy(c.quaternion); qP.multiplyQuaternions(qC, b.tronco.quaternion); qR.multiplyQuaternions(qP, b.cabeca.quaternion); // cheio: a animação de captura manda em tudo, então braços e pernas do boneco nem são calculados
     for (let i = 0; i < 2 && !cheio; i++) { qL[i].multiplyQuaternions(qC, b.pernas[i].quaternion); qK[i].multiplyQuaternions(qL[i], b.joelhos[i].quaternion); qF[i].multiplyQuaternions(qK[i], b.pes[i].quaternion); qA[i].multiplyQuaternions(qP, b.bracos[i].quaternion); qE[i].multiplyQuaternions(qA[i], b.cotovelos[i].quaternion);
       if (al > .01) mao[i].set(0, CINTURA, 0).applyQuaternion(qC).add(c.position).add(v1.set(0, 1.405 - CINTURA, i ? .25 : -.25).applyQuaternion(qP)).add(v2.set(0, -.28, 0).applyQuaternion(qA[i])).add(v3.set(0, -.205, 0).applyQuaternion(qE[i])); // o punho que põe a palma onde ficava a luva do boneco antigo
       jRig[i].set(0, -COXA, 0).applyQuaternion(qL[i]); v1.set(0, -CANELA, 0).applyQuaternion(qK[i]); alvo[i].set(0, QUADRIL, i ? .095 : -.095).applyQuaternion(qC).add(c.position).add(jRig[i]).add(v1).add(d.dPe[i]); }
@@ -150,7 +179,7 @@ vec3 roupa(out float pl) { vec3 p = vRest; float az = abs(p.z), y = p.y; pl = 0.
     if (b.anim && b.anim.k > .002 && al <= .01 && clipes()) { this.misturarClipes(b); if (!this.cam || b.raiz.position.distanceToSquared(this.cam.position) < 1300) this.ancorar(b, true); } // longe da câmera, alguns centímetros não aparecem else if (b.ancorado) this.ancorar(b, false);
   },
   misturarClipes(b) { // a pose final de cada osso fica entre a do boneco (poses feitas no código) e a das animações, pelo peso k
-    const d = DEC, A = b.anim, os = b.mod, W = d.W, Pw = d.Pw, Wb = d.Wb, Pb = d.Pb, acc = { w: 0, chao: 0 }; AC.fill(0); AP.fill(0);
+    const d = b.dec, A = b.anim, os = b.mod, W = d.W, Pw = d.Pw, Wb = d.Wb, Pb = d.Pb, acc = { w: 0, chao: 0 }; AC.fill(0); AP.fill(0);
     for (const c of A.lista) somarClipe(c[0], c[1], c[2], acc); if (!(acc.w > 0)) return; const k = A.k, chao = acc.chao / acc.w, sl = CLI.slot;
     qY.copy(A.base); // a raiz das animações gira com o corpo do boneco (inclinação nas curvas) ou fica reta
     for (let j = 0; j < d.J; j++) { const p = d.pai[j], s = sl[j];
@@ -165,7 +194,7 @@ vec3 roupa(out float pl) { vec3 p = vRest; float az = abs(p.z), y = p.y; pl = 0.
   },
   boneco(a) { // a.papel: juiz, auxiliar, tecnico ou crianca; sem papel, é jogador
     const papel = a.papel, k = a.kit || this.kit[a.lado], gol = !papel && a.slot[0] === 'GOL', time = this.cfg[a.lado.toLowerCase()].time, h = [...String(a.id)].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 9973, 7), cam = gol ? k.gol : k.camisa, det = gol ? '#1a1f28' : k.detalhe, pad = gol || a.kit || k.camisa !== time.cor ? '' : V.padrao(time), cab = V.CABELO[a.j.cabelo || 0], crianca = papel === 'crianca', b = { raiz: new T.Group(), corpo: new T.Group(), gol, v: 0, f: h % 100 / 100, pe: h % 4 ? 1 : 0, h };
-    const kk = { cam, det, meia: k.meia || (gol ? cam : h % 3 ? cam : det), pele: V.PELE[a.j.pele || 0], cab, estilo: crianca ? [0, 2, 3, 4, 5][h % 5] : h % 7, barba: !crianca && h % 4 === 1, gol, chut: a.j.chut && !papel ? a.j.chut : papel && !crianca ? '#15181d' : ['#15181d', '#f3f4f6', '#ff5a36', '#2fc4ff', '#d4f23c', '#ff4fa0'][h % 6], pad, cal: k.calcao || '', longa: papel === 'tecnico' || papel === 'policial', porte: [.95, 1, 1, 1.06, 1.03][Math.floor(h / 7) % 5] }, mod = a.id !== 'mascote' && decodificar(), G = mod ? {} : this.corpo(kk); // o mascote continua de fantasia, feito à mão
+    const kk = { cam, det, meia: k.meia || (gol ? cam : h % 3 ? cam : det), pele: V.PELE[a.j.pele || 0], cab, estilo: crianca ? [0, 2, 3, 4, 5][h % 5] : h % 7, barba: !crianca && h % 4 === 1, gol, chut: !papel && this.chuteiraEu(a) || (a.j.chut && !papel ? a.j.chut : papel && !crianca ? '#15181d' : ['#15181d', '#f3f4f6', '#ff5a36', '#2fc4ff', '#d4f23c', '#ff4fa0'][h % 6]), pad, cal: k.calcao || '', longa: papel === 'tecnico' || papel === 'policial', porte: [.95, 1, 1, 1.06, 1.03][Math.floor(h / 7) % 5] }, mod = a.id !== 'mascote' && decodificar(this.tipoCorpo()), G = mod ? {} : this.corpo(kk); b.dec = mod || null; // o mascote continua de fantasia, feito à mão
     const por = (g, x, y, z, pai) => { const p = new T.Group(); if (g) { const m = new T.Mesh(g, this.mPessoa || this.mCorpo); m.castShadow = true; p.add(m); } p.position.set(x, y, z); pai.add(p); return p; }, eixo = (y, pai) => { const g = new T.Group(), d = new T.Group(); g.position.y = y; d.position.y = -y; g.add(d); pai.add(g); return [g, d]; };
     por(G.quadril, 0, 0, 0, b.corpo); const [tronco, peito] = eixo(CINTURA, b.corpo), [cabeca, rosto] = eixo(PESCOCO, peito); Object.assign(b, { tronco, peito, cabeca, rosto }); por(G.tronco, 0, 0, 0, peito); por(G.cabeca, 0, 0, 0, rosto); if (crianca) cabeca.scale.setScalar(1.28);
     b.pernas = [-.095, .095].map(z => por(G.coxa, 0, QUADRIL, z, b.corpo)); b.joelhos = b.pernas.map(p => por(G.canela, 0, -COXA, 0, p)); b.pes = b.joelhos.map(p => por(G.pe, 0, -CANELA, 0, p)); b.bracos = [-.25, .25].map(z => por(G.braco, 0, 1.405, z, peito)); b.cotovelos = b.bracos.map(p => por(G.ante, 0, -.28, 0, p));
@@ -178,9 +207,17 @@ vec3 roupa(out float pl) { vec3 p = vRest; float az = abs(p.z), y = p.y; pl = 0.
     if (papel === 'policial') { const { cil, caixa } = this.G, m = new T.Mesh(this.gBone = this.gBone || this.juntar([[cil(.105, .112, .075, 14), '#10203f', 0, 1.795], [caixa(.1, .014, .17), '#0b1730', .12, 1.765], [caixa(.012, .03, .03), '#f2c230', .11, 1.8]]), this.mCorpo); rosto.add(m); const n = this.faixaCorpo('policia', 128, 64, g => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = '800 27px Arial'; g.fillText('POLÍCIA', 64, 34, 120); }); n.position.y = 1.29; n.userData.faixa = 'costas'; peito.add(n); }
     if (papel === 'juiz') { const m = b.cartao = new T.Mesh(this.gCard = this.gCard || this.guardar(new T.BoxGeometry(.012, .13, .09)), this.mCard = this.mCard || this.guardar(new T.MeshBasicMaterial({ color: 0xf2d21b }))); m.position.y = -.35; m.visible = false; b.cotovelos[1].add(m); }
     if (mod) { this.montarModelo(b, kk, crianca); // número, patrocínio e escudo assentados no peito e nas costas do modelo
-      for (const o of peito.children) { const f = o.userData.faixa; if (f === 'costas') { o.position.x = -.012; o.position.y += .035; o.scale.set(1.22 * kk.porte, .8, .9 * kk.porte); } else if (f === 'frente') { o.position.set(-.012, 1.235, 0); o.scale.set(.95 * kk.porte, 1, .85 * kk.porte); } else if (f === 'escudo') o.position.set(.132 * kk.porte, 1.3, -.07 * kk.porte); }
+      const F = FAIXAS[mod.mod], p = mod.mod === 'realista' ? 1 : kk.porte; for (const o of peito.children) { const f = o.userData.faixa; if (f === 'costas') { o.position.x = F.cx; o.position.y += F.cy; o.scale.set(F.csx * p, .8, F.csz * p); } else if (f === 'frente') { o.position.set(F.fx, F.fy, 0); o.scale.set(F.fsx * p, 1, F.fsz * p); } else if (f === 'escudo') o.position.set(F.ex * p, F.ey, -F.ez * p); }
       b.cotovelos[1].children.forEach(o => { o.position.y += .07; }); }
-    b.raiz.add(b.corpo); b.raiz.scale.setScalar(ESCALA * (mod ? ESC_MOD : 1) * (crianca ? .62 + h % 5 * .015 : .93 + Math.floor(h / 3) % 12 * .011)); this.s.add(b.raiz); if (mod) this.moverModelo(b); return b;
+    b.raiz.add(b.corpo); b.raiz.scale.setScalar(ESCALA * (mod ? ESC_MOD[mod.mod] : 1) * (crianca ? .62 + h % 5 * .015 : .93 + Math.floor(h / 3) % 12 * .011)); this.s.add(b.raiz); if (mod) this.moverModelo(b); return b;
+  },
+  chuteiraEu(a) { // carreira de jogador: o seu jogador entra em campo com a chuteira equipada no Armário (js/acessorios.js)
+    try { const A = WF.Acessorios, K = WF.Carreira, C = WF.UI && WF.UI.C; if (!A || !K || !K.eu || !C || !C.eu) return null; const eu = K.eu(C); if (!eu || (a.id !== eu.id && !(a.j && a.j.id === eu.id))) return null;
+      const c = A.equipados(C).find(x => x.tipo === 'chuteira'); return c && /^#[0-9a-f]{6}$/i.test(c.cor) ? c.cor : null; } catch (e) { return null; }
+  },
+  tipoCorpo() { // "Jogadores" nas Opções: realistas, clássicos ou automático (realistas, menos no gráfico baixo); um tipo só por partida
+    if (this.tipoMod) return this.tipoMod; const p = WF.Transmissao && WF.Transmissao.pref ? WF.Transmissao.pref('jogadores') : null;
+    return this.tipoMod = p === 'classicos' ? 'classico' : p === 'realistas' ? 'realista' : this.nivel === 0 ? 'classico' : 'realista';
   },
   virar(b, al, dt) { const k = dt ? 1 - Math.exp(-dt * 20) : 1; b.ry = b.ry === undefined || !dt ? al : b.ry + volta(al - b.ry) * k; b.raiz.rotation.y = b.ry; },
   medirPasso(b, a, dt) { // velocidade para a frente e para o lado, em metros por segundo

@@ -80,7 +80,7 @@
 /* comissão técnica e posição certa */
 .equipe{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr));gap:.8rem;margin-top:.8rem}.equipe>*{background:rgba(255,255,255,.05);border:1px solid var(--linha);border-radius:10px;padding:.9rem;display:flex;flex-direction:column;gap:.35rem;align-items:flex-start;text-align:left;font:inherit;color:inherit}.equipe>button:hover{background:rgba(255,255,255,.1)}.equipe>.tem{border-color:var(--ouro)}.equipe p{margin:0}.equipe small{color:var(--fraco)}.equipe .retrato{width:5rem;height:5rem;background:rgba(255,255,255,.07);border-radius:10px}.equipe .ico-c{font-size:1.8rem;line-height:1}.equipe .nega{opacity:.7}.equipe div .btn{margin-top:auto;width:100%}
 .aviso-imp{margin:.7rem 0 0;padding:.5rem .7rem;border-radius:6px;background:rgba(242,183,5,.13);font-size:.95rem}.aviso-imp.bom{background:rgba(63,208,143,.14)}
-@media(pointer:coarse){.arcade .arc-jog{bottom:auto;top:4rem}}
+@media(pointer:coarse){.arcade .arc-jog{bottom:auto;top:6.6rem}}
 .gravs{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:.25rem}.gravs li{display:flex;align-items:center;gap:.4rem;background:rgba(0,0,0,.2);border-radius:6px;padding:.2rem .35rem;font-size:.9rem}.gravs span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gravs button{background:none;border:0;color:inherit;padding:.3rem .45rem;font-size:.95rem}
 /* nota depois do jogo: legível em clube de qualquer cor */
 .at-dif span,.at-lances span{background:rgba(8,16,26,.82);border-radius:.35rem;padding:.12rem .5rem}
@@ -122,7 +122,7 @@
 .mx-botoes button.on{background:rgba(255,215,64,.75);color:#111}
 .mx-botoes .b-chu{background:rgba(214,48,49,.6)}.mx-botoes .b-pas{background:rgba(40,160,80,.6)}.mx-botoes .b-cor{background:rgba(30,110,220,.55)}
 /* ===== futsal ===== */
-.fs-jogo{position:fixed;inset:0;background:#0d1118;overflow:hidden;user-select:none;z-index:20}
+.fs-jogo{position:fixed;inset:0;background:#0d1118;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;z-index:20}
 .fs-tela{width:100%;height:100%;display:block}
 .fs-placar{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.5rem;background:rgba(8,10,16,.82);color:#fff;padding:.35rem .8rem;border-radius:10px;font:800 1.1rem system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.4)}
 .fs-placar .fs-t{border-left:6px solid var(--c);padding-left:.4rem}.fs-placar b{font-size:1.4rem;min-width:4.2rem;text-align:center}.fs-placar em{font-style:normal;color:#f2c230;margin-left:.4rem;font-variant-numeric:tabular-nums}
@@ -142,7 +142,7 @@
 .fs-chave{list-style:none;padding:0}.fs-chave li{padding:.3rem 0}.fs-chave li.eu,.tabela tr.eu{font-weight:800;color:#f2c230}
 .fs-gols{list-style:none;padding:0}
 /* ===== mundo aberto ===== */
-.ma-jogo{position:fixed;inset:0;background:#86bfe6;overflow:hidden;user-select:none;z-index:20;font-family:system-ui,sans-serif}
+.ma-jogo{position:fixed;inset:0;background:#86bfe6;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;z-index:20;font-family:system-ui,sans-serif}
 .ma-tela{width:100%;height:100%;display:block}
 .ma-topo{position:absolute;top:10px;left:10px;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;background:rgba(8,10,16,.72);color:#fff;padding:.35rem .7rem;border-radius:10px;font:700 .9rem system-ui,sans-serif;max-width:calc(100vw - 180px)}
 .ma-en i{display:inline-block;width:70px;height:8px;border-radius:4px;background:#333;vertical-align:middle;margin-left:3px}.ma-en b{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#f2c230,#4af07a)}

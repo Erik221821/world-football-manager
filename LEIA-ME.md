@@ -235,9 +235,11 @@ No menu, abra **Testes do jogo**. Quem tem Node pode rodar `node testes/rodar.js
 | `js/classicos.js`, `js/voz.js`, `js/narrador.js` | Melodias conhecidas, voz e narradores |
 | `js/corpo3d.js` | Bonecos, movimentos e arbitragem em 3D |
 | `lib/animacoes-dados.js`, `lib/conv-animacoes.js` | Animações reais dos bonecos (CC0) e o conversor que as gera |
+| `lib/atletas-dados.js`, `lib/atletas-blender.py`, `lib/conv-atletas.js` | Jogadores "Realistas" (MakeHuman, CC0; Opções → Jogadores) e o roteiro do Blender e o conversor que os geram |
 | `js/bola3d.js` | Curva da bola nos chutes colocados, giro, sombra e respingo na grama molhada |
 | `js/coreografia.js` | Posições de jogadores e bola nos jogos simulados e melhores momentos |
 | `lib/sons-dados.js` | Sons gravados da torcida, apito, chute e rede (CC0) |
+| `lib/vozes-narrador.js`, `lib/vozes-nomes.js` | Voz do narrador gerada com o Piper (CC0): falas dos lances, placar, nomes e "Gol do time". Lidos só com a narração com voz ligada |
 | `js/torcida3d.js`, `js/fogos3d.js`, `js/cerimonia3d.js` | Torcida, fogos, túnel e tapete |
 | `js/escudos.js`, `js/tacas.js`, `js/taca-cena.js` | Logos da pessoa, desenho das taças e cena do título |
 | `js/identidade.js` | Mascotes, cantos, bandeirões e hinos |

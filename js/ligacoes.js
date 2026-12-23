@@ -6,6 +6,7 @@
 'use strict';
 const WF = raiz.WFM, { Motor: M, Dados: D, Carreira: K } = WF, E = WF.ECONOMIA, NV = D.NIVEL_DIV;
 const antes = {}; for (const k of ['gerarPropostas', 'vidaDaData', 'mercadoDaData', 'encerrar']) antes[k] = K[k];
+const BT = WF.Textos || { um: (C, k, r) => r }; // variações das frases: lib/textos-dados.js
 const arred = v => { const p = v >= 10000 ? 500 : v >= 1000 ? 50 : 10; return Math.max(10, Math.round(v / p) * p); };
 
 Object.assign(K, {
@@ -52,7 +53,7 @@ Object.assign(K, {
   },
   responderLigacao(C, aceitar, ids) { // devolve { ok, msg, clube }
     const l = this.ligacaoPendente(C); if (!l) return { ok: false, msg: 'A ligação caiu.' }; const b = this.time(C, l.clube); C.ligacao = null;
-    if (!aceitar) { this.noticia(C, '📵', `Você recusou o convite do ${b.nome} por telefone.`, 'clube'); return { ok: true, msg: `Você recusou o ${b.nome}.` }; }
+    if (!aceitar) { this.noticia(C, '📵', BT.um(C, 'ligacao.recusou', `Você recusou o convite do ${b.nome} por telefone.`, { b: b.nome }), 'clube'); return { ok: true, msg: `Você recusou o ${b.nome}.` }; }
     const av = this.avaliarIndicacao(C, l, ids);
     if (l.tipo === 'jogador') { const i = C.eu.propostas.findIndex(p => p.clube === l.clube); if (i < 0) return { ok: false, msg: 'A proposta já não vale.' }; if (!this.aceitarEu(C, i)) return { ok: false, msg: 'A janela está fechada: não deu para assinar.' }; }
     else { const h = this.donoLigacao(C, l); if (!h || !this.assumir(C, h, l.clube)) return { ok: false, msg: 'Não deu para assumir o clube.' }; }
@@ -95,11 +96,11 @@ function chamada(l) {
   const conv = el.querySelector('.lig-conversa'), ops = el.querySelector('.lig-esc-op'), sair = depois => { tocar(false); el.remove(); u.salvar(); depois ? depois() : u.hub(); };
   const fala = (quem, txt) => { const q = document.createElement('p'); q.className = 'bal ' + (quem === 'eu' ? 'eu' : ''); q.innerHTML = `<small>${quem === 'eu' ? 'Você' : 'Presidente do ' + esc(b.nome)}</small>${esc(txt)}`; conv.appendChild(q); conv.scrollTop = conv.scrollHeight; };
   const escolhas = v => { ops.innerHTML = v.map(([t], i) => `<button type="button" class="btn ${i ? '' : 'ouro'}" data-e="${i}">${esc(t)}</button>`).join(''); ops.querySelectorAll('[data-e]').forEach(x => x.onclick = () => { fala('eu', v[+x.dataset.e][0]); ops.innerHTML = ''; setTimeout(v[+x.dataset.e][1], 450); }); };
-  const recusar = () => { K.responderLigacao(C, false); fala('ele', 'Uma pena. A porta continua aberta.'); escolhas([['Desligar', () => sair()]]); };
-  const fechar = ids => { const de = C.eu ? K.meuClube(C) : null, val = C.eu ? (C.eu.semClube ? 0 : K.valor(K.eu(C))) : 0, r = K.responderLigacao(C, true, ids); fala('ele', r.ok ? `${r.msg} ${r.aceitos && r.aceitos.length ? 'Pode deixar: vamos atrás dos seus nomes na janela.' : 'Seja bem-vindo!'}` : r.msg);
+  const recusar = () => { K.responderLigacao(C, false); fala('ele', BT.um(C, 'ligacao.recusa', 'Uma pena. A porta continua aberta.')); escolhas([['Desligar', () => sair()]]); };
+  const fechar = ids => { const de = C.eu ? K.meuClube(C) : null, val = C.eu ? (C.eu.semClube ? 0 : K.valor(K.eu(C))) : 0, r = K.responderLigacao(C, true, ids); fala('ele', r.ok ? `${r.msg} ${r.aceitos && r.aceitos.length ? BT.um(C, 'ligacao.janela', 'Pode deixar: vamos atrás dos seus nomes na janela.') : BT.um(C, 'ligacao.bemvindo', 'Seja bem-vindo!')}` : r.msg);
     escolhas([['Desligar', () => sair(() => { if (!r.ok) return u.hub(); if (C.eu) { const a = C.eu.apresenta; C.eu.apresenta = null; u.salvar(); WF.TelaJogador.chegada(C, r.clube, de, val, a && a.rival); } else u.hub(); })]]); };
   const indicar = () => {
-    const v = K.indicaveis(C, l), sel = new Set(); fala('ele', 'Me diga até 3 nomes. Se couber no orçamento, a gente traz.');
+    const v = K.indicaveis(C, l), sel = new Set(); fala('ele', BT.um(C, 'ligacao.indique', 'Me diga até 3 nomes. Se couber no orçamento, a gente traz.'));
     ops.innerHTML = `<div class="lig-lista">${v.map(x => `<label class="lig-j"><input type="checkbox" value="${esc(x.id)}"><b>${esc(x.nome)}</b><span>${esc(x.pos)} · geral ${x.g} · ${x.idade} anos · ${esc(x.clube)}${x.comp ? ' · seu companheiro' : ''}</span><i>${K.dinheiro(x.preco)}</i></label>`).join('')}</div><button type="button" class="btn ouro" id="ligok" disabled>Essa é a minha condição</button>`;
     const bt = ops.querySelector('#ligok'); ops.querySelectorAll('input').forEach(i => i.onchange = () => { if (i.checked) { if (sel.size >= 3) { i.checked = false; return u.avisar('No máximo 3 jogadores.'); } sel.add(i.value); } else sel.delete(i.value); bt.disabled = !sel.size; bt.textContent = sel.size ? `Essa é a minha condição (${sel.size})` : 'Essa é a minha condição'; });
     bt.onclick = () => { const ids = [...sel], av = K.avaliarIndicacao(C, l, ids); fala('eu', `Eu quero ${av.aceitos.concat(av.fora).map(x => x.nome).join(', ')} no time.`); ops.innerHTML = '';
@@ -109,8 +110,8 @@ function chamada(l) {
   el.querySelector('.lig-sim').onclick = () => {
     tocar(false); el.classList.add('atendeu'); el.querySelector('.lig-bts').remove(); conv.hidden = false; el.querySelector('.lig-chama').textContent = '🟢 Em ligação';
     const nome = l.tipo === 'jogador' ? K.eu(C).nome : (K.donoLigacao(C, l) || {}).nome;
-    fala('ele', `Alô, ${nome}? Aqui é o presidente do ${b.nome}. Tem um minuto?`);
-    escolhas([['Pode falar', () => { fala('ele', `Queremos você: ${p.txt}.`); setTimeout(() => { fala('ele', 'E mais: vamos montar o time em volta de você. Pode indicar quem quer ao seu lado.'); escolhas([['Quero indicar jogadores', indicar], ['Aceito do jeito que está', () => fechar([])], ['Não, obrigado', recusar]]); }, 700); }], ['Agora não', recusar]]);
+    fala('ele', BT.um(C, 'ligacao.alo', `Alô, ${nome}? Aqui é o presidente do ${b.nome}. Tem um minuto?`, { n: nome, b: b.nome }));
+    escolhas([['Pode falar', () => { fala('ele', `Queremos você: ${p.txt}.`); setTimeout(() => { fala('ele', BT.um(C, 'ligacao.mais', 'E mais: vamos montar o time em volta de você. Pode indicar quem quer ao seu lado.')); escolhas([['Quero indicar jogadores', indicar], ['Aceito do jeito que está', () => fechar([])], ['Não, obrigado', recusar]]); }, 700); }], ['Agora não', recusar]]);
   };
 }
 let espera = 0;

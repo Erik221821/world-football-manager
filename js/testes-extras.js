@@ -52,6 +52,18 @@ T.LISTA.push(
     j.lesao = 3; K.extraEu(C).trat = 0; K.tratarEu(C, 'infiltra'); ok(j.lesao === 0 && K.extraEu(C).risco === 1, 'infiltração sem risco');
     const L = K.expandir(JSON.parse(JSON.stringify(K.compactar(C)))); ok(K.validar(L) && L.eu.extra && L.eu.extra.conq.estreia, 'save sem as conquistas');
     return `${cq.length} conquistas; rival ${rv ? rv.nome + (rv.ven ? ' (vencido)' : ' (perdeu)') : 'não achado'}; ${I.total()} impulsos; gala e tratamentos ok`;
+  }],
+  ['PAD1', 'Controle nos menus: passos dos números (proposta, salário, filtros)', () => {
+    const N = WF.Pad && WF.Pad.num; ok(N && N.passo && N.proximo, 'WFM.Pad.num não existe');
+    ok(N.passo(30) === 1 && N.passo(100) === 5 && N.passo(12000) === 500 && N.passo(650) === 50, 'passos fora do esperado: ' + [N.passo(30), N.passo(100), N.passo(12000), N.passo(650)]);
+    ok(N.proximo('12345', 1, {}) === '12500' && N.proximo('12345', -1, {}) === '12000', 'não arredondou para o passo');
+    ok(N.proximo('', 1, { ref: 16 }) === '16' && N.proximo('', 1, { min: 0 }) === '0', 'campo vazio não começou na dica');
+    ok(N.proximo('0', -1, { min: 0 }) === '0' && N.proximo('99', 1, { max: 99 }) === '99', 'passou do mínimo/máximo');
+    ok(N.proximo('1000', 1, { mult: 10 }) === '1500', 'passo grande (L2/R2) errado');
+    ok(+N.proximo('0', 1, { escala: 5000 }) === 200, 'campo zerado não usou a escala');
+    ok(N.proximo('0.5', 1, { step: '0.1' }) === '0.6', 'passo com casa decimal');
+    let v = '530', n = 0; while (+v < 1100 && n < 60) { v = N.proximo(v, 1, {}); n++; } ok(n <= 18, 'subir de 530 a 1100 pede ' + n + ' toques');
+    return 'passos de 5% arredondados; vazio começa na dica; limites e passo grande ok';
   }]
 );
 })(typeof window !== 'undefined' ? window : globalThis);

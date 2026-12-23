@@ -69,7 +69,7 @@ Object.assign(K, {
   folhaEquipe(t) { return Object.values(t.comissao || {}).reduce((s, x) => s + x.sal, 0); },
   faltaEquipe(C, h) { // o que o auxiliar acha mais urgente
     const t = this.time(C, h.clube), v = t.jogadores, q = k => this.estrelaDe(t, k), op = [['fis', v.filter(j => j.cond < 74).length * 1.1 + 1, 'Muita gente joga cansada.'], ['med', v.filter(j => j.lesao > 0).length * 2.2, 'Temos jogadores machucados demais.'], ['des', v.filter(j => j.idade <= 22 && j.pot > M.geral(j) + 2).length * .8, 'Nossos jovens podem crescer mais.'], ['psi', v.filter(j => j.moral < 58).length * 1.1, 'O elenco anda desanimado.'], ['aux', 2.4, 'Um bom auxiliar deixa o time mais entrosado.'], ['gol', 1.2, 'O goleiro precisa de treino próprio.'], ['ana', 1, 'Em jogo grande, o time fica nervoso.'], ['olh', 1.1, 'Contratar sem bom olheiro é arriscado.']];
-    const m = op.map(o => ({ k: o[0], n: o[1] - q(o[0]) * .9, txt: o[2] })).sort((a, b) => b.n - a.n)[0]; return q(m.k) >= 4 ? null : m;
+    const m = op.map(o => ({ k: o[0], n: o[1] - q(o[0]) * .9, txt: o[2] })).sort((a, b) => b.n - a.n)[0]; if (raiz.WFM.Textos) m.txt = raiz.WFM.Textos.um(C, 'equipe.' + m.k, m.txt); return q(m.k) >= 4 ? null : m;
   },
   // ---------- o que cada um faz ----------
   financas(C) { antes.financas.call(this, C); const n = C.calendario.length; C.humanos.forEach(h => { if (!h.clube) return; const t = this.time(C, h.clube), f = this.folhaEquipe(t); if (f) this.lancar(t, 'Comissão técnica', -f / n); }); },
@@ -87,6 +87,7 @@ Object.assign(K, {
   }
 });
 
+const BT = raiz.WFM.Textos || { um: (C, k, r) => r, alt: (k, r) => r }; // variações das frases: lib/textos-dados.js
 /* ---------- conselhos da comissão: cada um traz a ação que o botão "Aplicar" faz ---------- */
 Object.assign(K, {
   conselhosComissao(C, h, jogo) { // jogo: o próximo jogo (ou nada). Devolve [{ id, ico, tit, txt, acao, botao }]
@@ -98,8 +99,8 @@ Object.assign(K, {
     const tit = conf.titulares ? conf.titulares.map(id => t.jogadores.find(j => j.id === id)).filter(Boolean) : [], fora = tit.filter(j => !M.disponivel(j));
     if (fora.length) add('desfalque', '🚑', 'Desfalque na escalação', `${fora.map(j => `${j.nome} (${j.lesao > 0 ? 'machucado' : 'suspenso'})`).join(', ')} não pode${fora.length > 1 ? 'm' : ''} jogar.`, { tipo: 'escalar' }, 'Escalar o melhor time');
     const can = this.cansados ? this.cansados(C, t) : []; if (can.length) add('cansaco', '🔋', 'Risco de lesão por cansaço', `${can.slice(0, 3).map(j => `${j.nome} (${Math.round(j.cond)}%)`).join(', ')} ${can.length > 1 ? 'estão' : 'está'} sem fôlego. Cansado se machuca mais.`, { tipo: 'poupar' }, 'Poupar e pôr reservas');
-    const triste = t.jogadores.filter(j => j.moral < 50 && j.papo !== C.temporada + '.' + C.data).sort((a, b) => a.moral - b.moral)[0]; if (triste) add('moral', '😟', `${triste.nome} está desanimado`, `Moral ${Math.round(triste.moral)}. Uma conversa agora evita que ele rende menos ou peça para sair.`, { tipo: 'conversa', j: triste.id }, 'Conversar com ele');
-    const pend = tit.filter(j => j.amarelos === 2 && M.disponivel(j))[0]; if (pend && jogo && jogo.comp === 'liga') add('amarelo', '🟨', `${pend.nome} está pendurado`, 'Mais um amarelo e ele fica fora do próximo jogo. Dá para poupar agora.', { tipo: 'poupar' }, 'Poupar os cansados');
+    const triste = t.jogadores.filter(j => j.moral < 50 && j.papo !== C.temporada + '.' + C.data).sort((a, b) => a.moral - b.moral)[0]; if (triste) add('moral', '😟', `${triste.nome} está desanimado`, BT.um(C, 'conselho.moral', `Moral ${Math.round(triste.moral)}. Uma conversa agora evita que ele renda menos ou peça para sair.`, { m: Math.round(triste.moral) }), { tipo: 'conversa', j: triste.id }, 'Conversar com ele');
+    const pend = tit.filter(j => j.amarelos === 2 && M.disponivel(j))[0]; if (pend && jogo && jogo.comp === 'liga') add('amarelo', '🟨', `${pend.nome} está pendurado`, BT.um(C, 'conselho.amarelo', 'Mais um amarelo e ele fica fora do próximo jogo. Dá para poupar agora.'), { tipo: 'poupar' }, 'Poupar os cansados');
     if (A.contratar && A.contratar[0]) { const j = this.jogador(C, A.contratar[0].id); if (j) add('comprar', '🛒', `Contratar ${j.nome}`, `${A.contratar[0].txt} Preço: ${this.dinheiro(A.contratar[0].preco)}.`, { tipo: 'comprar', j: j.id }, 'Negociar'); }
     if (A.vender && A.vender[0]) { const j = this.jogador(C, A.vender[0].id); if (j && !j.venda) add('vender', '💸', `Vender ${j.nome}`, A.vender[0].txt, { tipo: 'vender', j: j.id }, 'Pôr à venda'); }
     if (A.subir && A.subir[0]) { const j = this.jogador(C, A.subir[0].id); if (j) add('base', '🌱', `Subir ${j.nome} da base`, `${j.idade} anos. ${A.subir[0].txt}`, { tipo: 'subir', j: j.id }, 'Subir ao profissional'); }
@@ -118,14 +119,14 @@ Object.assign(K, {
     return { msg: 'Nada a fazer.' };
   },
   conselhoIntervalo(o) { // o = { meus, deles, posse, fin, finDeles, noAlvo, tatica, min }: até 3 conselhos com a tática para aplicar
-    const t = { mentalidade: 0, pressao: 0, ritmo: 0, linha: 0, ...(o.tatica || {}) }, s = o.meus - o.deles, v = [], add = (ico, txt, dados) => { if (v.length < 3 && Object.keys(dados).some(k => dados[k] !== t[k])) v.push({ ico, txt, dados }); }, m = (k, d) => M.clamp((t[k] || 0) + d, -1, 1);
-    if (s < 0) add('🔥', `Estamos perdendo por ${-s}. Vamos para cima: time mais ofensivo e pressão alta.`, { mentalidade: m('mentalidade', 1), pressao: m('pressao', 1) });
-    if (s === 1) add('🛡️', 'Ganhamos por um gol. Dá para segurar: linha mais atrás e sem pressa.', { linha: m('linha', -1), ritmo: m('ritmo', -1) });
-    if (s >= 2) add('🧊', 'Jogo controlado. Toque a bola, gaste o tempo e não tome contra-ataque.', { mentalidade: m('mentalidade', -1), ritmo: m('ritmo', -1) });
-    if (o.posse !== undefined && o.posse < 44) add('🎛️', `Eles ficaram com a bola (${100 - o.posse}% de posse). Pressione a saída deles.`, { pressao: m('pressao', 1) });
-    if ((o.finDeles || 0) >= (o.fin || 0) + 4) add('🧱', `Eles chutaram ${o.finDeles} vezes contra ${o.fin || 0} nossas. Linha mais atrás para fechar espaço.`, { linha: m('linha', -1) });
-    if (s <= 0 && o.posse !== undefined && o.posse >= 56 && (o.noAlvo || 0) <= 1) add('⚡', 'Temos a bola, mas não chegamos. Acelere o ritmo e ataque mais.', { ritmo: m('ritmo', 1), mentalidade: m('mentalidade', s < 0 ? 1 : 0) });
-    if (!v.length && s === 0) add('➡️', 'Empate. Mais ritmo para buscar o gol, sem desmontar a defesa.', { ritmo: m('ritmo', 1) });
+    const t = { mentalidade: 0, pressao: 0, ritmo: 0, linha: 0, ...(o.tatica || {}) }, s = o.meus - o.deles, v = [], add = (ico, txt, dados) => { if (v.length < 3 && Object.keys(dados).some(k => dados[k] !== t[k])) v.push({ ico, txt, dados }); }, m = (k, d) => M.clamp((t[k] || 0) + d, -1, 1), n = (o.fin || 0) + (o.finDeles || 0) + (o.posse || 0), fr = (k, r, x) => BT.alt('intervalo.' + k, r, x, n); // a frase segue os números do jogo
+    if (s < 0) add('🔥', fr('perdendo', `Estamos perdendo por ${-s}. Vamos para cima: time mais ofensivo e pressão alta.`, { d: -s }), { mentalidade: m('mentalidade', 1), pressao: m('pressao', 1) });
+    if (s === 1) add('🛡️', fr('umGol', 'Ganhamos por um gol. Dá para segurar: linha mais atrás e sem pressa.'), { linha: m('linha', -1), ritmo: m('ritmo', -1) });
+    if (s >= 2) add('🧊', fr('folga', 'Jogo controlado. Toque a bola, gaste o tempo e não tome contra-ataque.'), { mentalidade: m('mentalidade', -1), ritmo: m('ritmo', -1) });
+    if (o.posse !== undefined && o.posse < 44) add('🎛️', fr('semBola', `Eles ficaram com a bola (${100 - o.posse}% de posse). Pressione a saída deles.`, { p: 100 - o.posse }), { pressao: m('pressao', 1) });
+    if ((o.finDeles || 0) >= (o.fin || 0) + 4) add('🧱', fr('pressao', `Eles chutaram ${o.finDeles} vezes contra ${o.fin || 0} nossas. Linha mais atrás para fechar espaço.`, { x: o.finDeles, y: o.fin || 0 }), { linha: m('linha', -1) });
+    if (s <= 0 && o.posse !== undefined && o.posse >= 56 && (o.noAlvo || 0) <= 1) add('⚡', fr('semChegar', 'Temos a bola, mas não chegamos. Acelere o ritmo e ataque mais.'), { ritmo: m('ritmo', 1), mentalidade: m('mentalidade', s < 0 ? 1 : 0) });
+    if (!v.length && s === 0) add('➡️', fr('empate', 'Empate. Mais ritmo para buscar o gol, sem desmontar a defesa.'), { ritmo: m('ritmo', 1) });
     return v;
   }
 });

@@ -30,15 +30,18 @@ const F = {
   PEN_DEFESA: ['PEGOU! {a} defende o pênalti de {b}!', 'Que defesa! {a} adivinha o canto e para a cobrança de {b}!', 'O goleiro venceu o duelo! {a} pega o pênalti!'],
   CORTE: ['{a} afasta o perigo.', '{a} corta o cruzamento.', '{a} sobe mais que todo mundo e corta.', 'Tira daí, {a}!']
 };
+const BT = raiz.WFM.Textos; // mais frases do banco (lib/textos-dados.js); sem ele valem só as daqui
+if (BT) for (const k in F) F[k] = BT.lista('narrador.' + k, F[k]);
 /* Narradores: cada um com o seu jeito. Os bordões foram escritos para o jogo; não são de nenhum narrador de verdade.
    ritmo e tom mudam a voz do aparelho quando a narração falada está ligada. */
 const ESTILOS = {
   classico: { nome: 'Léo Andrade', rotulo: 'Clássico', desc: 'Calmo no meio, gigante no gol', ritmo: 1.08, tom: 1, F: { GOL: ['Preparou, olhou, bateu... é gooool! {a}, para o {T}!', 'Pode gritar, pode abraçar quem está do lado! Gol de {a}!', 'O relógio para, o estádio explode: gol do {T}! {a}!'], DIFICIL: ['Que mão é essa, {a}? Defesa para rever mil vezes!'], TRAVE: ['O ferro disse não para {a}!'], QUASE: ['Coração parado! {a} perdeu na cara do gol!'] }, INICIO: 'Senhoras e senhores, a bola vai rolar!', FIM: 'Acabou! Fim de papo no estádio!' },
-  empolgado: { nome: 'Juca Trovão', rotulo: 'Empolgado', desc: 'Grita em todo lance', ritmo: 1.28, tom: 1.15, F: { GOL: ['GOOOOOL! É do {T}! É do {T}! {a} incendiou o estádio!', 'Explodiu! Explodiu! {a} mandou um foguete! GOOOL!', 'Segura a emoção, minha gente! {a} faz um golaço!'], DIFICIL: ['Não é possível! Não é possível! {a} pegou tudo!', 'Parede! Muralha! {a} não deixa passar nada!'], TRAVE: ['Ai, ai, ai! Balançou a trave e o meu coração! {a}!'], QUASE: ['Pelo amor da bola, {a}! Essa era para fazer!'], FORA: ['Lá em cima! Lá na arquibancada! {a} caprichou na força!'], AMARELO: ['Pintou o amarelo para {a}! Segura essa perna!'], DRIBLE: ['Entortou! {a} deixou {b} procurando a bola!'] }, INICIO: 'Começou! Começou! Aperta o cinto que hoje tem!', FIM: 'Acabou! Que jogo, minha gente!' },
+  empolgado: { nome: 'Juca Trovão', rotulo: 'Empolgado', desc: 'Grita em todo lance', ritmo: 1.28, tom: 1.15, F: { GOL: ['GOOOOOL! É do {T}! É do povo! {a} incendiou o estádio!', 'Explodiu! Explodiu! {a} mandou um foguete! GOOOL!', 'Segura a emoção, minha gente! {a} faz um golaço!'], DIFICIL: ['Não é possível! Não é possível! {a} pegou tudo!', 'Parede! Muralha! {a} não deixa passar nada!'], TRAVE: ['Ai, ai, ai! Balançou a trave e o meu coração! {a}!'], QUASE: ['Pelo amor da bola, {a}! Essa era para fazer!'], FORA: ['Lá em cima! Lá na arquibancada! {a} caprichou na força!'], AMARELO: ['Pintou o amarelo para {a}! Segura essa perna!'], DRIBLE: ['Entortou! {a} deixou {b} procurando a bola!'] }, INICIO: 'Começou! Começou! Aperta o cinto que hoje tem!', FIM: 'Acabou! Que jogo, minha gente!' },
   poeta: { nome: 'Bento Alencar', rotulo: 'Poeta', desc: 'Cada lance vira um verso', ritmo: .98, tom: .92, F: { GOL: ['A bola beijou a rede como quem volta para casa. Gol de {a}!', 'Há gols que se fazem, e há gols que se escrevem. {a} escreveu este!', 'Silêncio de um lado, trovão do outro: {a}, gol do {T}!'], DIFICIL: ['{a} voou como quem não conhece o chão!', 'As mãos de {a} guardaram o sonho do {T}.'], TRAVE: ['A trave, essa velha ciumenta, negou o gol a {a}.'], QUASE: ['Por um fio de destino, a bola de {a} não entrou.'], FORA: ['{a} chutou para as estrelas.'], DRIBLE: ['{a} dançou, e {b} ficou olhando a música passar.'], LESAO: ['Dói em todo mundo: {a} não consegue seguir.'] }, INICIO: 'Abre-se a cortina: noventa minutos de história.', FIM: 'Apaga-se a luz do palco. Fim de jogo.' },
   raiz: { nome: 'Zé da Várzea', rotulo: 'Raiz', desc: 'Papo de beira de campo', ritmo: 1.14, tom: .86, F: { GOL: ['Guardou! {a} empurrou para dentro e correu para o abraço!', 'Tá no barbante, meu povo! {a}, do {T}!', 'Caixa! {a} não quis saber de enfeite e fez!'], DIFICIL: ['Goleirão de responsa! {a} foi lá e buscou!'], SIMPLES: ['Essa até meu tio pegava. Tranquilo, {a}.'], TRAVE: ['Carimbou o poste! Quase, {a}!'], QUASE: ['Ô, {a}! Essa nem na pelada de domingo se perde!'], FORA: ['Isolou! Alguém vai ter que pular o muro para buscar a bola de {a}.'], BLOQUEADO: ['Bateu na canela do zagueiro! Para a próxima, {a}.'], CONFUSAO: ['Ih, azedou! {a} e {b} querem resolver no braço!'], AMARELO: ['{a} chegou rasgando e levou o amarelinho.'], DRIBLE: ['Deu nó! {a} passou por {b} igual vento.'] }, INICIO: 'Rolou a redonda! Bora para o jogo!', FIM: 'Apitou! Agora é churrasco e resenha!' },
   tatico: { nome: 'Marina Prado', rotulo: 'Comentarista', desc: 'Explica o porquê de cada lance', ritmo: 1.1, tom: 1.12, voz: 1, F: { GOL: ['Gol do {T}! {a} atacou o espaço certo e definiu bem.', 'Repare no movimento: {a} saiu da marcação e fez o gol!', 'Gol construído com paciência, e {a} termina a jogada.'], DIFICIL: ['Bem colocado, {a} reagiu rápido e salvou o {T}.'], QUASE: ['Tomou a decisão certa, errou a execução: {a} perde a chance.'], FORA: ['{a} apressou o chute. Dava para dar mais um toque.'], BLOQUEADO: ['Boa leitura da defesa, que fecha o ângulo de {a}.'], IMPEDIMENTO: ['A linha subiu junta e deixou {a} impedido.'], CORTE: ['{a} leu o cruzamento antes de todo mundo.'], SUB: ['Mudança pensada no {T}: {b} entra para dar fôlego, sai {a}.'] }, INICIO: 'Começa o jogo. Vamos observar como cada time se arruma.', FIM: 'Fim de jogo. Venceu quem errou menos.' }
 };
+if (BT) for (const n in ESTILOS) for (const k in F) { const v = BT.lista(`narrador.${n}.${k}`, ESTILOS[n].F[k]); if (v.length) ESTILOS[n].F[k] = v; }
 const FINTA = { corte: ['{a} cortou seco e deixou {b} no chão!', 'Corte de {a}! {b} passou lotado!'], pedalada: ['Pedala, {a}! {b} ficou só olhando!', 'Olha as pedaladas de {a} para cima de {b}!'], roleta: ['Roleta de {a}! Girou em cima de {b}!', 'Que giro de {a}! {b} procurou a bola e não achou!'], elastico: ['Elástico! {a} humilhou {b}!', '{a} puxou o elástico e levou {b} junto!'], caneta: ['Caneta! {a} passou a bola no meio das pernas de {b}!', 'Entre as pernas! {a} vai buscar do outro lado de {b}!'] };
 const FRASE_PERIODO = { INTERVALO: 'Fim do primeiro tempo.', FIM90: 'Empate no tempo normal. Vamos para a prorrogação!', FIM: 'Apita o árbitro! Fim de jogo.' };
 class Narrador {
@@ -46,6 +49,7 @@ class Narrador {
     this.j = {}; this.t = { CASA: cfg.casa.time.nome, FORA: cfg.fora.time.nome }; this.artilheiro = cfg.artilheiro; this.usos = {}; this.cache = {};
     this.cfg = cfg; this.estilo = ESTILOS[cfg.narrador] ? cfg.narrador : 'classico'; this.E = ESTILOS[this.estilo]; this.listas = {};
     const TR = raiz.WFM.Transmissao; this.EM = TR ? TR.escolher(cfg) : null; /* a emissora do jogo traz os bordões dela (ver transmissao.js) */ this.jog = {}; this.golsJ = {}; this.ctx = {}; this.classico = !!(cfg.regras && cfg.regras.classico); for (const L of ['casa', 'fora']) cfg[L].time.jogadores.forEach(x => { this.j[x.id] = x.nome; this.jog[x.id] = x; });
+    if (raiz.WFM.Voz && raiz.WFM.Voz.preparar) raiz.WFM.Voz.preparar(this); // a voz falada já separa os nomes dos dois times
   }
   chave(e) {
     switch (e.tipo) {
@@ -64,7 +68,31 @@ class Narrador {
     }
     return null;
   }
-  frase(e) {
+  frase(e) { const s = this.texto(e); Narrador.ultimo = { nar: this, e, txt: s }; return s; } // a voz falada (js/voz.js) pega daqui o lance da frase
+  /* FALA: o que o narrador diz em voz alta (js/voz.js toca). Pedaços gravados (lib/vozes-narrador.js), nomes e times.
+     Devolve { p: importância, partes: ['chave', { nome }, { time }] } ou null. Só os lances que valem a pena: não fala o tempo todo. */
+  fala(e, txt) {
+    const a = this.j[e.autor], b = this.j[e.alvo], T = this.t[e.time], n = x => x ? { nome: x } : null, P = (p, ...v) => { v = v.filter(Boolean); return v.length ? { p, partes: v } : null; }, k = e.tipo === 'LANCE' ? 'LANCE' : this.chave(e), t = String(txt || '');
+    switch (e.tipo) {
+      case 'GOL': { const pl = e.placar || [0, 0], grande = e.virou || e.acrescimo || /hat-trick/i.test(t) || e.id % 3 === 0;
+        return P(5, grande ? 'gol_longo' : 'gol', n(a), T ? { time: T } : null, /golaço|pintura|foguete|incendiou/i.test(t) || e.id % 5 === 0 ? 'golaco' : null, e.virou ? 'virada' : e.empatou ? 'empate' : null, /hat-trick/i.test(t) ? 'hattrick' : null, e.acrescimo && e.periodo >= 2 ? 'acrescimos' : null,
+          ...(pl[0] <= 6 && pl[1] <= 6 ? (pl[0] >= pl[1] ? [`placar_${pl[0]}_${pl[1]}`] : [`n${pl[0]}`, 'a', `n${pl[1]}`]) : [])); }
+      case 'DEFESA': return k === 'PEN_DEFESA' ? P(4, 'defesa_de', n(a)) : k === 'DIFICIL' ? P(3, a ? 'defesa_de' : 'defesa', n(a)) : P(1, 'defendeu');
+      case 'FINALIZACAO': return k === 'TRAVE' ? P(3, n(a), 'trave') : k === 'QUASE' ? P(3, n(a), 'chutou', 'perdeu') : k === 'FORA' ? P(2, n(a), 'chutou', 'fora') : null;
+      case 'PENALTI': return k ? P(4, 'perdeu', n(a)) : null;
+      case 'FALTA': return k === 'FALTA_PEN' ? P(4, 'penalti') : k === 'PERIGOSA' ? P(1, 'falta') : null;
+      case 'CARTAO': return k === 'VERMELHO' ? P(4, 'vermelho_para', n(a), 'expulso') : k === 'AMARELO' ? P(2, a ? 'amarelo_para' : 'amarelo', n(a)) : null;
+      case 'VAR': return e.resultado === 'REVISAO' ? P(4, 'var') : e.resultado === 'ANULADO' ? P(4, 'var_anulado') : e.resultado === 'CONFIRMADO' ? P(3, 'var_ok') : null;
+      case 'SUBSTITUICAO': return b ? P(2, 'sub', 'entra', n(b)) : P(2, 'sub');
+      case 'ESCANTEIO': return P(1, 'escanteio');
+      case 'IMPEDIMENTO': return P(1, 'impedimento');
+      case 'DRIBLE': return k || e.finta ? P(1, 'drible_de', n(a)) : null;
+      case 'LANCE': return a ? P(1, e.area ? 'area' : 'domina', n(a)) : null; // quem domina a bola perto da área (só no arcade)
+      case 'PERIODO': return e.resultado === 'INICIO' ? P(4, e.periodo === 1 ? 'inicio' : e.periodo === 2 ? 'segundo' : null) : e.resultado === 'INTERVALO' && e.periodo === 1 ? P(4, 'intervalo') : e.resultado === 'FIM90' ? P(4, 'prorrogacao') : e.resultado === 'FIM' ? P(4, 'fim') : null;
+    }
+    return null;
+  }
+  texto(e) {
     const EM = this.EM; if (e.tipo === 'PERIODO') return e.resultado === 'INICIO' && e.periodo === 1 ? (this.classico ? 'É clássico! ' : '') + (EM ? EM.INICIO + ' ' : '') + this.E.INICIO : e.resultado === 'FIM' ? this.E.FIM + (EM ? ' ' + EM.FIM : '') : e.resultado === 'INTERVALO' && e.periodo <= 2 && EM ? FRASE_PERIODO.INTERVALO + ' ' + EM.INTERVALO :e.resultado === 'INICIO' ? { 1: 'Bola rolando!', 2: 'Começa o segundo tempo!', 3: 'Começa a prorrogação!', 4: 'Últimos 15 minutos da prorrogação!' }[e.periodo] : e.resultado === 'INTERVALO' && e.periodo > 2 ? 'Fim do primeiro tempo da prorrogação.' : FRASE_PERIODO[e.resultado];
     if (e.tipo === 'TATICA') return `${this.t[e.time]} ${e.texto}.`;
     if (e.tipo === 'CONVERSA') return `${this.t[e.time]}: o técnico decide ${e.resultado} o time.`;

@@ -8,6 +8,7 @@ const W = raiz.WFM, { Motor: M, Dados: D, Carreira: K } = W, E = W.ECONOMIA, lim
 const antes = {}; for (const k of ['avancar', 'depoisDoJogoEu', 'entrevistaEu', 'responderEntrevistaEu', 'ofertasVarzea', 'aceitarEu', 'puxarConversa', 'comprarLoja']) antes[k] = K[k];
 const ex = C => C.eu && C.eu.id && C.eu.id !== 'eu_1' ? [C.eu.id] : [];
 const base = () => Math.max(60, E.salario * K.valorBase(66)); // a mesma régua de preço da loja
+const BT = raiz.WFM.Textos || { um: (C, k, r) => r, alt: (k, r) => r, hash: () => 0 }; // variações das frases: lib/textos-dados.js
 const sobrenome = n => String(n || '').trim().split(' ').pop();
 
 /* ---------- loja: mais coisas para comprar (entram nas abas da loja que já existe) ---------- */
@@ -213,7 +214,7 @@ Object.assign(K, {
   entrevistaEu(C) { // a mesma entrevista de depois do jogo, com mais perguntas e quatro respostas
     const q0 = antes.entrevistaEu ? antes.entrevistaEu.call(this, C) : null; if (!q0) return q0; const e = C.eu, u = e.ult, r = this.rng(C, 'entrevista2', u.jogo), ganhou = u.casa === e.clube ? u.pl[0] - u.pl[1] : u.pl[1] - u.pl[0];
     const k = !u.jogou ? 'fora' : u.sel && r.chance(.6) ? 'selecao' : u.gols >= 2 ? 'show' : u.gols ? 'gol' : u.nota >= 7.5 ? 'craque' : ganhou < 0 ? 'derrota' : u.nota < 6 ? 'ruim' : ganhou > 0 ? 'vitoria' : 'empate', [p, ops] = r.item(POS[k]);
-    return { p, ops, tema: k };
+    return { p: BT.um(C, `entrevista.jogador.${k}.${POS[k].findIndex(x => x[0] === p)}`, p, null, BT.hash(String(u.jogo)) % 9973), ops, tema: k }; // a pergunta não muda enquanto a entrevista é a mesma
   },
   responderEntrevistaEu(C, i) {
     const q = this.entrevistaEu(C), o = q && q.ops[i], x = o ? o[2] : null; const h = antes.responderEntrevistaEu.call(this, C, i); if (!h || !x) return h; aplicar(C, { img: x.img, moral: x.moral, forma: x.forma });
@@ -222,7 +223,7 @@ Object.assign(K, {
   coletivaEu(C) { // perguntas antes do próximo jogo
     const e = C.eu, v = prep(e); if (!e || C.fim) return null; const jg = this.jogosDaData(C).find(x => !x.res && this.euNoJogo(C, x)); if (!jg || v.colJ === jg.id) return null; const s = this.statusEu(C, jg); if (!s || s.s === 'fora') return null;
     const meu = s.t, r = this.time(C, jg.casa === meu.id ? jg.fora : jg.casa), k = s.sel ? 'selecao' : s.s === 'banco' ? 'banco' : meu.rival === r.id ? 'classico' : jg.comp !== 'liga' && !jg.rodada ? 'decisao' : 'normal', [p, ops] = COL[k];
-    return { jogo: jg.id, rival: r, tema: k, p: p.replace('{r}', r.nome), ops };
+    return { jogo: jg.id, rival: r, tema: k, p: BT.um(C, 'coletiva.' + k, p.replace('{r}', r.nome), { r: r.nome }, BT.hash(String(jg.id)) % 9973), ops };
   },
   responderColetiva(C, i) {
     const q = this.coletivaEu(C), o = q && q.ops[i]; if (!o) return null; const v = prep(C.eu); v.colJ = q.jogo; const x = o[2]; aplicar(C, x); if (x.promessa) v.promessa = q.jogo;
@@ -314,7 +315,7 @@ Object.assign(K, {
     else if (!v.polem && e.fama >= 6 && r.chance(.035 + e.fama / 1500)) v.polem = { k: r.item(Object.keys(POLEM)), vence: C.data + 4 };
     else if (!v.tv && e.fama >= 10 && r.chance(.03 + e.fama / 1200)) { const k = r.item(Object.keys(TV).filter(x => x !== v.tvUlt)); v.tv = { k, vence: C.data + 3 }; v.tvUlt = k; }
     else if (!v.pedido && r.chance(.05 + e.fama / 2000)) v.pedido = { k: r.item(Object.keys(PEDIDOS)), vence: C.data + 4 };
-    if (e.fama >= 4 && r.chance(.07 + e.fama / 900)) { const ok = MANCH.filter(m => !m[5] || m[5](e)), m = r.item(ok); aplicar(C, m[4]); this.fofoca(C, m[0], m[1], m[2](nome), m[3], e.fama >= 40 && r.chance(.3)); }
+    if (e.fama >= 4 && r.chance(.07 + e.fama / 900)) { const ok = MANCH.filter(m => !m[5] || m[5](e)), m = r.item(ok); aplicar(C, m[4]); this.fofoca(C, m[0], m[1], BT.um(C, 'manchete.' + MANCH.indexOf(m), m[2](nome), { n: nome }), m[3], e.fama >= 40 && r.chance(.3)); }
     if (e.patro && e.patro.fim >= C.temporada && v.img < 22 && r.chance(.08)) { const marca = e.patro.marca; e.patro = null; this.fofoca(C, '💔', 'Patrocinador vai embora', `A ${marca} encerrou o contrato com ${nome}: “Não combina com os nossos valores.”`, 0, 1); }
   },
   avancar(C, op) {
@@ -408,7 +409,7 @@ Object.assign(K, {
 if (K.FALAS && !K.FALAS.briga) {
   const nm = (t, x) => { const o = t.jogadores.find(y => y.id === x); return o ? o.nome : 'um colega'; }, mx = (j, d) => mexeMoral(j, d);
   K.FALAS.briga = { ico: '🥊', ops: ['Separar e conversar com os dois', 'Dar razão a ele', 'Dar razão ao outro', 'Multar os dois'],
-    cria: (C, t, j, x) => `Professor, o ${nm(t, x)} passou do limite no treino e a gente se pegou. Todo mundo viu. O senhor vai fazer alguma coisa?`,
+    cria: (C, t, j, x) => BT.um(C, 'conversa.briga', `Professor, o ${nm(t, x)} passou do limite no treino e a gente se pegou. Todo mundo viu. O senhor vai fazer alguma coisa?`, { x: nm(t, x) }),
     faz: [(C, h, t, j, rng, x) => { const o = t.jogadores.find(y => y.id === x); if (rng.chance(.65)) { mx(j, 4); mx(o, 4); return `${j.nome} e ${o ? o.nome : 'o colega'} apertaram as mãos. O vestiário respirou aliviado.`; } mx(j, -2); mx(o, -2); return 'A conversa não resolveu. Os dois ainda se olham torto.'; },
       (C, h, t, j, rng, x) => { const o = t.jogadores.find(y => y.id === x); mx(j, 8); mx(o, -12); return `${j.nome} gostou. ${o ? o.nome : 'O outro'} saiu revoltado.`; },
       (C, h, t, j, rng, x) => { const o = t.jogadores.find(y => y.id === x); mx(j, -12); mx(o, 8); return `${j.nome} saiu revoltado. ${o ? o.nome : 'O outro'} agradeceu.`; },

@@ -292,7 +292,7 @@ function abrir(el, op) {
     anim = dt => { velCena = .4; t += dt * .4; cena(Lc, t); if (t >= ate || Lc.pulaReplay) { anim = null; ui.tag.hidden = true; tutorial(''); camera('tv', true); depois(); } };
   }
   // ---------- fim: o time campeão corre para festejar ----------
-  function terminar() {
+  function terminar() { if (WF.Musica) WF.Musica.fimMomento('tensao', .4);
     const v = d.vencedor, nome = time[v].nome; tutorial(''); ui.aviso.hidden = true; ui.tag.hidden = true; co.mira = null; L = Object.assign(L || {}, { fase: 'festa', t: 0, revelou: true, p: L ? L.p : d.proximo() || { time: v, rival: v === 'CASA' ? 'FORA' : 'CASA' } }); anim = null; placar();
     const ult = d.hist[d.hist.length - 1], heroi = ult ? (ult.resultado === 'GOL' && ult.time === v ? ult.cobrador : ult.time !== v && d.cfg.goleiros[v].j.id) : null; let i = 0;
     for (const a of P.values()) { a.gk = null; a.salto = null; a.ta = 0; if (a.lado === v) { const k = i++, hero = a.id === heroi; a.alvoF = hero ? [97.5, 34] : [93 + (k % 4) * 1.3 + Math.sin(k) * .6, 28.5 + k * 1.05]; a.acao = null; if (a.x < 80 && !hero) { a.x = 78 + (k % 3) * 1.5; a.y = 26 + k * 1.4; } /* saem do meio-campo correndo (fora da câmera) */ else if (a.x < 80) { a.x = 84; a.y = 34; } } else { a.alvoF = null; a.acao = 'lamenta'; if (a.x > 80) { a.x = 60 + Math.random() * 4; a.y = 30 + Math.random() * 8; } } }
@@ -301,7 +301,7 @@ function abrir(el, op) {
     acao.querySelector('button').onclick = () => { fechar(); op.aoFim(d); };
   }
   function festa(dt) { for (const a of P.values()) { if (!a.alvoF) continue; const dx = a.alvoF[0] - a.x, dy = a.alvoF[1] - a.y, dd = Math.hypot(dx, dy); if (dd > .35) { const v = Math.min(dd / dt, 7.2); a.x += dx / dd * v * dt; a.y += dy / dd * v * dt; a.dir = Math.atan2(dy, dx); a.vel = v; a.acao = null; } else { a.vel = 0; if (a.acao !== 'comemora') { a.acao = 'comemora'; a.ta = 0; a.dir = Math.PI; } } } }
-  function fechar() { if (!vivo && !leitor) return; vivo = false; anim = null; raiz.removeEventListener('keydown', tecla, true); raiz.removeEventListener('keyup', tecla, true); if (leitor) { leitor.fechar(); leitor = null; } }
+  function fechar() { if (!vivo && !leitor) return; vivo = false; if (WF.Musica) WF.Musica.fimMomento('tensao'); anim = null; raiz.removeEventListener('keydown', tecla, true); raiz.removeEventListener('keyup', tecla, true); if (leitor) { leitor.fechar(); leitor = null; } }
   // ---------- API (rede, testes) ----------
   const DIR = { esquerda: -1, centro: 0, meio: 0, direita: 1 }, num = v => typeof v === 'string' ? (DIR[v.toLowerCase()] || 0) : lim(+v || 0, -1, 1);
   const api = {
@@ -321,6 +321,7 @@ function abrir(el, op) {
     estado: () => ({ fase: L ? L.fase : null, vez: L && L.p ? { time: L.p.time, rival: L.p.rival, numero: L.p.numero } : null, placar: { ...d.placar }, hist: d.hist.slice(), vencedor: d.vencedor }),
     fechar, d, depurar: () => ({ leitor, L, P, co })
   };
+  if (WF.Musica) WF.Musica.momento('tensao', { laco: true, forca: .9, vale: () => vivo && el.isConnected }); // trilha de tensão até a última cobrança
   if (leitor) raiz.WFM_PEN = api; // para os roteiros de foto
   proxima(); return api;
 }

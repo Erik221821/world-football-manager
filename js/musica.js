@@ -1,4 +1,5 @@
-/* MÚSICA: trilha dos menus, hinos e cantos da torcida, tocados na hora por sintetizador. Há faixas feitas para o jogo e
+/* MÚSICA: trilha dos menus, hinos e cantos da torcida, tocados na hora por sintetizador, mais as trilhas gravadas do jogo
+   (menu, título, pênaltis, batuque e vinheta de TV, em lib/musicas-dados.js). Há faixas feitas para o jogo e
    músicas conhecidas em domínio público (js/classicos.js). O jogador também pode colocar as músicas dele: elas ficam só neste aparelho. */
 (function (raiz) {
 'use strict';
@@ -30,8 +31,35 @@ function compasso(c, F, n, t0) { // agenda um compasso inteiro
   ac.forEach(x => nota(c, F.tom + fund + x - (fund > 5 ? 12 : 0), t0, d * 15, .034, { tipo: 'sawtooth', corte: 900 + (fim ? 500 : 0), ataque: .25, solta: .25, afina: [-7, 7], sustenta: 1 })); // cama
   if (n > 1 && seq % 16 !== 15) { const m = F.mel[(n - 2) % 8]; for (let i = 0; i < 16; i++) { const g = +m[i]; if (!g) continue; let l = 1; while (m[i + l] === '-') l++; nota(c, F.tom + 12 + grau(esc, g), t0 + i * d, d * (l + .6), .085, TIMBRE[F.tim]); } }
 }
+/* ---------- gravadas: trilhas próprias em opus (lib/musicas-dados.js), compostas para o jogo ----------
+   O arquivo só é pedido quando a música vai tocar, e no menu só depois que o jogo e o 3D terminaram de chegar. Se ele faltar
+   ou o navegador não abrir opus, tudo segue nas faixas sintetizadas. Só a música em uso fica aberta na memória. */
+const GRAVADAS = [
+  { nome: 'Noite de Jogo', g: 'menu', voltas: 3 },
+  { nome: 'Mão na Taça', g: 'titulo', voltas: 1, extra: true }, { nome: 'Onze Passos', g: 'tensao', voltas: 3, extra: true }, { nome: 'Batuque da Geral', g: 'batuque', voltas: 4, extra: true } // extra: tem o seu momento no jogo; na lista só toca se a pessoa escolher
+];
+const ABERTAS = new Map(); let pedido = null, semOpus = false, calmaP = null, gAtual = null, gEspera = null, mom = null, bq = null;
+const calma = () => calmaP = calmaP || new Promise(ok => { const v = () => { const C = raiz.WFM.Carregador; C && !C.pronto && C.quando ? C.quando().then(() => setTimeout(ok, 200)) : ok(); }; document.readyState === 'complete' ? v() : raiz.addEventListener('load', () => setTimeout(v, 0), { once: true }); });
+const pede = () => pedido = pedido || new Promise(ok => { if (raiz.WFM.MUSICAS) return ok(true); const s = document.createElement('script'); s.src = 'lib/musicas-dados.js'; s.async = true; s.onload = () => ok(!!raiz.WFM.MUSICAS); s.onerror = () => ok(false); document.head.appendChild(s); });
+function abreG(k) { // promessa do AudioBuffer (ou null se não deu)
+  if (ABERTAS.has(k)) return ABERTAS.get(k); const c = Som.contexto(); if (!c || semOpus) return Promise.resolve(null);
+  const p = pede().then(tem => { const m = tem && raiz.WFM.MUSICAS[k]; if (!m) { semOpus = semOpus || !tem; return null; } const t = raiz.atob(m.b64), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return new Promise(ok => { const q = c.decodeAudioData(u.buffer, ok, () => ok(null)); if (q && q.catch) q.catch(() => ok(null)); }).then(b => { if (!b) semOpus = true; return b; }); }).catch(() => null);
+  ABERTAS.set(k, p); return p;
+}
+function soltaG() { for (const k of ABERTAS.keys()) if (k !== 'emissora' && !(gAtual && gAtual.k === k) && !(gEspera && gEspera.k === k) && !(mom && mom.k === k) && !(bq && bq.k === k)) ABERTAS.delete(k); }
+function ligaG(c, k, b, vol, laco, saida) { // o arquivo guarda uma sobra antes e depois do laço: a emenda fica exata em qualquer navegador
+  const m = raiz.WFM.MUSICAS[k], s = c.createBufferSource(), g = c.createGain(), t = c.currentTime; s.buffer = b; g.gain.setValueAtTime(vol, t); if (laco) { s.loop = true; s.loopStart = m.ini; s.loopEnd = m.ini + m.dur; } s.connect(g).connect(saida || mestre); s.start(t, m.ini); s.onended = () => g.disconnect(); return { k, s, g, t, dur: m.dur };
+}
+function paraG(n, seg) { const c = Som.contexto(); if (!n) return; try { if (!c) return n.s.stop(); const t = c.currentTime; n.g.gain.cancelScheduledValues(t); n.g.gain.setTargetAtTime(0, t, (seg || .06) / 3); n.s.stop(t + (seg || .06) * 1.6); } catch (e) { /* já parou */ } }
+const avanca = () => { do faixa = (faixa + 1) % total(); while (LISTA[faixa] && LISTA[faixa].extra); };
+function rodaG(c, F) { // faixa gravada da lista
+  if (gAtual && gAtual.k === F.g) { if (c.currentTime - gAtual.t > gAtual.dur * F.voltas - 2.5) { paraG(gAtual, 2.5); gAtual = null; avanca(); passo = 0; prox = c.currentTime + 3; mudouFaixa(); } return; }
+  if (semOpus) { gEspera = null; faixa = LISTA.indexOf(FAIXAS[0]); passo = 0; prox = 0; mudouFaixa(); return; } // sem as gravações: segue nas sintetizadas
+  if (c.state !== 'running') return; const agora = Date.now(); if (gEspera && gEspera.k === F.g) { if (agora - gEspera.t > 12000) { gEspera = null; faixa = LISTA.indexOf(FAIXAS[0]); passo = 0; prox = 0; mudouFaixa(); } return; } // demorou demais (internet lenta): não fica em silêncio
+  const e = gEspera = { k: F.g, t: agora }; calma().then(() => gEspera === e ? abreG(F.g) : null).then(b => { if (gEspera !== e) return; gEspera = null; if (!b) { semOpus = true; return roda(); } if (!querendo || hino || LISTA[faixa] !== F) return; gAtual = ligaG(c, F.g, b, 1, true); soltaG(); });
+}
 /* ---------- músicas conhecidas: melodia das partituras, acordes escolhidos pelo jogo ---------- */
-const CL = raiz.WFM.Classicos || [], LISTA = FAIXAS.concat(CL.filter(x => !x.sel || x.id === 'brasil')), acha = id => CL.find(x => x.id === id);
+const CL = raiz.WFM.Classicos || [], LISTA = GRAVADAS.concat(FAIXAS, CL.filter(x => !x.sel || x.id === 'brasil')), acha = id => CL.find(x => x.id === id);
 function abreK(K) { // notas em tempos, com os compassos e o acorde que combina com cada um
   if (K.N) return K; let t = 0; K.N = K.n.split(' ').map(x => { const [n, d] = x.split('.').map(Number), r = [t, d / 12, n]; t += d / 12; return r; }).filter(x => x[2]); K.dur = t; K.AC = []; const de = K.an ? K.an - K.met : 0;
   for (let b = de, k = 0; b < t - .01; b += K.met, k++) { let m = null; for (const [f, tipo, extra] of [[0, 'M', .35], [7, 'M', .2], [5, 'M', .1], [9, 'm', 0], [2, 'm', -.1]]) { let s = extra; for (const [x, d, n] of K.N) { const l = Math.min(x + d, b + K.met) - Math.max(x, b); if (l > 0) s += l * ([0, tipo === 'M' ? 4 : 3, 7].includes((n - K.tom - f + 120) % 12) ? 1 : -.6) * (Math.abs(x - b) < .01 ? 1.6 : 1); } if (!m || s > m.s) m = { s, f, tipo }; } K.AC.push([b, m.f, m.tipo]); }
@@ -48,10 +76,10 @@ function tocaK(c, K, t0, de, ate, o) { // agenda um trecho; o = { bpm, coro, sai
 let minhas = [], som1 = null; const banco = fn => new Promise(ok => { let r; try { r = indexedDB.open('wfm_musicas', 1); } catch (e) { return ok(null); } r.onupgradeneeded = () => r.result.createObjectStore('m', { keyPath: 'id' }); r.onerror = () => ok(null); r.onsuccess = () => { const b = r.result, t = b.transaction('m', 'readwrite'), q = fn(t.objectStore('m')); t.oncomplete = () => { ok(q && q.result); b.close(); }; t.onerror = t.onabort = () => { ok(null); b.close(); }; }; });
 const total = () => LISTA.length + minhas.length, atual = () => LISTA[faixa] || minhas[faixa - LISTA.length] || LISTA[0], mudouFaixa = () => { if (Musica.aoTrocar) Musica.aoTrocar(Musica.nome); };
 function paraMinha() { if (som1) { som1.pause(); URL.revokeObjectURL(som1.src); som1 = null; } }
-function rodaMinha(F) { if (som1 && som1.dono === F.id) { som1.volume = Math.min(1, volume); if (som1.paused && !document.hidden) som1.play().catch(() => {}); return; } paraMinha(); som1 = new Audio(URL.createObjectURL(F.blob)); som1.dono = F.id; som1.volume = Math.min(1, volume); som1.onended = som1.onerror = () => { paraMinha(); faixa = (faixa + 1) % total(); passo = 0; prox = 0; mudouFaixa(); roda(); }; som1.play().catch(() => {}); }
-function rodaK(c, K) { abreK(K); if (prox < c.currentTime) prox = c.currentTime + .08; while (prox < c.currentTime + 1.1) { const q = 60 / K.bpm, de = passo * K.met, ate = Math.min(K.dur, de + K.met); tocaK(c, K, prox, de, ate); prox += (ate - de) * q; passo++; if (ate >= K.dur - .01) { if ((K.voltas = (K.voltas || 0) + 1) * K.dur * q > 45) { K.voltas = 0; faixa = (faixa + 1) % total(); prox += .8; mudouFaixa(); } passo = 0; break; } } }
-function roda() { const c = ctx(); if (!c || !querendo || hino) return; if (faixa >= LISTA.length) { const m = minhas[faixa - LISTA.length]; if (m) return rodaMinha(m); faixa = 0; } paraMinha(); if (LISTA[faixa].n) return rodaK(c, LISTA[faixa]); const F = FAIXAS[faixa]; if (prox < c.currentTime) prox = c.currentTime + .08; while (prox < c.currentTime + 1.1) { compasso(c, F, passo, prox); prox += 60 / F.bpm * 4; if (++passo >= 34) { passo = 0; faixa = (faixa + 1) % total(); prox += .6; mudouFaixa(); break; } } }
-function cala() { const c = Som.contexto(); for (const x of vozes) try { x.stop(c ? c.currentTime + .02 : 0); } catch (e) { /* já parou */ } vozes.clear(); paraMinha(); }
+function rodaMinha(F) { if (som1 && som1.dono === F.id) { som1.volume = Math.min(1, volume); if (som1.paused && !document.hidden) som1.play().catch(() => {}); return; } paraMinha(); som1 = new Audio(URL.createObjectURL(F.blob)); som1.dono = F.id; som1.volume = Math.min(1, volume); som1.onended = som1.onerror = () => { paraMinha(); avanca(); passo = 0; prox = 0; mudouFaixa(); roda(); }; som1.play().catch(() => {}); }
+function rodaK(c, K) { abreK(K); if (prox < c.currentTime) prox = c.currentTime + .08; while (prox < c.currentTime + 1.1) { const q = 60 / K.bpm, de = passo * K.met, ate = Math.min(K.dur, de + K.met); tocaK(c, K, prox, de, ate); prox += (ate - de) * q; passo++; if (ate >= K.dur - .01) { if ((K.voltas = (K.voltas || 0) + 1) * K.dur * q > 45) { K.voltas = 0; avanca(); prox += .8; mudouFaixa(); } passo = 0; break; } } }
+function roda() { const c = ctx(); if (!c || !querendo || hino) return; if (faixa >= LISTA.length) { const m = minhas[faixa - LISTA.length]; if (m) return rodaMinha(m); faixa = 0; } paraMinha(); if (LISTA[faixa].g) return rodaG(c, LISTA[faixa]); if (LISTA[faixa].n) return rodaK(c, LISTA[faixa]); const F = LISTA[faixa]; if (prox < c.currentTime) prox = c.currentTime + .08; while (prox < c.currentTime + 1.1) { compasso(c, F, passo, prox); prox += 60 / F.bpm * 4; if (++passo >= 34) { passo = 0; avanca(); prox += .6; mudouFaixa(); break; } } }
+function cala() { const c = Som.contexto(); for (const x of vozes) try { x.stop(c ? c.currentTime + .02 : 0); } catch (e) { /* já parou */ } vozes.clear(); paraMinha(); paraG(gAtual, .15); gAtual = gEspera = null; if (mom) { if (hino === mom) hino = null; paraG(mom.no, .15); mom = null; } }
 // ---------- hinos ----------
 function compor(H) { // 8 compassos, 2 por verso; a melodia anda por graus próximos e cada verso termina num repouso
   const r = raiz.WFM.Motor.criarRng(H.id), menor = H.modo === 'm', P = r.item(menor ? [[1, 6, 3, 7, 1, 4, 5, 1], [1, 7, 6, 5, 1, 4, 7, 1], [1, 4, 7, 3, 6, 4, 5, 1]] : [[1, 5, 6, 3, 4, 1, 5, 1], [1, 4, 5, 1, 6, 4, 5, 1], [1, 6, 4, 5, 1, 6, 5, 1], [1, 3, 4, 5, 6, 4, 5, 1]]), R = r.item([[1.5, .5, 1, 1], [1, 1, 1, 1], [2, 1, 1], [1, .5, .5, 2], [1.5, .5, 2]]), R2 = r.item([[1.5, .5, 2], [1, 1, 2], [3, 1], [1, 1, 1, 1]]), N = []; let g = r.item([5, 3, 8, 1]);
@@ -65,7 +93,22 @@ const Musica = {
   async tirar(i) { const m = minhas[i - LISTA.length]; if (!m) return; await banco(s => s.delete(m.id)); if (som1 && som1.dono === m.id) paraMinha(); minhas = minhas.filter(x => x !== m); if (faixa >= total()) faixa = 0; },
   classico(id, seg, forca) { // toca um trecho fora da trilha: título, homenagem
     const K = acha(id), c = K && volume && Som.ligado() && ctx(); if (!c) return 0; abreK(K); cala(); hino = id; const q = 60 / K.bpm, n = Math.max(K.met * 4, Math.round(Math.min(K.dur, (seg || 20) / q) / K.met) * K.met); tocaK(c, K, c.currentTime + .1, 0, n, { forca: forca || 1 }); setTimeout(() => { if (hino === id) { hino = null; prox = 0; } }, n * q * 1000 + 500); return n * q; }, get tocando() { return querendo && volume > 0; },
-  volume(v) { volume = v; const c = Som.contexto(); if (mestre && c) mestre.gain.setTargetAtTime(v, c.currentTime, .1); if (!v) Musica.parar(); else if (querendo) roda(); },
+  momento(k, o) { // trilha de um momento (título, pênaltis) no lugar da lista; o.reserva toca se a gravação não abrir, o.vale() diz se a tela ainda está lá
+    o = o || {}; const c = volume && Som.ligado() && ctx(); if (!c) return false; cala(); Musica.batuque(0); const m = mom = { k, no: null }; hino = m; const falhou = () => { if (mom !== m) return; mom = null; hino = null; prox = 0; if (o.reserva && (!o.vale || o.vale())) o.reserva(); };
+    abreG(k).then(b => { if (mom !== m) return; if (!b) return falhou(); if (o.vale && !o.vale()) return Musica.fimMomento(k); m.no = ligaG(c, k, b, o.forca || 1, !!o.laco); soltaG(); if (!o.laco) m.no.s.onended = () => { m.no.g.disconnect(); Musica.fimMomento(k, 0, m); }; }); return true;
+  },
+  fimMomento(k, seg, so) { const m = mom; if (!m || m.k !== k || so && so !== m) return; mom = null; if (m.no) paraG(m.no, seg || .8); if (hino === m) { hino = null; const c = Som.contexto(); prox = c ? c.currentTime + (seg || .8) : 0; } },
+  vinheta(reserva) { // assinatura curta da emissora, por cima do que estiver tocando (que abaixa um instante)
+    const c = volume && Som.ligado() && ctx(), agora = Date.now(); if (!c) return void (reserva && reserva()); if (agora - (Musica.tVin || 0) < 15000) return; Musica.tVin = agora;
+    abreG('emissora').then(b => { if (!b || Date.now() - agora > 1500 || !volume || !Som.ligado()) return void (reserva && Date.now() - agora < 1500 && reserva()); ligaG(c, 'emissora', b, 1.1, false); if (gAtual) { const g = gAtual.g.gain, t = c.currentTime; g.setTargetAtTime(.12, t, .12); g.setTargetAtTime(1, t + 3.4, .5); } });
+  },
+  batuque(v) { // bateria da organizada em laço, na força v (0 para); devolve false se a gravação ainda não está pronta (aí o som.js bate o bumbo dele)
+    const c = v > 0 && volume && Som.ligado() && ctx(); if (!c || mom) { if (bq && bq.s) paraG(bq, 1.2); bq = null; return !!mom; }
+    if (bq) { if (!bq.s) return false; bq.g.gain.setTargetAtTime(v, c.currentTime, .5); return true; } if (semOpus) return false;
+    const q = bq = { k: 'batuque' }; abreG('batuque').then(b => { if (bq !== q) return; if (!b) { bq = null; return; } const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 5200; f.connect(mestre); Object.assign(q, ligaG(c, 'batuque', b, .0001, true, f)); q.s.onended = () => { q.g.disconnect(); f.disconnect(); }; q.g.gain.setTargetAtTime(v, c.currentTime, .4); soltaG(); }); return false;
+  },
+  estado: () => ({ lista: gAtual && gAtual.k, momento: mom && mom.no && mom.k, batuque: !!(bq && bq.s), semOpus, abertas: [...ABERTAS.keys()] }), // para conferir
+  volume(v) { volume = v; const c = Som.contexto(); if (mestre && c) mestre.gain.setTargetAtTime(v, c.currentTime, .1); if (!v) { Musica.parar(); Musica.batuque(0); } else if (querendo) roda(); },
   tocar() { if (querendo || !volume) { querendo = true; return; } querendo = true; passo = 0; prox = 0; clearInterval(rel); rel = setInterval(roda, 300); roda(); },
   parar() { querendo = false; clearInterval(rel); rel = null; cala(); hino = null; },
   trocar() { cala(); passo = 0; prox = 0; faixa = (faixa + 1) % total(); if (querendo) roda(); return atual().nome; },
@@ -86,6 +129,7 @@ const Musica = {
   }
 };
 document.addEventListener('pointerdown', () => { if (querendo) { const c = Som.contexto(); if (c && !rel && volume) { querendo = false; Musica.tocar(); } else roda(); } }); document.addEventListener('keydown', () => { if (querendo) roda(); }); // o navegador só libera o som depois do primeiro toque
+for (const ev of ['touchend', 'click']) document.addEventListener(ev, () => { if (!Som.ligado()) return; const c = Som.contexto(); if (c && c.state !== 'running' && c.resume) { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } }, true); // iPhone: o som só destrava num toque que termina (touchend/click), não no pointerdown; também volta depois de uma ligação ("interrupted")
 document.addEventListener('visibilitychange', () => { const c = mestre && Som.contexto(); if (c) mestre.gain.setTargetAtTime(document.hidden ? 0 : volume, c.currentTime, .1); });
 document.addEventListener('visibilitychange', () => { if (som1) document.hidden ? som1.pause() : querendo && som1.play().catch(() => {}); });
 raiz.WFM.Musica = Musica; Musica.carregar();

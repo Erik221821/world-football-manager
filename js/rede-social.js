@@ -8,20 +8,25 @@ const W = raiz.WFM, { Motor: M, Carreira: K } = W, lim = (v, a, b) => M.clamp(v,
 const antes = {}; for (const k of ['depoisDoJogoEu', 'fofoca']) antes[k] = K[k];
 const TORC = ['@torcedor_raiz', '@arquibancada10', '@doidopelotime', '@vovó_do_gol', '@meninodaGeral', '@camisa12oficial', '@fiel_desde_1999', '@resenhaFC'];
 const RIVAL = ['@rival_secador', '@zueiraRival', '@anti_você'], IMPR = ['📰 Jornal da Tarde Esportiva', '🎙️ TV Resenha', '📻 Rádio Bola Cheia', '🗞️ Portal Bastidores'];
+const BT = raiz.WFM.Textos || { lista: (k, r) => r, um: (C, k, r) => r }; // mais frases: lib/textos-dados.js
 /* frases por clima: {n} = seu nome, {t} = seu time, {r} = rival */
 const FR = {
-  craque: ['Que jogo, {n}! Joga muito!', 'Melhor em campo de novo 🔥', 'Esse é o cara do {t}!', 'Pode pedir música no Fantástico!', 'Renova logo com esse menino!'],
+  craque: ['Que jogo, {n}! Joga muito!', 'Melhor em campo de novo 🔥', 'Esse é o cara do {t}!', 'Pode pedir música!', 'Renova logo com esse menino!'],
   bom: ['Boa partida, {n} 👏', 'Tá evoluindo a cada jogo', 'Assim que se joga!', 'Gostei da entrega hoje'],
   gol: ['GOLAÇO! ⚽⚽', 'Artilheiro da galera!', 'Bota na conta do {n}!', 'Que finalização!'],
   ruim: ['Hoje não foi o seu dia...', 'Precisa melhorar, {n}', 'Cadê aquele jogador da temporada passada?', 'Treina mais e fala menos'],
   derrota: ['Que derrota doída 😢', 'Cabeça erguida, {t}!', 'Time apático hoje...', 'Vamos virar essa página'],
   rival: ['Ganhar do {r} não tem preço!! 😎', 'Freguês é freguês 😂', 'O {r} vai sonhar com você'],
   rivalPerde: ['Perder pro {r} é inadmissível!', 'Vergonha no clássico...', 'Clássico se ganha, {n}!'],
+  rivalEmpata: ['Clássico empatado, ninguém saiu feliz', 'Faltou pouco para ganhar do rival'],
   zoa: ['Mais um jogo de figurante 🥱', 'Superestimado demais', 'Esse aí só sabe dar entrevista'],
   imprensa: ['{n} foi o destaque do {t} na rodada.', 'Os números de {n} chamam a atenção dos grandes clubes.', 'Comissão técnica elogia a evolução de {n}.'],
   imprensaRuim: ['{n} vive fase irregular no {t}.', 'Atuação de {n} preocupa a torcida.'],
   vermelho: ['Expulsão boba, deixou o time na mão 😡', 'Cabeça quente atrapalha, {n}', 'Esse cartão vai custar caro']
 };
+for (const k in FR) FR[k] = BT.lista('rede.' + k, FR[k]);
+/* o mesmo sorteio de sempre; se a frase saiu há pouco no feed, vale a próxima da lista (sem gastar outro sorteio) */
+const semRepetir = (v, i, C, ri, agora) => { const ja = new Set(agora.concat(...rs(C.eu).posts.slice(0, 4).map(p => p.coms || [])).map(c => c.txt)); for (let n = 0; n < v.length; n++) { const s = troca(v[(i + n) % v.length], C, ri); if (!ja.has(s)) return s; } return troca(v[i], C, ri); };
 /* comentários que pedem resposta: [texto do comentário, quem, [botão, resposta pública, efeitos]] */
 const PEDE = {
   critica: { ico: '😠', txt: 'Tem torcedor dizendo que você não merece a camisa.', quem: 'torcida', ops: [['Responder com educação', '“Respeito a crítica. Vou dar a resposta em campo.”', { torcida: 2, img: 2, seg: 1500 }], ['Rebater na lata', '“Quem fala muito não entende de futebol.”', { fama: 2, torcida: -4, img: -3, seg: 4000 }], ['Ignorar', '', { moral: -2 }]] },
@@ -51,7 +56,7 @@ Object.assign(K, {
   vistoRede(C) { rs(C.eu).posts.forEach(p => { delete p.nova; }); },
   responderRede(C, id, i) { // responde ao comentário que pede resposta
     const p = rs(C.eu).posts.find(x => x.id === id), P = p && PEDE[p.pede], o = P && P.ops[i]; if (!o || p.resp !== undefined) return null; p.resp = i; aplicar(C, o[2]);
-    if (o[1]) { p.coms.push({ eu: 1, txt: o[1] }); const mais = o[2].img < 0 ? ['Que mancada 🤦', 'Respeita o torcedor!', 'KKKK polêmico'] : ['Esse é o cara! 👏', 'Que classe', 'Respeito total']; p.coms.push({ quem: TORC[(rs(C.eu).n + i) % TORC.length], txt: mais[(rs(C.eu).n + i) % mais.length], h: o[2].img < 0 ? -1 : 1 }); }
+    if (o[1]) { p.coms.push({ eu: 1, txt: o[1] }); const mais = o[2].img < 0 ? BT.lista('rede.respostaRuim', ['Que mancada 🤦', 'Respeita o torcedor!', 'KKKK polêmico']) : BT.lista('rede.respostaBoa', ['Esse é o cara! 👏', 'Que classe', 'Respeito total']); p.coms.push({ quem: TORC[(rs(C.eu).n + i) % TORC.length], txt: mais[(rs(C.eu).n + i) % mais.length], h: o[2].img < 0 ? -1 : 1 }); }
     if (o[2].img <= -3 && this.fofoca) this.fofoca(C, '📱', 'Resposta nas redes', `${this.eu(C).nome} respondeu: ${o[1]}`, -1); return o;
   },
   gerarPostJogo(C, jogo, u, x) { // o post de depois do jogo e os comentários de quem viu
@@ -65,9 +70,10 @@ Object.assign(K, {
     else if (u.nota >= 7.5) { ico = '⭐'; txt = venc ? 'Mais três pontos! Trabalho de todos.' : 'Dei o meu máximo hoje.'; }
     else if (perd) { ico = '😔'; txt = classico ? `Doeu perder o clássico. A resposta vem no próximo.` : 'Não era o resultado que a gente queria. Cabeça erguida.'; }
     else { ico = venc ? '💪' : '🤝'; txt = venc ? 'Vitória importante! Vamos que vamos.' : 'Um ponto. Agora é descansar e voltar.'; }
-    const coms = [], diz = (q, k, h) => { const v = FR[k]; coms.push({ quem: q, txt: troca(v[r.int(v.length)], C, ri), h }); }, T = () => r.item(TORC);
+    const caso = !u.jogou ? (venc ? 'foraVenceu' : perd ? 'foraPerdeu' : 'foraEmpatou') : u.gols >= 2 ? (venc ? 'variosGolsVenceu' : 'variosGols') : u.gols ? (venc ? 'golVenceu' : 'gol') : u.assist ? 'assistencia' : u.nota >= 7.5 ? (venc ? 'destaqueVenceu' : 'destaque') : perd ? (classico ? 'perdeuClassico' : 'perdeu') : venc ? 'venceu' : 'empatou'; txt = BT.um(C, 'rede.post.' + caso, txt, { g: u.gols });
+    const coms = [], diz = (q, k, h) => { const v = FR[k]; coms.push({ quem: q, txt: semRepetir(v, r.int(v.length), C, ri, coms), h }); }, T = () => r.item(TORC);
     if (u.jogou) { if (u.nota >= 7.8 || u.mvp) { diz(T(), 'craque', 1); diz(T(), 'craque', 1); } else if (u.nota >= 6.8) diz(T(), 'bom', 1); else if (u.nota < 6.1) { diz(T(), 'ruim', -1); if (r.chance(.6)) diz(T(), 'ruim', -1); } if (u.gols) diz(T(), 'gol', 1); if (verm) diz(T(), 'vermelho', -1); }
-    if (perd) diz(T(), 'derrota', perd && u.nota >= 7 ? 1 : -1); if (classico) diz(venc ? T() : r.item(RIVAL), venc ? 'rival' : 'rivalPerde', venc ? 1 : -1); if (classico && !perd && r.chance(.7)) diz(r.item(RIVAL), 'zoa', -1);
+    if (perd) diz(T(), 'derrota', perd && u.nota >= 7 ? 1 : -1); if (classico) diz(T(), venc ? 'rival' : perd ? 'rivalPerde' : 'rivalEmpata', venc ? 1 : -1); if (classico && !perd && r.chance(.7)) diz(r.item(RIVAL), 'zoa', -1);
     if (u.jogou && fama >= 15 && r.chance(.6)) diz(r.item(IMPR), u.nota >= 6.8 ? 'imprensa' : 'imprensaRuim', u.nota >= 6.8 ? 1 : -1);
     if (!coms.length) diz(T(), 'bom', 1);
     const pede = verm ? 'polemica' : classico && !perd && u.jogou ? 'rival' : perd && u.jogou && u.nota < 6.4 ? 'critica' : perd && r.chance(.4) ? 'derrota' : u.jogou && (u.nota >= 8 || u.mvp) && r.chance(.35) ? 'elogio' : null;
@@ -79,7 +85,7 @@ Object.assign(K, {
     const r = antes.depoisDoJogoEu.call(this, C, jogo, partida, x, fora), u = C.eu && C.eu.ult; if (u && u.jogo === jogo.id && !u.rede) { u.verm = (partida.eventos || []).some(e => e.tipo === 'CARTAO' && e.autor === x.j.id && e.resultado !== 'AMARELO') ? 1 : 0; u.rede = 1; try { this.gerarPostJogo(C, jogo, u, x); } catch (er) { /* o post é enfeite: nunca atrapalha o jogo */ } } return r;
   },
   fofoca(C, ico, tit, txt, img, tv) { // manchete nova também aparece no feed, com reação da galera
-    const r = antes.fofoca.apply(this, arguments); if (C.eu && tit !== 'Resposta nas redes') { const g = this.rng(C, 'redeFof', C.data, rs(C.eu).n), boa = (img || 0) >= 0; this.postRede(C, { tipo: 'fofoca', ico: ico || '📰', txt: `${tit}: ${txt}`, quem: 'imprensa', coms: [{ quem: g.item(TORC), txt: boa ? g.item(['Orgulho! ❤️', 'Que exemplo!', 'Esse é dos nossos']) : g.item(['Ihhh, será?', 'Fake news!', 'Foca no futebol!']), h: boa ? 1 : -1 }], pede: !boa && g.chance(.5) ? 'fofoca' : undefined, nova: 1, curt: Math.round(300 + C.eu.fama * 40) }); } return r;
+    const r = antes.fofoca.apply(this, arguments); if (C.eu && tit !== 'Resposta nas redes') { const g = this.rng(C, 'redeFof', C.data, rs(C.eu).n), boa = (img || 0) >= 0; this.postRede(C, { tipo: 'fofoca', ico: ico || '📰', txt: `${tit}: ${txt}`, quem: 'imprensa', coms: [{ quem: g.item(TORC), txt: (v => semRepetir(v, g.int(v.length), C, null, []))(img > 0 || !BT.B ? (boa ? BT.lista('rede.fofocaBoa', ['Orgulho! ❤️', 'Que exemplo!', 'Esse é dos nossos']) : ['Ihhh, será?', 'Fake news!', 'Foca no futebol!']) : boa ? BT.lista('rede.fofocaNeutra', ['Só se fala nisso']) : BT.lista('rede.fofocaRuim', ['Ihhh, será?', 'Fake news!', 'Foca no futebol!'])), h: boa ? 1 : -1 }], pede: !boa && g.chance(.5) ? 'fofoca' : undefined, nova: 1, curt: Math.round(300 + C.eu.fama * 40) }); } return r;
   }
 });
 })(typeof window !== 'undefined' ? window : globalThis);

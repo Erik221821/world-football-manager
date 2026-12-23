@@ -450,6 +450,13 @@ const LISTA = [
   ['E3', 'Cinco partidas seguidas com narração', () => {
     let f = 0; for (let s = 0; s < 5; s++) { const r = new Reprodutor(cfg(s)), n = new Narrador(r.cfg); r.aoEvento = e => { const x = n.frase(e); if (x) { f++; ok(!/undefined|null|\{/.test(x), 'frase quebrada: ' + x); } }; assistir(r, .1); n.alertas(r.partida, 'CASA', 4000); ok(f, 'sem narração'); }
     return `${f} frases geradas sem erro`;
+  }],
+  ['E4', 'Narração com voz: cada lance vira falas gravadas e nomes', () => {
+    let V = raiz.WFM.VOZES; if (!V && typeof require === 'function') try { require('../lib/vozes-narrador.js'); V = raiz.WFM.VOZES; } catch (e) { /* sem o arquivo: confere só os planos */ }
+    let n = 0, nomes = 0, gols = 0; for (let s = 0; s < 3; s++) { const r = new Reprodutor(cfg(s + 10)), nar = new Narrador(r.cfg); r.aoEvento = e => { const x = nar.frase(e); if (!x) return; const f = nar.fala(e, x); if (!f) return; n++; ok(f.p >= 1 && f.p <= 5 && f.partes.length, 'plano vazio');
+      for (const p of f.partes) { if (typeof p === 'string') ok(!V || V.f[p], 'fala sem gravação: ' + p); else if (p.nome) { nomes++; ok(typeof p.nome === 'string' && !/undefined/.test(p.nome), 'nome quebrado'); } else ok(p.time, 'parte estranha'); }
+      if (e.tipo === 'GOL') { gols++; ok(f.p === 5 && /^gol/.test(f.partes[0]) && f.partes.some(p => p.nome), 'gol sem grito ou sem nome'); } }; assistir(r, .1); }
+    ok(n && nomes, 'sem falas'); return `${n} falas (${gols} gols, ${nomes} nomes)${V ? ', todas com gravação' : ''}`;
   }]
 ];
 function rodar(aoFim) { return LISTA.map(([id, nome, fn]) => { const t = Date.now(); let r; try { r = { id, nome, ok: true, msg: fn() }; } catch (e) { r = { id, nome, ok: false, msg: e.message }; } r.ms = Date.now() - t; if (aoFim) aoFim(r); return r; }); }

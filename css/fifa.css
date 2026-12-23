@@ -270,3 +270,35 @@ body:has(.arc-menu:not([hidden]) :is(.pf-numeros,.pf-notas)) .tvg-stats{display:
 .arc-metas b{display:block;font-size:.75rem;color:var(--ouro,#ffd24a)}.arc-metas p{margin:.12rem 0 0;opacity:.85}.arc-metas p i{font-style:normal;margin-right:.3rem}.arc-metas p.ok{color:#5fe08f;opacity:1}.arc-metas small{opacity:.75}
 .arcade.rp-on .arc-metas,.arcade.foto-on .arc-metas,.arcade.rg-on .arc-metas{display:none}
 @media(max-height:500px){.arc-metas{top:6.6rem;font-size:.66rem;max-width:12rem}}
+
+/* ---------- controle nos menus: ajuste de valores, listas, teclado na tela e menu (controle-pad.js) ---------- */
+.pad-legenda{z-index:10002;max-width:96vw;flex-wrap:wrap;justify-content:center;row-gap:.3rem}
+.pad-legenda .pl-cruz{background:#2f6fd6}.pad-legenda .pl-bola{background:#d63a3a}.pad-legenda .pl-tri{background:#2f9e6f}.pad-legenda .pl-quad{background:#c95aa8}
+.pad-legenda .pl-y{background:#d8a700}.pad-legenda .pl-xx{background:#2f6fd6}.pad-legenda .pl-st{font-size:.62rem;border-radius:6px}
+@media(max-width:600px){.pad-legenda span:last-child{display:flex}.pad-legenda .pl-extra{display:none}}
+.pad-foco{scroll-margin:4.5rem 0 5rem}
+input.pad-edita,select.pad-edita{outline:4px solid #ffd54a!important;background:#2b2208!important;color:#fff!important;animation:pad-pisca 1s ease-in-out infinite}
+@keyframes pad-pisca{50%{box-shadow:0 0 0 9px rgba(255,213,74,.35),0 0 30px rgba(255,213,74,.7)}}
+.pad-bolha{position:fixed;z-index:10003;transform:translate(-50%,-100%) scale(.9);opacity:0;pointer-events:none;display:flex;align-items:center;gap:.5rem;padding:.35rem .8rem;border-radius:999px;background:#ffd54a;color:#14202c;font:900 1.05rem var(--titulo);box-shadow:0 6px 18px rgba(0,0,0,.45);transition:opacity .12s,transform .12s;white-space:nowrap}
+.pad-bolha.baixo{transform:translate(-50%,0) scale(.9)}.pad-bolha.on{opacity:1;transform:translate(-50%,-100%)}.pad-bolha.baixo.on{transform:translate(-50%,0)}
+.pad-bolha b{font-size:.8rem;opacity:.6}.pad-bolha i{display:inline-block;width:1.1rem;height:1.1rem;border-radius:50%;border:2px solid #14202c}
+.pad-jan{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:rgba(4,10,18,.8);backdrop-filter:blur(3px);padding:1rem}
+.pad-jan .pad-caixa{width:min(44rem,96vw);max-height:92vh;display:flex;flex-direction:column;gap:.6rem;padding:1.1rem 1.2rem}
+.pad-jan h3{margin:.4rem 0 0;font:800 .8rem var(--titulo);letter-spacing:.12em;text-transform:uppercase;color:var(--ouro);text-align:left}
+.pad-jan .acoes{justify-content:center;margin:0}
+.pad-ops{display:grid;grid-template-columns:repeat(auto-fill,minmax(12.5rem,1fr));gap:.45rem;overflow:auto;padding:.4rem;max-height:62vh}
+.pad-ops h3{grid-column:1/-1}.pad-ops .btn{justify-content:flex-start;text-align:left;min-height:2.8rem;white-space:normal}
+.pad-ops .btn.on{border-color:var(--ouro)}
+.pad-dica-menu{margin:0;font-size:.85rem;color:#9fb2c8}
+.pad-tec-txt{display:flex;align-items:center;justify-content:center;min-height:3rem;padding:.4rem .8rem;border-radius:10px;background:#07111c;border:2px solid #ffd54a;font:700 1.5rem var(--titulo);letter-spacing:.03em;overflow:hidden}
+.pad-tec-txt span{white-space:pre}.pad-tec-txt i{display:inline-block;width:2px;height:1.6rem;margin-left:2px;background:#ffd54a;animation:pad-cursor 1s steps(1) infinite}
+@keyframes pad-cursor{50%{opacity:0}}
+.pad-teclas{display:flex;flex-direction:column;gap:.35rem}
+.pad-teclas>div{display:flex;gap:.35rem;justify-content:center}
+.pad-teclas button{flex:1 1 0;max-width:3.4rem;min-height:2.9rem;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:#1d3247;color:#fff;font:800 1.15rem var(--titulo);cursor:pointer}
+.pad-teclas .pad-tec-esp button{max-width:none;font-size:.95rem}.pad-teclas .pad-tec-esp [data-k=esp]{flex:2.4 1 0}
+.pad-teclas button.on{background:#ffd54a;color:#14202c}
+@media(max-width:520px),(max-height:520px){.pad-teclas button{min-height:2.3rem;font-size:.95rem}.pad-tec-txt{min-height:2.3rem;font-size:1.15rem}.pad-jan .pad-caixa{padding:.7rem}}
+.pad-legenda.topo{bottom:auto;top:.6rem;transform:translate(-50%,0)}
+.pad-legenda.topo:not(.on){transform:translate(-50%,-160%)}
+label:has(>input[type=checkbox].pad-foco),label:has(>input[type=radio].pad-foco){outline:3px solid #ffd54a;outline-offset:2px;border-radius:8px}

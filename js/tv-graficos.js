@@ -39,7 +39,7 @@ function TVG(palco, o) {
   }
   let tVin = 0;
   function vinheta(txt, curta) { // a vinheta: faixas nas cores do canal cruzam a tela com o logotipo no meio
-    if (!EM || calmo()) return 0; clearTimeout(tVin); vin.hidden = false; vin.className = 'tvg-vin' + (curta ? ' curta' : ''); vin.innerHTML = `<i></i><i></i><i></i><div class="tv-vl">${EM.logo(curta ? 46 : 64)}${txt ? `<b>${esc(txt)}</b>` : ''}</div>`; void vin.offsetWidth; vin.classList.add('on');
+    if (!EM) return 0; if (!curta && WF.Musica) WF.Musica.vinheta(); if (calmo()) return 0; clearTimeout(tVin); vin.hidden = false; vin.className = 'tvg-vin' + (curta ? ' curta' : ''); vin.innerHTML = `<i></i><i></i><i></i><div class="tv-vl">${EM.logo(curta ? 46 : 64)}${txt ? `<b>${esc(txt)}</b>` : ''}</div>`; void vin.offsetWidth; vin.classList.add('on');
     tVin = setTimeout(() => { if (vivo) { vin.hidden = true; vin.classList.remove('on'); } }, curta ? 1100 : 2000); return curta ? 700 : 1500;
   }
   function faixa(x, seg) { fila.push([x, seg || 4.6]); if (tT <= 0) proxima(); }

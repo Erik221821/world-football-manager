@@ -47,10 +47,12 @@ function cantoGravado() { // arquibancada inteira cantando e batendo palma (grav
   const c = abrir(); if (!c || !AM.canto || coroCanto) return false; const r = tocar('canto', .0001, varia()); if (!r) return false; const t = c.currentTime, d = AM.canto.duration / r.s.playbackRate.value, v = .18 + emo * .2;
   r.g.gain.setValueAtTime(.0001, t); r.g.gain.linearRampToValueAtTime(v, t + 1.2); r.g.gain.setValueAtTime(v, t + d - 1.4); r.g.gain.linearRampToValueAtTime(.0001, t + d); coroCanto = r; r.s.onended = () => { r.g.disconnect(); if (coroCanto === r) coroCanto = null; }; return d;
 }
-function bateria() { // a torcida organizada puxa o bumbo quando o time ataca
+let puxada = 0; // por quantas batidas o batuque gravado ainda segura depois que o ataque esfria
+function bateria() { // a torcida organizada puxa o bumbo quando o time ataca; com a gravação aberta, é a bateria inteira (surdo, caixa e repique)
+  const Mu = raiz.WFM.Musica; let tem = false; if (torcida && Mu && Mu.batuque) { puxada = emo >= .42 ? 5 : puxada - 1; tem = Mu.batuque(puxada <= 0 ? 0 : coroCanto || calado > 3 ? .14 : .3 + emo * .6); }
   if (torcida && --calado <= 0 && AM.canto && Math.random() < .14 + emo * .2) { const d = cantoGravado(); if (d) { calado = Math.ceil(d / 2.4) + 2; return; } }
   if (torcida && cantos && calado <= 0 && raiz.WFM.Musica && Math.random() < .3 + emo * .5) { const fora = Math.random() < .12 + cantos.peso * .3; calado = Math.ceil(raiz.WFM.Musica.canto(fora ? cantos.FORA : cantos.CASA, (fora ? .35 + cantos.peso * .4 : .7) * (.6 + emo * .6)) / 2.4) + 3; return; }
-  if (calado > 3) return; if (!torcida || (emo < .42 && ++batida % 4)) return; const c = abrir(); if (!c) return;
+  if (tem || calado > 3) return; if (!torcida || (emo < .42 && ++batida % 4)) return; const c = abrir(); if (!c) return;
   for (const a of PADRAO) tum(c.currentTime + .05 + a, .05 + emo * .12);
 }
 // volume da torcida parada e no auge (gravação e chiado sintetizado têm forças diferentes)
@@ -95,7 +97,7 @@ const Som = {
     ritmo.forEach((d, i) => { const ult = i === ritmo.length - 1, nota = ult ? E[5] : E[(n * 3 + i * (1 + n % 4)) % 6], dur = d * .13; for (const [m, v] of [[1, .07], [1.5, .035], [2, .03]]) { const o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(); o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 1700; o.frequency.value = base * m * Math.pow(2, nota / 12); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v * (vol || 1), t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + dur * (ult ? 2.2 : 1.05)); o.connect(f).connect(g).connect(c.destination); o.start(t); o.stop(t + dur * 2.3 + .05); } t += dur; });
   },
   ambiente(v) {
-    if (!v) { pararVaia(); pararCanto(); if (torcida) { try { torcida.stop(); } catch (e) { /* já parou */ } torcida = ganho = filtro = null; } clearInterval(bumbo); bumbo = null; return; }
+    if (!v) { pararVaia(); pararCanto(); puxada = 0; if (raiz.WFM.Musica && raiz.WFM.Musica.batuque) raiz.WFM.Musica.batuque(0); if (torcida) { try { torcida.stop(); } catch (e) { /* já parou */ } torcida = ganho = filtro = null; } clearInterval(bumbo); bumbo = null; return; }
     const c = abrir(); if (!c || torcida) return; const f = c.createBiquadFilter(), g = c.createGain(); filtro = f; ganho = g; clearInterval(bumbo); bumbo = setInterval(bateria, 2400); f.connect(g).connect(c.destination);
     if (AM.torcida) { torcida = c.createBufferSource(); torcida.buffer = AM.torcida; torcida.loop = true; torcida.am = true; f.type = 'lowpass'; f.Q.value = .4; f.frequency.value = corteTorcida(emo); g.gain.value = volTorcida(emo); torcida.connect(f); torcida.start(c.currentTime, Math.random() * AM.torcida.duration); return; }
     torcida = c.createBufferSource(); torcida.buffer = ruido; torcida.loop = true; f.type = 'bandpass'; f.frequency.value = 480; f.Q.value = .5; g.gain.value = .045; torcida.connect(f); torcida.start();
