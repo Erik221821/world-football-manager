@@ -92,7 +92,7 @@ L3.estadioPlus = function () {
     o.updateMatrixWorld(true); const pe = new T.Vector3(); for (const x of [-5.5, 5.5]) { pe.set(x, -5, -.6).applyMatrix4(o.matrixWorld); const h = pe.y; const c = new T.Mesh(this.guardar(new T.BoxGeometry(.6, h, .6)), acoEsc); c.position.set(pe.x, h / 2, pe.z); s.add(c); } }
   // ===== bancos de reservas com concha de acrílico (modelo do Blender) =====
   const banco0 = p => p.width === 11 && (Math.abs(p.height - .16) < .01 || Math.abs(p.height - .62) < .01) || p.width === 11.4 && (p.height === 2 || Math.abs(p.height - .1) < .01);
-  const vidro = this.guardar(new T.MeshPhongMaterial({ color: 0xbcd3df, transparent: true, opacity: .32, shininess: 90, specular: 0x667788, depthWrite: false, side: T.DoubleSide }));
+  const vidro = this.guardar(new T.MeshPhongMaterial({ color: 0xbcd3df, transparent: true, opacity: .32, shininess: 90, specular: 0x667788, depthWrite: false, side: T.DoubleSide, forceSinglePass: true }));
   for (const l of [-1, 1]) { const b = this.modelo('banco', (n, c) => n === 'acrilico' ? vidro : n === 'assento' ? this.material(new T.Color(this.kit[l < 0 ? 'CASA' : 'FORA'].camisa)) : n === 'estrutura' ? acoEsc : this.material(0x5b636b)); if (!b) break; if (l < 0) esconder(banco0); b.position.set(13 * l, 0, 37.9); b.rotation.y = PI; b.traverse(o => { o.castShadow = o.material !== vidro; }); s.add(b); }
   if (M.alto) this.cobertura(M, nivel, aco, acoEsc, lamp, perto, esconder); else this.coberturaPequena(M, nivel, aco, acoEsc, lamp, perto, esconder);
   // ===== camarotes de vidro na faixa entre os dois anéis =====

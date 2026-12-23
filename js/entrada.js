@@ -7,7 +7,7 @@
 const WF = W.WFM, V = WF.Visual, Som = WF.Som, M = WF.Motor, I = WF.Identidade, esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 // o = { cfg, opcoes, rotulo, nomeComp, aoFim }
 function abrir(el, o) {
-  const cfg = o.cfg, A = cfg.casa.time, B = cfg.fora.time; let leitor; el.innerHTML = `<main class="entrada"><section class="palco"></section><div class="ent-flash" aria-hidden="true"></div><div class="ent-placar">${V.escudo(A, 44)}<span><small>${esc(o.rotulo)}</small><b>${esc(A.nome)} <i>x</i> ${esc(B.nome)}</b></span>${V.escudo(B, 44)}</div><div class="ent-parte"></div><div class="ent-letra" aria-live="polite"></div><div class="ent-botoes"><button class="btn" data-prox title="Pular esta parte (espaço)">Pular ⏭</button><button class="btn ouro" data-ja>Ir para o jogo</button></div></main>`;
+  const cfg = o.cfg, A = cfg.casa.time, B = cfg.fora.time; let leitor; el.innerHTML = `<main class="entrada"><section class="palco"></section><div class="ent-flash" aria-hidden="true"></div><div class="ent-placar">${V.escudo(A, 44)}<span><small>${esc(o.rotulo)}</small><b>${esc(A.nome)} <i>x</i> ${esc(B.nome)}</b></span>${V.escudo(B, 44)}</div><div class="ent-parte"></div><div class="ent-letra" aria-live="polite"></div><div class="ent-rumo" aria-live="polite" hidden></div><div class="ent-botoes"><button class="btn" data-prox title="Pular esta parte (espaço)">Pular ⏭</button><button class="btn ouro" data-ja>Ir para o jogo</button></div></main>`;
   const $ = s => el.querySelector(s), palco = $('.palco'); try { leitor = new WF.Leitor3D(palco, cfg, { daltonico: o.opcoes.daltonico, camera: 'livre' }); } catch (e) { setTimeout(o.aoFim, 0); return () => {}; }
   const nar = new WF.Narrador(cfg), P = new Map(), T = { CASA: [], FORA: [] }, co = { P, bola: { x: 52.5, y: 34, z: 0 }, evento: { tipo: 'ENTRADA' }, posse: 'CASA', torcida: { CASA: .45, FORA: .4 }, painel: { g: 'x', t: 'HOJE' } }; let vivo = true, fase = -1, t = 0, ult = performance.now(), tempos = [], durF = 0;
   for (const L of ['CASA', 'FORA']) { const c = cfg[L.toLowerCase()], f = M.FORMACOES[c.formacao] ? c.formacao : '4-3-3', J = id => c.time.jogadores.find(j => j.id === id), ids = c.titulares ? M.completar(c.time, c.titulares, f) : M.escalar(c.time, f); M.FORMACOES[f].forEach((s, i) => { const j = J(ids[i]); if (!j) return; const a = { id: j.id, lado: L, j, slot: s, x: 52.5, y: 34, vel: 0, dir: 0, passo: i, acao: null, ta: 0, lado_m: 1 }; P.set(j.id, a); T[L].push(a); }); }
@@ -283,13 +283,30 @@ function abrir(el, o) {
   if (forcar) miolo = forcar.flatMap(n => n === 'hino' ? H : ROT[n] ? [ROT[n]] : []);
   else miolo = [saida, aquecer, volta, entrar, ...pre, ...H, foto, ...pos, sorteio];
   if (!tvg) miolo = miolo.filter(p => p !== escal);
-  const ruaF = daRua('FORA'), partes = [...(viaja && !forcar ? [viagemIda, viagemTrajeto, viagemChegada] : []), daRua('CASA'), ruaF, ...miolo];
-  function fim() { if (!vivo) return; fechar(); o.aoFim(); } function fechar() { if (!vivo) return; vivo = false; if (tvg) tvg.fechar(); leitor.fechar(); Som.vaiar(0); Som.ambiente(false); if (WF.Musica) WF.Musica.parar(); document.removeEventListener('keydown', tecla); }
-  function proxima() { if (!vivo) return; if (partes[fase] && partes[fase].fim) partes[fase].fim(); if (++fase >= partes.length) return fim(); t = 0; if (WF.Musica) WF.Musica.parar(); partes[fase].ini(); $('[data-prox]').hidden = fase === partes.length - 1; }
-  function tecla(e) { if (e.code === 'Escape') { e.preventDefault(); fim(); } else if (e.code === 'Space' || e.code === 'ArrowRight') { e.preventDefault(); proxima(); } }
-  document.addEventListener('keydown', tecla); $('[data-prox]').onclick = proxima; $('[data-ja]').onclick = fim; Som.ambiente(o.opcoes.som);
+  const ruaC = daRua('CASA'), ruaF = daRua('FORA'), partes = [...(viaja && !forcar ? [viagemIda, viagemTrajeto, viagemChegada] : []), ruaC, ruaF, ...miolo];
+  // ---------- viagem e chegada em tela cheia: só a cena 3D, um letreiro discreto e o "Pular" pequeno (sem placar, painéis nem números) ----------
+  const destino = `${A.selecao ? '' : 'casa do '}${A.nome}`, meio = longe ? '✈️' : '🚌';
+  viagemIda.rumo = viagemTrajeto.rumo = () => `${meio} ${B.nome} a caminho ${A.selecao ? 'de ' : 'da '}${destino}`; viagemChegada.rumo = () => `📍 ${B.nome} chegou à cidade ${A.selecao ? 'do país' : 'do ' + A.nome}`;
+  ruaC.rumo = () => `🏟️ ${A.nome} chega ${A.estadio ? 'ao ' + A.estadio : 'ao estádio'}`; ruaF.rumo = () => `🏟️ ${B.nome} chega ${A.estadio ? 'ao ' + A.estadio : 'ao estádio'}`;
+  const raizEnt = el.firstElementChild, ehViagem = p => !!(p && p.rumo); let abriuTv = false, pedi = false, telaMinha = false;
+  const abreTv = () => { if (abriuTv || !tvg) return; abriuTv = true; setTimeout(() => vivo && tvg.abertura(), 700); }; // a abertura da TV (escalações e informações) só depois da viagem
+  function telaCheia() { // só funciona depois de um toque/tecla; se o navegador negar, segue na janela sem erro
+    const d = document, x = d.documentElement, ua = navigator.userActivation; if (!vivo || d.fullscreenElement || d.webkitFullscreenElement || ua && !ua.isActive) return;
+    const f = x.requestFullscreen || x.webkitRequestFullscreen; if (!f) return; pedi = true; try { const p = f.call(x, { navigationUI: 'hide' }); telaMinha = true; if (p && p.catch) p.catch(() => { telaMinha = false; }); } catch (e) { telaMinha = false; }
+  }
+  const gesto = () => { if (ehViagem(partes[fase])) telaCheia(); }, girou = () => { if (vivo && leitor.medir) setTimeout(() => vivo && leitor.medir(), 120); };
+  function modoViagem() {
+    const p = partes[fase], v = ehViagem(p), r = $('.ent-rumo'); raizEnt.classList.toggle('ent-viagem', v); r.hidden = !v; if (v) { r.textContent = p.rumo(); r.classList.remove('on'); void r.offsetWidth; r.classList.add('on'); if (!pedi) telaCheia(); } else abreTv();
+    $('[data-prox]').title = v ? 'Pular a viagem (espaço)' : 'Pular esta parte (espaço)';
+  }
+  const depoisDaViagem = () => { let k = fase; while (ehViagem(partes[k])) k++; return k; };
+  function fim() { if (!vivo) return; fechar(); o.aoFim(); } function fechar() { if (!vivo) return; vivo = false; if (tvg) tvg.fechar(); leitor.fechar(); Som.vaiar(0); Som.ambiente(false); if (WF.Musica) WF.Musica.parar(); document.removeEventListener('keydown', tecla); raizEnt.removeEventListener('pointerdown', gesto); W.removeEventListener('resize', girou); W.removeEventListener('orientationchange', girou); if (telaMinha && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); }
+  function proxima(ate) { if (!vivo) return; if (partes[fase] && partes[fase].fim) partes[fase].fim(); fase = typeof ate === 'number' && ate > fase ? ate : fase + 1; if (fase >= partes.length) return fim(); t = 0; if (WF.Musica) WF.Musica.parar(); partes[fase].ini(); $('[data-prox]').hidden = fase === partes.length - 1; modoViagem(); }
+  const pular = () => { gesto(); proxima(ehViagem(partes[fase]) ? depoisDaViagem() : undefined); }; // na viagem, o "Pular" vai direto para o estádio
+  function tecla(e) { gesto(); if (e.code === 'Escape') { e.preventDefault(); fim(); } else if (e.code === 'Space' || e.code === 'ArrowRight') { e.preventDefault(); pular(); } }
+  document.addEventListener('keydown', tecla); raizEnt.addEventListener('pointerdown', gesto); W.addEventListener('resize', girou); W.addEventListener('orientationchange', girou); $('[data-prox]').onclick = pular; $('[data-ja]').onclick = fim; Som.ambiente(o.opcoes.som);
   function laco(agora) { if (!vivo) return; const dt = M.clamp((agora - ult) / 1000 || 0, 0, .1); ult = agora; t += dt; partes[fase].anda(dt); if (tvg) tvg.tick(dt); if (papel) papel.anda(dt); const neutro = cfg.regras && cfg.regras.neutro, va = neutro ? 0 : partes[fase] === ruaF ? Math.min(1, t / 2) * (.55 + .4 * Math.sin(t * 1.3) ** 2) : partes[fase] === entrar && t > 5 && t < 12 ? .4 : 0; /* a casa vaia quando o visitante chega e quando entra em campo */ co.vaia = { CASA: va, FORA: 0 }; Som.vaiar(va); Som.empolgar(Math.max(co.torcida.CASA, co.torcida.FORA)); leitor.desenhar(co, dt); if (t >= durF) proxima(); requestAnimationFrame(laco); }
-  proxima(); if (tvg) setTimeout(() => vivo && tvg.abertura(), 700); $('[data-ja]').focus({ preventScroll: true }); requestAnimationFrame(laco); abrir.estado = () => ({ fase, t, pular: proxima, roteiro: partes.map(p => p.nome || ''), emissora: tvg && tvg.emissora ? tvg.emissora.id : '' }); return fechar;
+  proxima(); $('[data-ja]').focus({ preventScroll: true }); requestAnimationFrame(laco); abrir.estado = () => ({ fase, t, pular: proxima, roteiro: partes.map(p => p.nome || ''), emissora: tvg && tvg.emissora ? tvg.emissora.id : '' }); return fechar;
 }
 WF.Entrada = { abrir };
 })(window);

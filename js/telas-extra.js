@@ -100,5 +100,14 @@ function telaEquipe(el) {
   el.innerHTML = `<section class="painel" style="margin-bottom:1rem"><div class="numeros"><div class="numero"><b>${n} de ${Object.keys(CG).length}</b><span>Cargos ocupados</span></div><div class="numero"><b>${n ? est(media) : '–'}</b><span>Nível médio</span></div><div class="numero"><b>${K.dinheiro(folha)}</b><span>Salários por temporada</span></div></div>${falta ? `<p class="dica-ag">🧢 <b>Mais urgente: ${CG[falta.k][1].toLowerCase()}.</b> ${falta.txt}</p>` : ''}</section><div class="equipe">${Object.entries(CG).map(([k, g]) => { const a = tem[k]; return `<button type="button" data-cargo="${k}" class="${a ? 'tem' : ''}"><span class="ico-c" aria-hidden="true">${g[0]}</span><b>${g[1]}</b>${a ? `${est(a.q)}<p>${esc(a.n)}</p><small>${g[3](a.q)}</small>` : `<p>${g[2]}</p><small>Vago. Toque para contratar</small>`}</button>`; }).join('')}</div>`;
   el.querySelectorAll('[data-cargo]').forEach(b => b.onclick = () => { cargoVer = b.dataset.cargo; re(); });
 }
-WF.Extra = { telaEquipe, fila, TV, gala, telaDiretoria, cartaoMetas, balanco, listaMetas, linhaMeta, prioridades, opiniao, telaTecnicos, telaPremios, rosto, rostoTec, artigo };
+// ---------- conselhos da comissão, cada um com o botão "Aplicar" ----------
+function conselhos(C, h, jogo, max) {
+  const v = K.conselhosComissao ? K.conselhosComissao(C, h, jogo).slice(0, max || 8) : []; if (!v.length) return '';
+  return `<section class="painel conselhos"><h2>🗣️ Conselhos da comissão</h2><ul class="cons-lista">${v.map((c, i) => `<li><span class="cons-ico" aria-hidden="true">${c.ico}</span><div><b>${esc(c.tit)}</b><p>${esc(c.txt)}</p></div><button class="btn mini ouro" data-cons="${i}">${esc(c.botao)}</button></li>`).join('')}</ul></section>`;
+}
+function ligarConselhos(el, h, jogo, re, abrir) {
+  const { C, salvar, avisar } = U(), v = K.conselhosComissao ? K.conselhosComissao(C, h, jogo) : [];
+  el.querySelectorAll('[data-cons]').forEach(b => b.onclick = () => { const c = v[+b.dataset.cons]; if (!c) return; const r = K.aplicarConselho(C, h, c); salvar(); if (r.abrir) return abrir ? abrir(r.abrir) : null; re(); avisar(r.msg); });
+}
+WF.Extra = { conselhos, ligarConselhos, telaEquipe, fila, TV, gala, telaDiretoria, cartaoMetas, balanco, listaMetas, linhaMeta, prioridades, opiniao, telaTecnicos, telaPremios, rosto, rostoTec, artigo };
 })(window);

@@ -91,6 +91,24 @@ const LISTA = [
       for (const L of ['CASA', 'FORA']) { const c = d.hist.filter(h => h.time === L).slice(0, 11).map(h => h.cobrador); ok(new Set(c).size === c.length, 'repetiu cobrador antes da hora'); if (c.length === 11) rep++; }
     } ok(cedo && sub, 'faltou caso de teste'); return `3000 disputas: ${cedo} encerradas antes, ${sub} na morte súbita`;
   }],
+  ['F3b', 'Pênaltis novos: mira, força ideal, cavadinha, tempo do goleiro e mergulho que encontra a bola', () => {
+    const GA = raiz.WFM.GoleiroAnim; ok(GA, 'goleiro-anim.js não carregou'); const p = procurar(x => x.precisaPenaltis, { desempate: true, penaltis: true }), base = Disputa.daPartida(p, 5).cfg;
+    igual(Disputa.zonaDaMira(-.9, .9), 0, 'mira no ângulo esquerdo'); igual(Disputa.zonaDaMira(.1, .2), 4, 'mira baixa no meio'); igual(Disputa.normalizar({ tipo: 'cavadinha', mira: { x: 1, y: 0 }, forca: 30 }).zona, 1, 'cavadinha fora do meio');
+    ok(Disputa.qualidade('colocado', 65) > .9 && Disputa.qualidade('colocado', 98) < .2, 'qualidade da força');
+    const conta = (esc, def, n) => { const r = { GOL: 0, DEFENDIDO: 0, FORA: 0, TRAVE: 0 }; for (let s = 0; s < n; s++) { const d = new Disputa({ ...base, seed: s * 7 + 1 }); r[d.cobrar(esc, def).resultado]++; } return r; };
+    const ok70 = conta({ mira: { x: .6, y: .7 }, forca: 68, tipo: 'colocado' }, { lado: 0, esperar: false }, 1500), forte = conta({ mira: { x: .6, y: .7 }, forca: 100, tipo: 'forte' }, { lado: 0, esperar: false }, 1500);
+    ok(forte.FORA > ok70.FORA * 1.6, `força demais não subiu: ${forte.FORA} x ${ok70.FORA}`);
+    const cavFica = conta({ tipo: 'cavadinha', forca: 35 }, { lado: 1, esperar: false }, 800), cavPula = conta({ tipo: 'cavadinha', forca: 35 }, { lado: 0, esperar: false }, 800);
+    ok(cavFica.DEFENDIDO > 500 && cavPula.GOL > 600, `cavadinha sem sentido: ${JSON.stringify([cavFica, cavPula])}`);
+    const naHora = conta({ zona: 2, forca: 60 }, { lado: 2, esperar: false, momento: -.1 }, 1500), tarde = conta({ zona: 2, forca: 60 }, { lado: 2, esperar: false, momento: .3 }, 1500);
+    ok(naHora.DEFENDIDO > tarde.DEFENDIDO * 1.5, `pular na hora não ajudou: ${naHora.DEFENDIDO} x ${tarde.DEFENDIDO}`);
+    const d1 = new Disputa({ ...base, seed: 99 }); let k = 0; while (!d1.vencedor) { const e = d1.ia(); d1.cobrar(k % 3 ? e.esc : { mira: { x: (k % 5 - 2) / 2, y: .6 }, forca: 60 + k * 3, tipo: ['colocado', 'forte', 'cavadinha'][k % 3], paradinha: k % 4 === 0 }, k % 2 ? e.def : { lado: k % 3, esperar: false, momento: k * .05 - .2 }); k++; }
+    const d2 = new Disputa({ ...base, seed: 99 }).repetir(d1.escolhas); igual(JSON.stringify(d2.hist.map(h => h.resultado)), JSON.stringify(d1.hist.map(h => h.resultado)), 'repetir não deu o mesmo resultado');
+    let pior = 0, salto = 0; for (const [y, z, lado] of [[36.9, .3, 1], [31.2, 2.1, -1], [35.8, 1.2, 1], [33.9, .5, 0]]) { const pl = GA.plano({ gx: 104.55, gy: 34, tChute: 1, tBola: .44, alvo: { y, z }, lado, defende: true, semente: 3 }); const m = GA.quadro(pl, pl.tC).mao; if (lado) pior = Math.max(pior, Math.hypot(m.y - y, m.z - z));
+      let ant = null; for (let t = 0; t < 6; t += 1 / 60) { const e = GA.quadro(pl, t); for (const c of ['y', 'h', 'rol']) ok(isFinite(e[c]), 'quadro inválido'); if (ant) salto = Math.max(salto, Math.abs(e.y - ant.y), Math.abs(e.h - ant.h), Math.abs(e.rol - ant.rol) * .5); ant = e; } }
+    ok(pior < .95, 'luva longe da bola na defesa: ' + pior.toFixed(2)); ok(salto < .2, 'goleiro deu salto entre quadros: ' + salto.toFixed(2));
+    return `Força 100: ${forte.FORA} fora em 1500 (ideal: ${ok70.FORA}); cavadinha: ${cavFica.DEFENDIDO} defesas de quem fica, ${cavPula.GOL} gols em quem pula; luva a ${pior.toFixed(2)} m da bola`;
+  }],
   ['F4', 'Cobrar nas 6 zonas com atributos diferentes', () => {
     const t = D.criarTimes(2026, 8), g = { j: t[1].jogadores[0] }, bom = { j: t[0].jogadores.find(j => j.nome === 'Rafael Mendes'), cond: 90, moral: 70 }, ruim = { j: t[0].jogadores.find(j => j.pos === 'ZAG'), cond: 60, moral: 50 }, out = [];
     for (let z = 0; z < 6; z++) { const tx = c => { const r = M.criarRng(77 + z); let n = 0; for (let i = 0; i < 6000; i++) if (M.cobrarPenalti(r, c, g, { zona: z, forca: 65 }, { lado: r.int(3) }, .5).resultado === 'GOL') n++; return n / 60; };
@@ -186,6 +204,15 @@ const LISTA = [
     for (let s = 0; s < 3; s++) { const c = Carreira.config(C, jogo); c.seed += s; const J = new A(c, { minutos: 2, dificuldade: ['facil', 'normal', 'craque'][s], humanos: { CASA: true } }); let k = 0; while (J.fase !== 'fim' && k++ < 40000) { const a = J.ctl.CASA, q = k % 90; J.atualizar(1 / 60, { CASA: { x: 1, y: Math.sin(k / 50), correr: true, passe: q === 10, chute: q > 30 && q < 60, lanca: q === 80 } }); if (J.fase === 'intervalo') J.segundoTempo(); ok(isFinite(J.bola.x + J.bola.y + J.bola.z) && (!a || isFinite(a.x + a.y)), 'posição inválida'); }
       ok(J.fase === 'fim', 'a partida não terminou'); const p = J.partida(), r = M.resumo(p), nar = new Narrador(c); igual({ CASA: r.CASA.gols, FORA: r.FORA.gols }, p.placar, 'placar não bate com os gols'); p.eventos.forEach(e => ok(!/undefined|null/.test(nar.frase(e) || ''), 'frase quebrada')); g += r.gols.length; n++; if (s === 2) { Carreira.registrar(C, jogo, p, null); ok(jogo.res.placar.CASA === p.placar.CASA && Carreira.avancar(C) !== null, 'não registrou na carreira'); } }
     return `${n} partidas completas, ${g} gols, resultado registrado`;
+  }],
+  ['RG1', 'Replay do gol: chute em câmera lenta e três câmeras dentro do tempo', () => {
+    const RG = raiz.WFM.ReplayGol, A = raiz.WFM.Arcade; if (!RG || !A) return 'Sem o replay do gol';
+    let F = null; for (let s = 0; s < 4 && !F; s++) { const J = new A({ ...cfg(90 + s), quente: 1 }, { minutos: 2, modo: 'dls', dificuldade: 'facil', humanos: { CASA: true } }); let n = 0; while (J.fase !== 'fim' && n++ < 60 * 900) { const a = J.ctl.CASA, g = J.gol('CASA'), c = { x: 0, y: 0 }; if (a) { const d = Math.hypot(g.x - a.x, g.y - a.y) || 1; if (J.fase === 'parada') c.passe = c.chute = n % 40 < 5; else if (J.com === a) { c.x = (g.x - a.x) / d; c.y = (g.y - a.y) / d; if (d < 22) c.chute = n % 40 < 22; else c.passe = n % 70 < 5; } else c.passe = true; } J.atualizar(1 / 60, { CASA: c }); if (J.replay && J.replay.length > 40) { F = J.replay; break; } if (J.fase === 'intervalo') J.segundoTempo(); } }
+    ok(F, 'nenhum gol para o replay'); const r = RG.roteiro(F, F.length / 15 - .35); ok(r && r.chute < r.gol && r.gol < F.length, 'não achou o chute antes do gol');
+    ok(r.planos.map(p => p.tipo).join() === 'lado,gol,artilheiro', 'faltam câmeras'); r.planos.forEach(p => ok(p.ini >= 0 && p.ini < p.fim && p.fim < F.length && p.fim >= r.chute, 'plano fora do lance'));
+    ok(r.dur <= F.length / 15 + .05, `replay mais longo que a gravação (${r.dur.toFixed(1)} s)`); ok(r.ritmo(r.chute) < r.ritmo(r.chute - 30) * .5, 'sem câmera lenta no chute');
+    ok(RG.roteiro([]) === null && RG.roteiro(null) === null, 'gravação vazia quebrou'); const q = RG.entre(F[0], F[1], .5); ok(isFinite(q.bola.x + q.P[0].x), 'quadro do meio inválido');
+    return `${F.length} quadros: chute no ${r.chute}, gol no ${r.gol}, ${r.planos.length} câmeras em ${r.dur.toFixed(1)} s`;
   }],
   ['E1', '1000 partidas seguidas: metas da seção 6.3', () => {
     const c = Calibragem.rodar(1000), ruins = c.linhas.filter(l => !l.ok); ok(!ruins.length, 'fora da meta: ' + ruins.map(l => l.nome + ' ' + l.valor).join(', '));
@@ -401,7 +428,22 @@ const LISTA = [
     K.varzeaNova(C, 'eu'); C.varzea.livre = 1; for (let i = 0; i < 3; i++) K.varzeaFim(C, M.simular(K.varzeaCfg(C), [])); const of = K.ofertasVarzea(C); ok(of.length >= 2, 'nenhum clube quis o jogador'); const t = K.escolherVarzea(C, of.length - 1); ok(t && K.meuClube(C).id === of[of.length - 1].clube && K.meuClube(C).jogadores.some(j => j.eu), 'não assinou com o clube escolhido');
     ok(K.validar(K.expandir(JSON.parse(JSON.stringify(K.compactar(C))))), 'save ruim depois da várzea'); return `goleiro intocável; ${of.length} clubes ligaram depois da várzea`;
   }],
-  ['E2', 'Funciona com o módulo 3D desligado', () => {
+  ['CT1', 'Pressão no controle segue o passe do rival; colegas pedem a bola (no máximo dois) e o passe sai do jeito pedido', () => {
+    const A = raiz.WFM.Arcade; if (!A) return 'Sem o modo no controle'; let J = new A(cfg(21), { minutos: 2, modo: 'dls', humanos: { CASA: true } }); for (let i = 0; i < 30; i++) J.atualizar(1 / 60, { CASA: { x: 0, y: 0 } });
+    const [r1, r2] = J.T.FORA.campo.filter(x => x.slot[0] !== 'GOL'), eu = J.T.CASA.campo.find(x => x.slot[0] === 'MEI') || J.T.CASA.campo[6]; J.fase = 'jogo'; J.com = null; J.chute = null; Object.assign(r1, { x: 59, y: 29.5, sem: .8 }); Object.assign(r2, { x: 75, y: 40 }); Object.assign(eu, { x: 66, y: 20, vx: 0, vy: 0, queda: 0, cd: 0 }); J.ctl.CASA = eu; J.seg.CASA.tt = J.relogio;
+    Object.assign(J.bola, { x: 60, y: 30, z: 0, vx: 15 * .83, vy: 10 * .83, vz: 0 }); J.passe = { de: r1, para: r2, alto: false, x: 60, y: 30 }; let v = 0; for (let i = 0; i < 18 && J.passe; i++) { J.atualizar(1 / 60, { CASA: { x: 0, y: 0, passe: true, pes: true } }); v = Math.max(v, J.ctl.CASA.vel); } ok(v > 7, 'parou com o rival tocando: ' + v.toFixed(1));
+    J = new A(cfg(22), { minutos: 2, modo: 'dls', humanos: { CASA: true } }); let n = 0, viu = 0; const tipos = new Set(); while (J.fase !== 'fim' && n++ < 9000) { J.atualizar(1 / 60, { CASA: { x: Math.sin(n / 80), y: Math.cos(n / 110) * .5, passe: n % 170 < 2 } }); if (J.fase === 'intervalo') J.segundoTempo(); const p = [...J.P.values()].filter(a => a.pede); ok(p.length <= 2, 'mais de dois pedindo'); ok(p.every(a => a.lado === 'CASA' && a !== J.com), 'pedido de quem não podia'); if (p.length) { viu++; p.forEach(a => tipos.add(a.pede)); } }
+    ok(viu > 30, 'ninguém pediu a bola'); const com = J.T.CASA.campo.find(x => x.slot[0] === 'MEI'), b = J.T.CASA.campo.find(x => x.slot[0] === 'ATA'); J.fase = 'jogo'; J.com = com; J.ctl.CASA = com; Object.assign(com, { x: 50, y: 34 }); for (const x of J.T.FORA.campo) if (x.slot[0] !== 'GOL') Object.assign(x, { x: 80 + (x.y % 5), y: x.y }); Object.assign(b, { x: 72, y: 34, pede: 'frente', corrida: 0 }); J.passeFacil(com, 0); ok(J.passe && J.passe.para === b && b.corrida >= 2.2, 'pediu na frente e não veio enfiada');
+    J.com = com; J.passe = null; b.pede = 'lanca'; J.passeFacil(com, 0); ok(J.passe && J.passe.alto, 'pediu lançamento e veio rasteiro'); return `${viu} quadros com pedidos (${[...tipos].join(', ')})`;
+  }],
+  ['CT2', 'Impulsos na partida: valem pelo tempo, só para quem usou e chegam pela sala de amigos', () => {
+    const A = raiz.WFM.Arcade, N = raiz.WFM.ArcadeRede; if (!A || !N) return 'Sem o modo no controle'; const c = cfg(23), op = { minutos: 2, modo: 'dls', humanos: { CASA: true, FORA: true } }, J = new A(c, op), a = J.T.CASA.campo[5], r = J.T.FORA.campo[5], it = { n: 77, nome: 'Bota', icone: '⚡', dur: 8, mods: { vel: 1.15, chute: 9 } };
+    J.atualizar(1 / 60, { CASA: { x: 0, y: 0, imp: it } }); J.atualizar(1 / 60, { CASA: { x: 0, y: 0, imp: it } }); igual(J.ativos('CASA').length, 1, 'impulso dobrado'); ok(Math.abs(J.imp(a, 'vel') - 1.15) < 1e-9 && J.imp(a, 'chute') === 1.3 && J.imp(r, 'vel') === 1, 'efeito errado');
+    const e = new N.Entradas(); e.chegou('FORA', JSON.parse(JSON.stringify(N.comando({ x: 0, y: 0, imp: { n: 5, nome: 'Muralha', icone: '🧱', dur: 30, mods: { defesa: 1.2 } } })))); J.atualizar(1 / 60, { FORA: e.ler('FORA') }); ok(Math.abs(J.imp(r, 'defesa') - 1.2) < .01 && J.imp(a, 'defesa') === 1, 'impulso do amigo não chegou');
+    const L = N.remoto(c, { ...op, eu: 'FORA', pedir() {} }); L.receber(JSON.parse(JSON.stringify(N.foto(J, 0)))); L.atualizar(1 / 60); ok(L.ativos('CASA').length === 1 && L.ativos('FORA')[0].icone === '🧱', 'o outro aparelho não viu o impulso');
+    for (let i = 0; i < 9 * 60; i++) { J.atualizar(1 / 60, {}); if (J.fase === 'intervalo') J.segundoTempo(); } ok(J.imp(a, 'vel') === 1 && J.ativos('FORA').length === 1, 'não acabou no tempo'); return 'Efeito no time certo, some no fim e aparece no aparelho do amigo';
+  }],
+  ['E2','Funciona com o módulo 3D desligado', () => {
     const g = raiz.WFM.Leitor3D, t = raiz.THREE; raiz.WFM.Leitor3D = undefined; try { raiz.THREE = undefined; const r = new Reprodutor(cfg(2026)); assistir(r, .2); r.resumo(); Disputa.daPartida(procurar(x => x.precisaPenaltis, { desempate: true, penaltis: true })).simularAteFim(); } finally { raiz.WFM.Leitor3D = g; raiz.THREE = t; }
     return 'Motor, reprodução, melhores momentos e pênaltis não dependem do 3D';
   }],

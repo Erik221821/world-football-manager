@@ -103,7 +103,7 @@
   // ---------- hub ----------
   function barraClube(c, h, t) {
     let m = 50; try { m = Math.round(K.moral(c, h)); } catch (e) { }
-    return `<div class="fut-barra" role="status">${V.escudo(t, 26)}<b class="fut-bc">${esc(t.nome)}</b><span><small>Data</small>${esc(K.nomeData(c))}</span>${c.soCopa ? '' : `<span class="${t.caixa < 0 ? 'neg' : ''}"><small>Orçamento</small>${K.dinheiro(t.caixa)}</span>`}<span><small>Moral</small>${esc(K.tituloMoral ? K.tituloMoral(m) : '')} ${m}<i class="fut-mini"><i style="width:${m}%"></i></i></span></div>`;
+    return `<div class="fut-barra" role="status">${V.escudo(t, 26)}<b class="fut-bc">${esc(t.nome)}</b><span><small>Data</small>${esc(K.nomeData(c))}</span>${c.soCopa ? '' : `<span class="${t.caixa < 0 ? 'neg' : ''}"><small>Orçamento</small>${K.dinheiro(t.caixa)}</span>`}<span><small>Moral</small>${esc(K.tituloMoral ? K.tituloMoral(m) : '')} ${m}<i class="fut-mini"><i style="width:${m}%"></i></i></span></div>${WF.MercadoTela ? WF.MercadoTela.selo(c) : ''}`;
   }
   const blocos = lista => `<div class="fut-blocos">${lista.map(([ir, ico, nome, info, cls]) => `<button type="button" class="fut-bloco ${cls || ''}" data-ir="${ir}"><i aria-hidden="true">${ico}</i><b>${esc(nome)}</b><small>${info || ''}</small></button>`).join('')}</div>`;
   function heroi(o) { // o: { comp, tags, casa, fora, data, onde, botoes, sa, sb }

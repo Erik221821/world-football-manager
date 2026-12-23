@@ -172,3 +172,57 @@
 @media(max-width:700px),(max-height:520px){.tvg-tab{top:calc(9vh + .4rem);width:min(21rem,46vw)}.tb-cab,.tb-l{font-size:.68rem;padding:.1rem .3rem;grid-template-columns:1.3rem 1fr 1.8rem 1.5rem 1.9rem}.tb-c{font-size:.68rem;padding:.18rem .3rem}.tvg-tab .escudo{width:16px;height:18px}}
 @media(max-width:600px) and (min-height:521px){.tvg-tab{left:3vw;right:auto;width:94vw}}
 @media(prefers-reduced-motion:reduce){.tvg-tab{transition:none;clip-path:none}.tvg-tab .tb-l,.tvg-tab .tb-c{animation:none;opacity:1;transform:none}}
+
+/* ---------- viagem e chegada em tela cheia: a cena 3D ocupa tudo; só o letreiro discreto e o "Pular" pequeno ---------- */
+.entrada.ent-viagem::before,.entrada.ent-viagem::after{display:none}
+.entrada.ent-viagem .ent-placar,.entrada.ent-viagem .ent-parte,.entrada.ent-viagem .ent-letra,.entrada.ent-viagem .palco>.tvg,.entrada.ent-viagem [data-ja]{display:none}
+.entrada.ent-viagem .ent-flash{top:0;bottom:0}
+.entrada.ent-viagem .ent-botoes{right:max(.8rem,env(safe-area-inset-right));bottom:max(.8rem,env(safe-area-inset-bottom))}
+.entrada.ent-viagem [data-prox]{padding:.3rem .75rem;font-size:.82rem;min-height:0;background:rgba(6,12,20,.5);border:1px solid rgba(255,255,255,.28);color:#fff;backdrop-filter:blur(4px);opacity:.85}
+.entrada.ent-viagem [data-prox]:hover,.entrada.ent-viagem [data-prox]:focus-visible{opacity:1}
+.ent-rumo{position:absolute;z-index:2;left:max(.9rem,env(safe-area-inset-left));bottom:max(.9rem,env(safe-area-inset-bottom));max-width:min(30rem,calc(100% - 9rem));padding:.38rem .8rem;border-radius:6px;background:rgba(6,12,20,.5);backdrop-filter:blur(4px);color:#fff;font:600 clamp(.8rem,1.6vw,1rem)/1.25 var(--titulo,system-ui),sans-serif;text-shadow:0 1px 6px rgba(0,0,0,.6);pointer-events:none}
+.ent-rumo.on{animation:entRumo .6s ease-out}
+@keyframes entRumo{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.ent-rumo.on{animation:none}}
+
+/* ---------- replay do gol (replay-gol.js): vinheta do canal, letreiro REPLAY, câmera, autor e minuto ---------- */
+.rg{--rg-a:#1f6fd1;--rg-b:#f2b705;--rg-c:#0a1520;position:absolute;inset:0;z-index:5;pointer-events:none;font-family:var(--titulo,system-ui),sans-serif;color:#fff;transition:opacity .3s}
+.rg.sai{opacity:0}
+.rg-on .arc-replay,.rg-on .radar,.rg-on .arc-dica,.rg-on .legenda,.rg-on .toque-dica,.rg-on .faixa,.rg-on .arc-jog,.rg-on .tvg-terco,.rg-on .tvg-stats,.rg-on .tvg-vivo,.rg-on .arc-ganho,.rg-on .grito,.rg-on .arc-vaia{opacity:0!important;transition:none}
+.rg-vin{position:absolute;inset:0;overflow:hidden;visibility:hidden}
+.rg-vin.on{visibility:visible}
+.rg-vin i{position:absolute;top:-20%;bottom:-20%;width:60%;left:-70%;transform:skewX(-18deg);background:var(--rg-a)}
+.rg-vin i:nth-child(2){background:var(--rg-b);width:46%}
+.rg-vin i:nth-child(3){background:var(--rg-c);width:72%}
+.rg-vin.on i{animation:rgFaixa .85s cubic-bezier(.7,0,.3,1) both}
+.rg-vin.on i:nth-child(2){animation-delay:.06s}.rg-vin.on i:nth-child(3){animation-delay:.12s}
+@keyframes rgFaixa{0%{left:-80%}45%,55%{left:20%}100%{left:130%}}
+.rg-marca{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:.35rem;text-align:center;opacity:0}
+.rg-vin.on .rg-marca{animation:rgMarca .85s ease-in-out both}
+.rg-marca b{font-weight:900;font-size:clamp(1.4rem,4.4vw,2.6rem);letter-spacing:.06em;text-shadow:0 3px 18px rgba(0,0,0,.5)}
+.rg-marca small{font-weight:700;font-size:.8rem;letter-spacing:.18em;text-transform:uppercase;opacity:.85}
+.rg-marca .em-svg{height:3.2rem;width:auto}
+@keyframes rgMarca{0%,18%{opacity:0;transform:translate(-50%,-50%) scale(.85)}35%,70%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.06)}}
+.rg-tag{position:absolute;top:4.1rem;left:1rem;display:flex;align-items:center;gap:.45rem;padding:.28rem .7rem .28rem .5rem;border-radius:6px;background:var(--rg-c);box-shadow:0 0 0 2px var(--rg-b),0 6px 18px rgba(0,0,0,.45);font-weight:800;font-size:.95rem;animation:rgEntra .4s .8s both}
+.rg-tag b{letter-spacing:.14em;color:var(--rg-b)}
+.rg-tag b::before{content:"";display:inline-block;width:.55em;height:.55em;margin-right:.4em;border-radius:50%;background:#e23b30;vertical-align:.08em;animation:rgPisca 1s infinite}
+.rg-tag em{font-style:normal;font-size:.72rem;opacity:.85;letter-spacing:.06em}
+.rg-tag .em-svg{height:1.05rem;width:auto}
+.rg-cam,.rg-lento{font-size:.66rem;letter-spacing:.14em;font-weight:700;opacity:.8;border-left:1px solid rgba(255,255,255,.3);padding-left:.45rem}
+.rg-cam:empty{display:none}
+.rg-lento{display:none;color:var(--rg-b)}.rg-lento.on{display:inline}
+.rg-terco{position:absolute;left:1rem;bottom:1.4rem;display:grid;grid-template-columns:auto auto 1fr auto;grid-template-areas:"g n b m" "g n s s";align-items:center;column-gap:.6rem;max-width:min(30rem,calc(100% - 2rem));padding:.45rem 1rem .45rem .45rem;border-radius:8px;background:linear-gradient(90deg,rgba(8,14,24,.94),rgba(8,14,24,.8));box-shadow:0 10px 30px rgba(0,0,0,.45);border-left:4px solid var(--rg-b);animation:rgEntra .45s 1.1s both}
+.rg-gol{grid-area:g;padding:.3rem .55rem;border-radius:5px;font-weight:900;font-size:.85rem;letter-spacing:.08em;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.rg-num{grid-area:n;font-weight:900;font-size:1.5rem;opacity:.85}
+.rg-terco b{grid-area:b;font-size:1.15rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rg-terco em{grid-area:m;font-style:normal;font-weight:900;color:var(--rg-b);margin-left:.6rem}
+.rg-terco small{grid-area:s;font-size:.74rem;font-weight:600;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rg-pula{position:absolute;right:1rem;bottom:1.4rem;padding:.25rem .6rem;border-radius:4px;background:rgba(6,12,20,.55);font:600 .74rem system-ui,sans-serif;opacity:.85;animation:rgEntra .4s 1.4s both}
+.rg-flash{position:absolute;inset:0;background:#fff;opacity:0}
+.rg-flash.on{animation:rgFlash .28s ease-out}
+@keyframes rgFlash{0%{opacity:.55}100%{opacity:0}}
+@keyframes rgEntra{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+@keyframes rgPisca{50%{opacity:.25}}
+@media(max-width:700px),(max-height:500px){.rg-tag{top:3.4rem;font-size:.8rem}.rg-terco{bottom:auto;top:6rem;padding:.35rem .7rem .35rem .35rem}.rg-terco b{font-size:.95rem}.rg-num{font-size:1.15rem}.rg-pula{top:1rem;right:3.8rem;bottom:auto}}
+@media(max-width:520px){.rg-tag{max-width:calc(100% - 2rem);flex-wrap:wrap;row-gap:.1rem}.rg-cam{display:none}.rg-pula{top:9.2rem;right:auto;left:1rem}.rg-terco{max-width:calc(100% - 2rem)}}
+@media(prefers-reduced-motion:reduce){.rg-vin.on i,.rg-vin.on .rg-marca,.rg-tag,.rg-terco,.rg-pula,.rg-flash.on{animation:none}.rg-vin.on .rg-marca{opacity:1}}

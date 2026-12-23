@@ -5,11 +5,21 @@
 const { Motor: M, Dados: D, Carreira: K } = raiz.WFM, NV = D.NIVEL_DIV, lim = (v, a, b) => M.clamp(v, a, b), r1 = v => Math.round(v * 10) / 10;
 const antes = {}; for (const k of ['nascerEu', 'registrar', 'encerrar', 'aceitarEu', 'validarEu']) antes[k] = K[k];
 const AGENTES = { // nego = quanto melhora os valores; cont = quantos clubes conhece; com = a parte dele
-  familia: { nome: 'Tio Nando', ico: '👨‍👦', txt: 'É da família e não cobra nada. Conhece pouca gente.', nego: 0, cont: .8, com: 0, moral: 0, idade: 52, pele: 2 },
-  marta: { nome: 'Marcos Siqueira', ico: '📋', txt: 'Pensa primeiro em você jogar e crescer.', nego: .06, cont: 1.2, com: .05, moral: 20, idade: 44, pele: 1 },
-  rick: { nome: 'Rick Vasconcelos', ico: '🤑', txt: 'Arranca dinheiro de todo mundo e adora uma transferência.', nego: .2, cont: 1.7, com: .12, moral: 32, idade: 39, pele: 0, grana: 1 },
-  helena: { nome: 'Hélio Prado', ico: '🌍', txt: 'Tem o telefone dos gigantes do mundo.', nego: .15, cont: 2.1, com: .1, moral: 50, idade: 48, pele: 3 }
+  // rep = reputação (0 a 100); prop = quanto ele liga com proposta; foco = onde tem contatos; multa = quanto do seu salário custa sair do contrato dele;
+  // anos = tempo de contrato; esc = chance de escândalo; patro = a mais nos patrocínios. Todos inventados.
+  familia: { nome: 'Tio Nando', ico: '👨‍👦', txt: 'É da família e não cobra nada. Conhece pouca gente.', nego: 0, cont: .8, com: 0, moral: 0, idade: 52, pele: 2, rep: 10, prop: .6, multa: 0, anos: 1, esc: 0, patro: 0 },
+  zeca: { nome: 'Zeca Bicudo', ico: '🧢', txt: 'Barato e esforçado, mas fraco: quase ninguém atende o telefone dele.', nego: .02, cont: .9, com: .02, moral: 0, idade: 58, pele: 1, rep: 18, prop: .8, multa: .02, anos: 1, esc: .4, patro: 0 },
+  chicao: { nome: 'Chicão Terra', ico: '🏟️', txt: 'Conhece todo clube do Brasil, da série A ao interior.', nego: .08, cont: 1.3, com: .06, moral: 10, idade: 50, pele: 3, rep: 50, prop: 1.2, foco: 'brasil', multa: .08, anos: 2, esc: .3, patro: 0 },
+  marta: { nome: 'Marcos Siqueira', ico: '📋', txt: 'Pensa primeiro em você jogar e crescer.', nego: .06, cont: 1.2, com: .05, moral: 20, idade: 44, pele: 1, rep: 45, prop: 1, multa: .1, anos: 2, esc: .1, patro: 0 },
+  lucia: { nome: 'Lúcia Brandão', ico: '📣', txt: 'Especialista em patrocínio: as marcas pagam mais e ela vive fechando publicidade.', nego: .08, cont: 1.1, com: .09, moral: 22, idade: 41, pele: 0, rep: 55, prop: .9, multa: .12, anos: 2, esc: .2, patro: .35 },
+  samir: { nome: 'Samir Duarte', ico: '🏜️', txt: 'Tem contatos na Arábia e na Ásia: muito dinheiro, menos holofote.', nego: .16, cont: 1.5, com: .11, moral: 28, idade: 46, pele: 2, rep: 60, prop: 1.3, foco: 'arabia', multa: .15, anos: 2, esc: .3, patro: .05, grana: 1 },
+  rick: { nome: 'Rick Vasconcelos', ico: '🤑', txt: 'Arranca dinheiro de todo mundo e adora uma transferência.', nego: .2, cont: 1.7, com: .12, moral: 32, idade: 39, pele: 0, grana: 1, rep: 60, prop: 1.4, multa: .25, anos: 3, esc: .6, patro: .05 },
+  ingrid: { nome: 'Ingrid Valberg', ico: '✈️', txt: 'Especialista em Europa: liga, viaja e abre portas nas grandes ligas.', nego: .12, cont: 1.9, com: .1, moral: 40, idade: 45, pele: 0, rep: 78, prop: 1.3, foco: 'europa', multa: .2, anos: 3, esc: .15, patro: .05 },
+  helena: { nome: 'Hélio Prado', ico: '🌍', txt: 'Tem o telefone dos gigantes do mundo.', nego: .15, cont: 2.1, com: .1, moral: 50, idade: 48, pele: 3, rep: 85, prop: 1.3, multa: .3, anos: 3, esc: .15, patro: .1 },
+  valdemar: { nome: 'Valdemar Cifrão', ico: '💎', txt: 'O mais famoso e o mais caro. Consegue tudo, mas vive nas manchetes.', nego: .25, cont: 2.4, com: .18, moral: 62, idade: 55, pele: 1, rep: 95, prop: 1.7, multa: .4, anos: 3, esc: .7, patro: .15, grana: 1 }
 };
+const FOCO = { brasil: ['⚽ Clubes do Brasil', ['Brasil']], europa: ['✈️ Europa', ['Inglaterra', 'Espanha', 'Itália', 'Alemanha', 'França', 'Portugal', 'Holanda', 'Turquia']], arabia: ['🏜️ Arábia e Ásia', ['Arábia Saudita', 'Outros países']] };
+const ESCANDALOS = ['foi flagrado numa festa com dirigentes de um clube rival', 'está sendo investigado por cobrar comissão escondida', 'brigou ao vivo com um apresentador de TV', 'vazou áudios falando mal de jogadores', 'foi acusado de prometer o mesmo jogador para dois clubes'];
 Object.assign(K.EVENTOS_EU, {
   vazar: { ico: '💼', ag: 1, txt: 'Seu empresário quer contar para a imprensa que um clube maior perguntou por você.', ops: [['Deixar vazar', 'Só se fala nisso. O técnico não gostou.', { fama: 4, conf: -4, torcida: -2 }], ['Ficar em silêncio', 'O clube agradeceu a discrição.', { conf: 4 }]] },
   aumento: { ico: '💼', ag: 1, txt: 'Seu empresário acha que você merece um bônus e quer falar com a diretoria.', ops: [['Pode pedir', 'A diretoria pagou um bônus.', { din: .12 }, .55, 'A diretoria disse não e ficou incomodada.', { conf: -4 }], ['Agora não', 'Você preferiu esperar a hora certa.', { conf: 2 }]] },
@@ -50,7 +60,7 @@ Object.assign(K, {
   },
   aceitarEu(C, i) { const p = C.eu.propostas[i], t = antes.aceitarEu.call(this, C, i); if (t && p) { const c = this.agente(C).com; C.eu.din -= Math.round(p.luvas * c); } return t; },
   // ---------- empresário ----------
-  agente(C) { const e = C.eu; if (!AGENTES[e.ag]) e.ag = e.compras.empresario ? 'rick' : 'familia'; return AGENTES[e.ag]; },
+  agente(C) { const e = C.eu; if (!AGENTES[e.ag]) e.ag = e.compras.empresario ? 'rick' : 'familia'; const A = AGENTES[e.ag]; return typeof e.agCom === 'number' ? { ...A, com: e.agCom } : A; },
   trocarAgente(C, k) { const A = AGENTES[k], e = C.eu; if (!A) return 'Empresário desconhecido.'; if (e.ag === k) return 'Ele já trabalha com você.'; if (this.moralEu(C) < A.moral) return `${A.nome} só trabalha com quem tem moral ${A.moral}. A sua é ${Math.round(e.rep)}.`; e.ag = k; this.noticia(C, '💼', `${this.eu(C).nome} tem novo empresário: ${A.nome}.`, 'clube'); return null; },
   conselhoProposta(C, p) { // o que fazer com a proposta
     const e = C.eu, A = this.agente(C), b = this.time(C, p.clube), t = this.meuClube(C), dn = this.nivel(b) - this.nivel(t), ds = p.sal / Math.max(1, e.contrato.sal), pr = []; let n = { Titular: 2, 'Disputa por vaga': .6, 'Aposta para o futuro': -1.6 }[p.papel] + lim(dn, -6, 8) * .34 + Math.log2(ds) * (A.grana ? 2.6 : 1.1) + (e.semClube ? 1.5 : 0); if (t.rival === b.id) n -= 1.2; if (this.eu(C).idade <= 21 && p.papel === 'Aposta para o futuro') n -= .7;
@@ -71,6 +81,57 @@ Object.assign(K, {
     if (j.cond < 60 && v.length < 3) v.push([null, 'Você está cansado. Hoje o melhor treino é descansar.']); if (!v.length) v.push([null, `Está tudo no caminho certo no ${t.nome}. Continue jogando bem.`]); return v.slice(0, 3);
   },
   validarEu(o, e) { if (!antes.validarEu.call(this, o, e)) return false; return (e.rep === undefined || typeof e.rep === 'number' && isFinite(e.rep)) && (e.ag === undefined || !!AGENTES[e.ag]); }
+});
+
+/* ---------- contrato com o empresário, ligações, renovação e escândalos ----------
+   Campos novos em C.eu (nascem sozinhos): agC = { ini, fim } contrato dele; agCom = comissão renegociada; agEv = decisão esperando;
+   agMsgs = últimas ligações. Saves antigos: o empresário de antes fica sem multa até a primeira renovação. */
+const antes2 = {}; for (const k of ['antesDoJogo', 'trocarAgente', 'encerrar', 'ofertasPatroEu', 'nascerEu']) antes2[k] = K[k];
+const ex = C => C.eu && C.eu.id && C.eu.id !== 'eu_1' ? [C.eu.id] : [];
+const ligou = (C, ico, txt) => { const e = C.eu; e.agMsgs = [{ ico, txt, d: K.nomeData ? K.nomeData(C) : '' }].concat(e.agMsgs || []).slice(0, 6); };
+const regiao = t => { const L = D.LIGAS[t.div]; return L ? L.pais : ''; };
+Object.assign(K, {
+  FOCO_AGENTE: FOCO,
+  focoTxt(A) { return A.foco ? FOCO[A.foco][0] : A.patro >= .3 ? '📣 Patrocínios' : '🌐 Sem especialidade'; },
+  multaAgente(C) { const e = C.eu, A = AGENTES[e.ag]; if (e.agEv && e.agEv.tipo === 'escandalo' && e.agEv.ag === e.ag) return 0; if (!A || !A.multa || !e.agC || e.agC.fim < C.temporada) return 0; return Math.max(1, Math.round(e.contrato.sal * A.multa * (e.agC.fim - C.temporada + 1))); },
+  contratoAgente(C) { const e = C.eu; return e.agC && AGENTES[e.ag] && e.ag !== 'familia' ? { ...e.agC, ate: (raiz.WFM.ANOS ? raiz.WFM.ANOS.primeiro : 1) + e.agC.fim - 1 } : null; },
+  nascerEu(C, o, id) { const e = antes2.nascerEu.call(this, C, o, id); e.agC = null; e.agEv = null; e.agMsgs = []; return e; },
+  trocarAgente(C, k) {
+    const e = C.eu, A = AGENTES[k]; if (!A || e.ag === k || this.moralEu(C) < A.moral) return antes2.trocarAgente.call(this, C, k);
+    if (e.agEv && e.agEv.tipo === 'escandalo') e.agC = null; // escândalo: pode sair sem multa
+    const multa = this.multaAgente(C); if (multa && e.din < multa) return `Para sair do contrato com ${AGENTES[e.ag].nome} você paga multa de ${this.dinheiro(multa)}. Faltam ${this.dinheiro(multa - e.din)}.`;
+    const velho = AGENTES[e.ag], m = antes2.trocarAgente.call(this, C, k); if (m) return m; if (multa) { e.din -= multa; this.noticia(C, '💸', `${this.eu(C).nome} paga multa de ${this.dinheiro(multa)} para deixar ${velho.nome}.`, 'clube'); }
+    e.agC = k === 'familia' ? null : { ini: C.temporada, fim: C.temporada + (A.anos || 1) - 1 }; delete e.agCom; e.agEv = null; ligou(C, A.ico, `${A.nome}: “Pode deixar comigo. Contrato até o fim de ${this.contratoAgente(C) ? this.contratoAgente(C).ate : 'agora'}.”`); return null;
+  },
+  ofertasPatroEu(C) { const v = antes2.ofertasPatroEu.call(this, C), A = C.eu ? this.agente(C) : null; return A && A.patro ? v.map(o => ({ ...o, v: Math.round(o.v * (1 + A.patro)) })) : v; },
+  antesDoJogo(C) {
+    const r = antes2.antesDoJogo.call(this, C); if (!C.eu || C.fim) return r;
+    this.cadaEu(C, e => { try { this.diaAgente(C); } catch (x) { if (typeof console !== 'undefined') console.error('empresário:', x); } void e; }); return r;
+  },
+  diaAgente(C) { // o empresário liga: proposta de clube da especialidade dele, publicidade ou um escândalo
+    const e = C.eu, A = this.agente(C), j = this.eu(C), t = this.meuClube(C); if (!j || !t) return; const rg = this.rng(C, 'agDia', C.data, ...ex(C));
+    if (this.janela(C) && !e.semClube && e.propostas.length < 3 && rg.chance(.035 * (A.prop || 1))) {
+      const g = M.geral(j), quer = A.foco ? FOCO[A.foco][1] : null, v = C.times.filter(x => x !== t && !D.LIGAS[x.div].convidados && !this.reserva(x) && this.clubeAceitaEu(C, x) && Math.abs(this.nivel(x) - g - 1) <= 6 && (!quer || quer.includes(regiao(x))));
+      if (v.length) { const b = rg.item(v); if (this.proporEu(C, b, rg)) { ligou(C, '📞', `${A.nome}: “Consegui uma proposta do ${b.nome}! Está na mesa.”`); if (!e.marco) e.marco = { ico: '📞', tit: `${A.nome} ligou`, txt: `O ${b.nome} fez uma proposta por você. Veja em Empresário e contrato.` }; } }
+    }
+    if (A.patro >= .3 && rg.chance(.03)) { const v = Math.max(1, Math.round(e.contrato.sal * .03 * (1 + e.fama / 40))); e.din += v; e.seg = Math.round((e.seg || 0) + 1500); ligou(C, '📣', `${A.nome}: “Fechei uma publicidade rápida para você: ${this.dinheiro(v)}.”`); }
+    if (!e.agEv && A.esc && rg.chance(A.esc * .006)) { const txt = rg.item(ESCANDALOS); e.agEv = { tipo: 'escandalo', ag: e.ag, txt }; ligou(C, '🚨', `Escândalo: ${A.nome} ${txt}.`); this.noticia(C, '🚨', `Escândalo: ${A.nome}, empresário de ${j.nome}, ${txt}.`, 'clube', 'Bastidores'); if (this.fofoca) this.fofoca(C, '🚨', 'Empresário em escândalo', `${A.nome} ${txt}.`, -2); }
+  },
+  encerrar(C) {
+    const r = antes2.encerrar.call(this, C); this.cadaEu(C, e => { const A = AGENTES[e.ag]; if (!A || e.ag === 'familia') return; if (!e.agC) e.agC = { ini: C.temporada, fim: C.temporada }; // saves antigos: começa a contar agora
+      if (e.agC.fim <= C.temporada && !e.agEv) { const com = Math.min(.25, Math.round(((typeof e.agCom === 'number' ? e.agCom : A.com) + (A.rep >= 70 ? .02 : .01)) * 100) / 100); e.agEv = { tipo: 'renova', ag: e.ag, com, anos: A.anos || 2 }; ligou(C, '🖊️', `${A.nome}: “Nosso contrato acabou. Quero renovar, ficando com ${Math.round(com * 100)}%.”`); } }); return r;
+  },
+  agenteEvento(C) { const e = C.eu, x = e.agEv; if (!x || x.ag !== e.ag) { e.agEv = null; return null; } const A = AGENTES[x.ag];
+    return x.tipo === 'renova' ? { ...x, ico: '🖊️', tit: `${A.nome} quer renovar`, txt: `O contrato com ${A.nome} acabou. Ele quer mais ${x.anos} ano${x.anos > 1 ? 's' : ''} e ficar com ${Math.round(x.com * 100)}% do seu salário (hoje: ${Math.round(this.agente(C).com * 100)}%).`, ops: [['Renovar com ele', 'Ele continua cuidando da sua carreira.'], ['Não renovar', 'Volta o Tio Nando, que não cobra nada.']] }
+      : { ...x, ico: '🚨', tit: `Escândalo com ${A.nome}`, txt: `${A.nome} ${x.txt}. A imprensa quer saber o que você vai fazer.`, ops: [['Defender e ficar com ele', 'A imagem cai um pouco, mas ele fica devendo uma.'], ['Demitir sem pagar multa', 'A torcida aprovou. Volta o Tio Nando.']] };
+  },
+  responderAgente(C, i) {
+    const e = C.eu, x = this.agenteEvento(C); if (!x) return null; const A = AGENTES[x.ag]; e.agEv = null;
+    if (x.tipo === 'renova') { if (i === 0) { e.agCom = x.com; e.agC = { ini: C.temporada, fim: C.temporada + x.anos - (C.fim ? 0 : 1) }; ligou(C, '🤝', `${A.nome}: “Fechado! Vamos longe.”`); return `${A.ico} ${A.nome} renovou por ${x.anos} ano${x.anos > 1 ? 's' : ''}.`; }
+      e.ag = 'familia'; e.agC = null; delete e.agCom; return 'Você não renovou. O Tio Nando volta a cuidar da sua carreira.'; }
+    if (i === 0) { e.conf = r1(lim(e.conf - 1, 0, 100)); if (this.fofoca) this.fofoca(C, '🛡️', 'Defendeu o empresário', `${this.eu(C).nome} saiu em defesa de ${A.nome}.`, -1); e.agCom = Math.max(0, Math.round((this.agente(C).com - .01) * 100) / 100); return `Você defendeu ${A.nome}. Agradecido, ele baixou a comissão em 1%.`; }
+    e.ag = 'familia'; e.agC = null; delete e.agCom; e.torcida = r1(lim(e.torcida + 1, 0, 100)); this.noticia(C, '✂️', `${this.eu(C).nome} demite ${A.nome} depois do escândalo.`, 'clube'); return `Você demitiu ${A.nome} sem pagar multa.`;
+  }
 });
 if (typeof module !== 'undefined' && module.exports) module.exports = K;
 })(typeof window !== 'undefined' ? window : globalThis);

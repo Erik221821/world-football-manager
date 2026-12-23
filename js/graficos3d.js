@@ -93,19 +93,36 @@ L3.aplicarQualidade = function () { // nível 0 baixa, 1 média, 2 alta; "escala
   if (this.chuva && !this.molhado) this.chuva.geometry.setDrawRange(0, Math.floor(this.chuva.geometry.attributes.position.count * f));
   this.rotuloFps();
 };
-L3.aliviar = function () { // mede a fluidez a cada 2 s; na automática, baixa a resolução e depois o nível se o FPS cair
+L3.aliviar = function () { // mede a fluidez a cada 1 s; na automática, baixa a resolução e depois o nível assim que o FPS cai
   const t = performance.now(), d = t - (this.tq || t); this.tq = t; if (!(d > 0) || d > 250 || document.hidden) return;
-  this.soma = (this.soma || 0) + d; this.nq = (this.nq || 0) + 1; if (this.soma < 2000) return;
-  const fps = this.fps = 1000 * this.nq / this.soma; this.soma = this.nq = 0; this.rotuloFps(); if (!this.qAuto || (this.t || 0) < 3) return;
-  if (fps < 43) { this.bom = 0; if (this.escala > .72) this.escala = Math.max(.7, this.escala - .15); else if (this.nivel > 0) { this.nivel--; this.escala = .9; } else return; this.aplicarQualidade(); }
-  else if (fps > 56.5 && this.escala < 1 && ++this.bom >= 3) { this.bom = 0; this.escala = Math.min(1, this.escala + .1); this.aplicarQualidade(); }
+  this.soma = (this.soma || 0) + d; this.nq = (this.nq || 0) + 1; if (d > (this.piorQ || 0)) this.piorQ = d; if (d > 50) this.trancos = (this.trancos || 0) + 1; if (this.soma < 1000) return;
+  const fps = this.fps = 1000 * this.nq / this.soma; this.pior = this.piorQ; this.soma = this.nq = this.piorQ = 0; this.rotuloFps(); if (!this.qAuto || (this.t || 0) < 2) return;
+  // muitos trancos seguidos também contam como lento (o FPS médio esconde engasgos)
+  const tr = this.trancos || 0; this.trancos = 0; const lento = fps < 48 || tr >= 4, muito = fps < 34;
+  if (lento) { this.bom = 0; this.ruim = (this.ruim || 0) + 1; if (!muito && this.ruim < 2) return; this.ruim = 0; // duas medidas seguidas (ou uma muito ruim) para não reagir a um soluço só
+    if (muito && this.nivel > 0 && this.escala <= .85) { this.nivel--; this.escala = .9; } else if (this.escala > .72) this.escala = Math.max(.7, this.escala - .15); else if (this.nivel > 0) { this.nivel--; this.escala = .9; } else return; this.aplicarQualidade(); }
+  else { this.ruim = 0; if (fps > 56.5 && this.escala < 1 && ++this.bom >= 4) { this.bom = 0; this.escala = Math.min(1, this.escala + .1); this.aplicarQualidade(); } }
 };
-L3.rotuloFps = function () { // "Mostrar a fluidez (FPS)" nas opções
-  if (!(WF.Transmissao && WF.Transmissao.mostrarFps())) return; if (!this.elFps) { this.elFps = document.createElement('div'); this.elFps.className = 'fps-3d'; this.caixa.appendChild(this.elFps); }
-  this.elFps.textContent = `${this.fps ? Math.round(this.fps) : '…'} FPS · gráficos ${NOME[this.nivel]}${this.qAuto ? ' (auto)' : ''}`;
+L3.rotuloFps = function () { // "Mostrar a fluidez (FPS)" nas opções: FPS, pior quadro do último segundo e o peso da cena
+  if (!(WF.Transmissao && WF.Transmissao.mostrarFps())) return; if (!this.elFps) { this.elFps = document.createElement('div'); this.elFps.className = 'fps-3d'; this.elFps.style.whiteSpace = 'pre-line'; this.caixa.appendChild(this.elFps); }
+  const i = this.r.info, r = i.render, m = i.memory, k = n => n >= 1e6 ? (n / 1e6).toFixed(1) + ' mi' : n >= 1e3 ? Math.round(n / 1e3) + ' mil' : n;
+  this.elFps.textContent = `${this.fps ? Math.round(this.fps) : '…'} FPS · pior quadro ${this.pior ? Math.round(this.pior) : '…'} ms · gráficos ${NOME[this.nivel]}${this.qAuto ? ' (auto)' : ''}\n${r.calls} chamadas · ${k(r.triangles)} triângulos · ${m.geometries} malhas · ${m.textures} texturas · resolução ${this.r.getPixelRatio().toFixed(2)}`;
+};
+// Antes do primeiro lance: compila os shaders de tudo que existe na cena, até do que ainda está escondido (rastro da bola,
+// papel picado, flashes, garoa...). Sem isso cada efeito compilava na primeira vez que aparecia, travando o jogo por um instante.
+L3.aquecerShaders = function () { // (nome próprio: banco3d.js já usa aquecer para o aquecimento dos reservas)
+  const r = this.r, s = this.s, escondidos = []; this.aquecido = true;
+  s.traverse(o => { if (!o.visible) { escondidos.push(o); o.visible = true; } const m = o.material; if (!m || Array.isArray(m) || !m.transparent || m.side !== T.DoubleSide || m.forceSinglePass || !o.geometry) return;
+    // transparente dos dois lados e plano (faixa, bandeira, placa) ou de luz somada: desenhar em uma passada só dá o mesmo resultado e evita
+    // recalcular o programa do material duas vezes por quadro
+    if (m.blending === T.AdditiveBlending && !m.depthWrite) { m.forceSinglePass = true; return; } // luz somada (fachos dos refletores): a ordem não muda nada
+    const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; if (b && Math.min(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z) < 1e-4) m.forceSinglePass = true; });
+  const sc = r.getScissorTest(), v = r.getScissor(new T.Vector4());
+  try { r.compile(s, this.cam); r.setScissorTest(true); r.setScissor(0, 0, 1, 1); r.render(s, this.cam); } catch (e) { /* segue: compila na hora, como antes */ }
+  finally { r.setScissor(v); r.setScissorTest(sc); for (const o of escondidos) o.visible = false; }
 };
 const desenhar0 = L3.desenhar;
-L3.desenhar = function (co, dt) { this.climaVivo(co, dt); if (this.uGrama) this.uGrama.uCamX.value = this.cam.position.x; return desenhar0.call(this, co, dt); };
+L3.desenhar = function (co, dt) { this.climaVivo(co, dt); if (this.uGrama) this.uGrama.uCamX.value = this.cam.position.x; const q = this.nQuadro = (this.nQuadro || 0) + 1; if (q === 2 && !this.aquecido) this.aquecerShaders(); return desenhar0.call(this, co, dt); }; // no 2º quadro os jogadores já estão em campo
 const fechar0 = L3.fechar;
 L3.fechar = function () { if (this.elFps) this.elFps.remove(); return fechar0.call(this); };
 })(window);

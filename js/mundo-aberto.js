@@ -68,6 +68,9 @@ const LOJAS = {
     itens: [['i_apto', '🏢', 'Apartamento no centro', .8, 'Perto de tudo.', { fama: .5 }], ['i_praia', '🏖️', 'Casa na praia', 2, 'Férias com a família.', { fama: 1 }], ['i_cobertura', '🌆', 'Cobertura duplex', 3, 'A cidade aos seus pés.', { fama: 2 }], ['i_fazenda', '🐄', 'Fazenda no interior', 4, 'Paz e cavalos.', { fama: 1 }], ['i_mansao', '🏰', 'Mansão com campo de futebol', 8, 'O sonho de menino.', { fama: 3 }]] },
   motos: { ico: '🏍️', nome: 'Loja de motos', txt: 'Motos novas, de scooter a esportiva', cor: '#2a2a2e', cor2: '#d8231e', letra: '#ffffff', toldo: '#d8231e', vit: ['🏍️', '🛵', '🪖', '🏍️'], marcas: ['MOTO RACING', 'DUAS RODAS', 'MOTO POINT'] }
 };
+// impulsos (impulsos.js: compra quantas vezes quiser, ajudam na partida) e acessórios do jogador (acessorios.js) também à venda na cidade
+if (raiz.Impulsos) raiz.Impulsos.catalogo.forEach(x => LOJAS.esporte.itens.push(['imp_' + x.id, x.icone, x.nome, raiz.Impulsos.preco(x.id, 1000) / 1000, x.desc, { imp: x.id }]));
+if (raiz.Acessorios) raiz.Acessorios.catalogo.forEach(x => { const L = LOJAS[x.loja]; if (L && L.itens) L.itens.push([x.id, x.ico, x.nome, x.k, `${x.txt} (${raiz.Acessorios.bonusTxt(x)})`, { acess: x.id }]); });
 const ORDEM_LOJAS = ['grife', 'joias', 'esporte', 'eletro', 'motos', 'relogio', 'grife', 'imovel', 'esporte', 'joias']; // duas lojas por quarteirão, em cinco quarteirões
 const BARRACAS = {
   pastel: { ico: '🥟', nome: 'Barraca de pastel', cor: '#f2c230', itens: [['Pastel de carne e caldo de cana', .02, 25], ['Pastel de queijo', .012, 15]] },

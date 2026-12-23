@@ -32,6 +32,7 @@ function TVG(palco, o) {
     if (W.MutationObserver && !o.entrada) { // replay: a vinheta do canal abre e fecha, e a tarja de replay ganha o logotipo
       obs = new MutationObserver(ms => { for (const m of ms) { const r = m.target; if (m.attributeName !== 'hidden' || !r.matches('.replay,.arc-replay')) continue;
         if (r.hidden) { if (r.emVisto) { r.emVisto = false; vinheta('', true); } continue; } if (r.emVisto) continue; r.emVisto = true;
+        if (WF.ReplayGol && WF.ReplayGol.ativo) continue; // o replay do gol (replay-gol.js) já abre com a vinheta do canal; aqui só a de volta ao vivo
         if (r.classList.contains('replay')) r.innerHTML = `${EM.logo(15)}<span>${esc(EM.replay)}</span>`; else if (r.firstChild && r.firstChild.nodeType === 3) r.firstChild.nodeValue = EM.replay + ' '; vinheta(EM.replay, true); } });
       obs.observe(palco, { attributes: true, attributeFilter: ['hidden'], subtree: true }); if (palco.parentNode) obs.observe(palco.parentNode, { attributes: true, attributeFilter: ['hidden'], subtree: true });
     }
@@ -98,5 +99,7 @@ function TVG(palco, o) {
   function limpa() { if (tE > 0) { tE = 0; sair(escP); } if (tB > 0) { tB = 0; sair(tabP); } }
   return { faixa, stats, abertura, escalacao, tabela, limpa, evento, tick, vinheta, emissora: EM, textos: TX, fechar, el };
 }
+// faixa "MERCADO DA BOLA" que corre embaixo da tela, com as contratações do dia: lista = [{ nome, para, valorTxt }]
+TVG.faixaMercado = lista => lista.length ? `<div class="tvg-mercado" role="marquee" aria-label="Mercado da bola"><b>MERCADO DA BOLA</b><p><span>${lista.slice(0, 14).map(x => `${esc(x.para)} anuncia <i>${esc(x.nome)}</i>${x.valorTxt ? ' · ' + esc(x.valorTxt) : ''}`).join(' &nbsp; ◆ &nbsp; ')}</span></p></div>` : '';
 WF.TVG = TVG;
 })(window);

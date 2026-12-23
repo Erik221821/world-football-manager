@@ -33,7 +33,7 @@ class Particulas { // fumaça, poeira, respingo e faísca: uma malha só, com co
 class Leitor3D {
   constructor(caixa, cfg, op) {
     this.caixa = caixa; this.cfg = cfg; this.op = op || {}; this.visita = cfg.visita === undefined ? 1 : Math.max(0, Math.min(1, cfg.visita)); this.kit = V.uniformes(cfg, this.op.daltonico); this.camera = this.op.camera || 'tv'; this.bonecos = new Map(); this.lixo = [];
-    const r = this.r = new T.WebGLRenderer({ antialias: !(raiz.WFM.Graficos && raiz.WFM.Graficos.inicial() === 0), powerPreference: 'high-performance' }); r.setPixelRatio(Math.min(1.75, devicePixelRatio || 1)); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
+    const r = this.r = new T.WebGLRenderer({ antialias: !(raiz.WFM.Graficos && raiz.WFM.Graficos.inicial() === 0), powerPreference: 'high-performance' }); r.setPixelRatio(Math.min(1.75, devicePixelRatio || 1)); r.debug.checkShaderErrors = false; /* conferir o log de cada shader segura o jogo esperando a placa de vídeo */ r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
     r.domElement.className = 'tela-campo'; caixa.appendChild(r.domElement);
     const noite = cfg.clima === 'noite', neve = cfg.clima === 'neve', chuva = cfg.clima === 'chuva' || neve, s = this.s = new T.Scene(), dia = !noite && !chuva && cfg.clima !== 'nublado', hora = this.hora = dia ? HORAS[(cfg.seed >>> 0) % 3] : noite ? 'noite' : 'dia', ceu = hora === 'fim de tarde' ? 0xe6b48c : noite ? 0x0a1426 : neve ? 0xb4c0ca : chuva ? 0x6f7d88 : cfg.clima === 'nublado' ? 0x9db0bd : cfg.clima === 'calor' ? 0x9fcbe8 : 0x86bfe6;
     s.background = new T.Color(ceu); s.fog = new T.Fog(ceu, chuva && !neve ? 95 : 130, chuva && !neve ? 260 : 320); this.noite = noite; this.molhado = chuva && !neve; this.holofotes = [];
@@ -54,6 +54,7 @@ class Leitor3D {
     } else if (chuva) { const p = new Float32Array(1500 * 3); for (let i = 0; i < p.length; i += 3) { p[i] = (Math.random() - .5) * 130; p[i + 1] = Math.random() * 40; p[i + 2] = (Math.random() - .5) * 100; } const g = this.guardar(new T.BufferGeometry()); g.setAttribute('position', new T.BufferAttribute(p, 3)); this.chuva = new T.Points(g, this.guardar(new T.PointsMaterial({ color: neve ? 0xffffff : 0xcfe0ee, size: neve ? .2 : .16, transparent: true, opacity: neve ? .9 : .6 }))); s.add(this.chuva); }
     this.obs = new ResizeObserver(() => this.medir()); this.obs.observe(caixa); this.medir();
     if (this.melhorar) this.melhorar(); // céu, grama, clima e qualidade (graficos3d.js)
+    if (raiz.WFM.TelaCheia) { raiz.WFM.TelaCheia.jogo(true); this.deitou = true; } // no celular, cena de jogo em paisagem (tela-cheia.js)
   }
   guardar(x) { this.lixo.push(x); return x; }
   material(c, o) { return this.guardar(new T.MeshLambertMaterial(Object.assign({ color: c }, o))); }
@@ -87,12 +88,34 @@ class Leitor3D {
     const tela = new T.Mesh(this.guardar(new T.PlaneGeometry(.92, .54)), this.guardar(new T.MeshBasicMaterial({ map: this.textura(256, 150, (g, w, h) => { g.fillStyle = '#0a2a4a'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '800 74px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('VAR', w / 2, h / 2 + 4); g.fillStyle = '#f2b705'; g.fillRect(0, h - 14, w, 14); }) })));
     tela.position.set(-3.4, 1.55 * 1.25, 37.3 - .07 * 1.25); tela.rotation.y = Math.PI; tela.scale.setScalar(1.25); this.s.add(tela);
   }
-  balancarRede(bx, by, bz, dx, dz, dt) { // a bola que entra empurra a rede, que ondula e volta ao lugar
-    if (!this.redes) return; const dentro = Math.abs(bx) > 52.6 && Math.abs(bx) < 55 && Math.abs(bz) < 3.75 && by < 2.5;
-    if (dentro && !this.naRede && dt > 0) { const v = Math.hypot(dx, dz) / dt; if (v > 2.5 && v < 70) this.redes[bx > 0 ? 1 : 0].imp = { y: by, z: bz, a: Math.min(.6, .12 + v * .02), t: 0 }; } this.naRede = dentro;
-    for (const R of this.redes) { const I = R.imp; if (!I) continue; I.t += dt; const fim = I.t > 2.6, p = R.g.attributes.position.array, b = R.base;
-      for (let i = 0; i < b.length; i += 3) { const fx = Math.abs(b[i]) - 52.5; if (fx < .05) continue; const d = Math.hypot(b[i + 1] - I.y, b[i + 2] - I.z); p[i] = fim ? b[i] : b[i] + R.l * I.a * Math.min(1, fx / 1.2) * Math.exp(-d * .65 - I.t * 2.1) * Math.cos(I.t * 12 - d * 2.2); }
-      R.g.attributes.position.needsUpdate = true; if (fim) R.imp = null; }
+  rede(x, l) { // rede em malha (teto, fundo inclinado e laterais); os pontos presos nas traves, no travessão e no chão não se mexem
+    const Z = 3.66, S2 = Math.hypot(1, 2.44), ss = [0, 1 / 3, 2 / 3, 1], NZ = 20, NV = 5, P = [], N = [], W = [], I = []; for (let k = 1; k <= 9; k++) ss.push(1 + S2 * k / 9); const NS = ss.length;
+    const perfil = s => { if (s <= 1) return [x + l * s, 2.44, 0, 1]; const k = (s - 1) / S2; return [x + l * (1 + k), 2.44 * (1 - k), l * 2.44 / S2, 1 / S2]; }; // ponto do perfil e a normal para fora do gol
+    const pt = (p, n, w) => { P.push(...p); N.push(...n); W.push(w); return W.length - 1; }, g0 = ss.map((s, i) => { const [px, py, nx, ny] = perfil(s), fs = Math.sin(Math.PI * i / (NS - 1)); return Array.from({ length: NZ + 1 }, (_, j) => pt([px, py, -Z + 2 * Z * j / NZ], [nx, ny, 0], fs * Math.sin(Math.PI * j / NZ))); });
+    for (let i = 0; i < NS; i++) for (let j = 0; j <= NZ; j++) { if (j < NZ) I.push(g0[i][j], g0[i][j + 1]); if (i < NS - 1) I.push(g0[i][j], g0[i + 1][j]); }
+    for (const sz of [-1, 1]) { const g = ss.map((s, i) => { const [px, py] = perfil(s), fu = Math.min(1, Math.abs(px - x) / .7); return Array.from({ length: NV + 1 }, (_, m) => m === NV ? g0[i][sz < 0 ? 0 : NZ] : pt([px, py * m / NV, sz * Z], [0, 0, sz], fu * Math.sin(Math.PI * m / NV))); });
+      for (let i = 0; i < NS; i++) for (let m = 0; m <= NV; m++) { if (i > 0 && m < NV) I.push(g[i][m], g[i][m + 1]); if (i < NS - 1) I.push(g[i][m], g[i + 1][m]); } }
+    const g = this.guardar(new T.BufferGeometry()); g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setIndex(I);
+    const rd = new T.LineSegments(g, this.mRede = this.mRede || this.guardar(new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .42 }))); rd.frustumCulled = false; this.s.add(rd);
+    (this.redes = this.redes || []).push({ g, base: Float32Array.from(P), n: Float32Array.from(N), w: Float32Array.from(W), l, imp: null, mexeu: false });
+  }
+  balancarRede(bx, by, bz, dx, dz, dt) { // a bola estufa a rede onde bate; a rede ondula uns segundos e volta ao lugar (no replay também)
+    if (!this.redes) return; const cy = by + RAIO, l = bx > 0 ? 1 : -1, u = Math.abs(bx) - 52.5, R = this.redes[l > 0 ? 1 : 0], v = dt > 0 ? Math.hypot(dx, dz) / dt : 0, dentro = u > .05 && u < 3.4 && Math.abs(bz) < 3.95 && cy < 2.9;
+    if (dentro && !this.naRede && v > .8 && v < 70 && Math.abs(dx) > 1e-4) { // entrou: acha onde vai bater no fundo, na altura da bola
+      const ub = Math.max(1, Math.min(2, (4.88 - Math.min(2.4, cy)) / 2.44)), xc = l * (52.5 + ub), zc = Math.max(-3.4, Math.min(3.4, bz + dz / dx * (xc - bx)));
+      R.imp = { x: xc, y: Math.min(2.3, Math.max(.2, cy)), z: zc, a: Math.min(.55, .2 + v * .016), t: -Math.min(.6, Math.abs(xc - bx) / Math.max(1, Math.abs(dx) / dt)) };
+    }
+    this.naRede = dentro; let pen = 0; // bola encostada (ou passando) do pano: a rede cede no ponto da bola
+    if (dentro) { const sl = (2.44 * Math.min(u, 3) + cy - 4.88) / Math.hypot(1, 2.44), tp = u < 1 ? cy - 2.44 : -9, sd = Math.abs(bz) - 3.66; pen = Math.min(.7, Math.max(sl, tp, sd) + RAIO); }
+    for (const Q of this.redes) {
+      const J = Q.imp, push = Q === R && pen > 0 ? pen : 0; if (J) { J.t += dt; if (J.t > 4.5) Q.imp = null; }
+      if (!Q.imp && !push) { if (Q.mexeu) { Q.g.attributes.position.array.set(Q.base); Q.g.attributes.position.needsUpdate = true; Q.mexeu = false; } continue; }
+      const p = Q.g.attributes.position.array, b = Q.base, n = Q.n, w = Q.w, tt = Q.imp && J.t > 0 ? J.t : 0, amp = tt ? J.a * Math.exp(-tt * 1.15) : 0, est = tt ? J.a * 1.3 * Math.exp(-tt * 3.2) : 0;
+      for (let i = 0, k = 0; k < w.length; i += 3, k++) { if (!w[k]) continue; let d = 0;
+        if (amp) { const ex = b[i] - J.x, ey = b[i + 1] - J.y, ez = b[i + 2] - J.z, r2 = ex * ex + ey * ey + ez * ez, r = Math.sqrt(r2); d += est * Math.exp(-r2 * 1.1) + amp * Math.exp(-r * .7) * Math.cos(tt * 10 - r * 2.4) * .55; } // o soco no ponto e a onda que corre pela malha
+        if (push) { const ex = b[i] - bx, ey = b[i + 1] - cy, ez = b[i + 2] - bz; d += push * Math.exp(-(ex * ex + ey * ey + ez * ez) * 2); }
+        d *= w[k]; p[i] = b[i] + n[i] * d; p[i + 1] = b[i + 1] + n[i + 1] * d; p[i + 2] = b[i + 2] + n[i + 2] * d; }
+      Q.g.attributes.position.needsUpdate = true; Q.mexeu = true; }
   }
   pouso(B) { // lançamento e cruzamento: um anel mostra onde a bola vai cair
     let t = 0, x = 0, y = 0; if (B.vz !== undefined && B.vx !== undefined && !this.donoBola && B.z > .2 && Math.hypot(B.vx, B.vy) > 3) { t = (B.vz + Math.sqrt(Math.max(0, B.vz * B.vz + 2 * 14.5 * B.z))) / 14.5; x = B.x + B.vx * t; y = B.y + B.vy * t; if (t < .3 || x < 0 || x > 105 || y < 0 || y > 68) t = 0; }
@@ -112,11 +135,7 @@ class Leitor3D {
     const branco = this.material(0xffffff), ry = (x, y, z, h, rot) => { const c = new T.Mesh(this.guardar(new T.CylinderGeometry(.07, .07, h, 10)), branco); c.position.set(x, y, z); if (rot) c.rotation.x = Math.PI / 2; c.castShadow = true; s.add(c); };
     for (const l of [-1, 1]) {
       const x = 52.5 * l; ry(x, 1.22, -3.66, 2.44); ry(x, 1.22, 3.66, 2.44); ry(x, 2.44, 0, 7.4, true);
-      const p = [], f = x + 2 * l, L = (a, b, c, d, g, h) => p.push(a, b, c, d, g, h);
-      for (let z = -3.66; z <= 3.67; z += .366) { L(x, 2.44, z, x + l, 2.44, z); L(x + l, 2.44, z, f, 0, z); }
-      for (let i = 0; i <= 8; i++) { const k = i / 8; L(x + l + l * k, 2.44 * (1 - k), -3.66, x + l + l * k, 2.44 * (1 - k), 3.66); for (const z of [-3.66, 3.66]) L(x, 2.44 * (1 - k), z, x + l + l * k, 2.44 * (1 - k), z); }
-      const g = this.guardar(new T.BufferGeometry()); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); const rd = new T.LineSegments(g, this.guardar(new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .4 }))); rd.frustumCulled = false; s.add(rd);
-      (this.redes = this.redes || []).push({ g, base: Float32Array.from(p), l, imp: null }); // a rede balança quando a bola entra (ver balancarRede)
+      this.rede(x, l); // a rede balança quando a bola bate (ver balancarRede)
     }
     // placas
     const tv = this.cfg.tv, txt = V.placas(this.cfg).slice(0, 4), _tv = tv && tv.canais && tv.canais[0] ? txt.splice(2, 1, (raiz.WFM.Transmissao ? raiz.WFM.Transmissao.escolher(this.cfg).nome : tv.canais[0]).toUpperCase() + ' AO VIVO') : 0, placa = this.material(0xffffff, { map: this.textura(2048, 48, (g, w, h) => { g.fillStyle = '#0b1c2a'; g.fillRect(0, 0, w, h); g.font = '700 30px Arial'; g.textBaseline = 'middle'; txt.forEach((t, i) => { g.fillStyle = i % 2 ? '#f2b705' : '#fff'; g.fillText(t, 30 + i * 512, h / 2, 470); }); }) });
@@ -139,7 +158,7 @@ class Leitor3D {
   arquibancada(caixa) { // estádio fechado, com cantos; o tamanho acompanha a capacidade do clube
     const cap = this.cfg.casa.time.capacidade || 42000, baixo = cap < 8000 ? 8 : cap < 20000 ? 12 : 14, alto = cap < 20000 ? 0 : cap < 38000 ? 8 : 12, cas = new T.Color(this.kit.CASA.camisa), conc = '#56636f', cadeira = cas.clone().lerp(new T.Color(0x1b2631), .62), outra = new T.Color(this.kit.CASA.detalhe).lerp(new T.Color(0x3a4754), .45);
     const L = [], pub = this.cfg.publico === undefined ? .6 : this.cfg.publico, base = [], longe = [], perto = []; let y = 1.45, o = 0, n = 0;
-    const gente = (of, yy, esp, alta) => { const a = anel(of + .62); for (let i = 0, s = 0; i < a.length; i++) { const A = a[i], B = a[(i + 1) % a.length], d = Math.hypot(B[0] - A[0], B[1] - A[1]); for (; s < d; s += esp) { n++; const k = s / d, x = A[0] + (B[0] - A[0]) * k, z = A[1] + (B[1] - A[1]) * k, nx = A[2] + (B[2] - A[2]) * k, nz = A[3] + (B[3] - A[3]) * k, esc = Math.abs(nx) > Math.abs(nz) ? z : x; if (((esc % 15) + 15) % 15 < 1.2 || n * 7919 % 1000 / 1000 >= Math.max(.18, pub)) continue; (alta ? z > 30 ? perto : longe : base).push([x, yy + .35, z, Math.atan2(-nx, -nz)]); } s -= d; } };
+    const gente = (of, yy, esp, alta) => { const a = anel(of + .62); for (let i = 0, s = 0; i < a.length; i++) { const A = a[i], B = a[(i + 1) % a.length], d = Math.hypot(B[0] - A[0], B[1] - A[1]); for (; s < d; s += esp) { n++; const k = s / d, x = A[0] + (B[0] - A[0]) * k, z = A[1] + (B[1] - A[1]) * k, nx = A[2] + (B[2] - A[2]) * k, nz = A[3] + (B[3] - A[3]) * k, esc = Math.abs(nx) > Math.abs(nz) ? z : x; if (((esc % 15) + 15) % 15 < 1.2 || n * 7919 % 1000 / 1000 >= Math.max(.18, pub)) continue; if (this.vaoVisita(x, z) || this.vagaBateria && this.vagaBateria(x, z, yy)) continue; (alta ? z > 30 ? perto : longe : base).push([x, yy + .35, z, Math.atan2(-nx, -nz)]); } s -= d; } }; this.filas = baixo; // cadeiras vazias entre as torcidas e o lugar da bateria
     L.push([anel(0), 0, anel(0), y, conc]);
     for (let i = 0; i < baixo; i++) { if (i) L.push([anel(o), y - .95, anel(o), y, i % 7 === 6 ? outra : cadeira]); L.push([anel(o), y, anel(o + 1.25), y, conc]); gente(o, y, .92); o += 1.25; if (i < baixo - 1) y += .95; }
     const fundo = []; let topo = y;
@@ -168,7 +187,11 @@ class Leitor3D {
     const f = this.guardar(new T.BufferGeometry()); f.setAttribute('position', new T.BufferAttribute(new Float32Array(24 * 3), 3)); this.flash = new T.Points(f, this.guardar(new T.PointsMaterial({ color: 0xffffff, size: 1.5, transparent: true, opacity: .95, depthWrite: false }))); this.flash.frustumCulled = false; this.flash.visible = false; this.s.add(this.flash);
     const NP = 420, pp = new Float32Array(NP * 3), g = this.guardar(new T.BufferGeometry()); for (let i = 0; i < NP; i++) { pp[i * 3] = (Math.random() - .5) * 120; pp[i * 3 + 1] = Math.random() * 26; pp[i * 3 + 2] = (Math.random() - .5) * 90; } g.setAttribute('position', new T.BufferAttribute(pp, 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(NP * 3).fill(1), 3)); this.papel = new T.Points(g, this.guardar(new T.PointsMaterial({ size: .42, vertexColors: true }))); this.papel.visible = false; this.s.add(this.papel);
   }
-  deFora(p) { return p[4] !== undefined ? p[4] : p[0] > 58 && Math.abs(p[2]) < 4 + 28 * this.visita; } // setor da torcida visitante
+  deFora(p) { // setor da torcida visitante: o canto do fundo à direita, que cresce para os dois lados com o tamanho da torcida
+    if (p[4] !== undefined) return p[4]; if (this.visita <= .02) return false; const E = 2 + 26 * this.visita; return p[0] > 52 && p[2] < -34 || p[0] > 58 && p[2] < -34 + E || p[2] < -40 && p[0] > 52 - E;
+  }
+  vaoVisita(x, z) { if (this.visita <= .02) return false; const E = 2 + 26 * this.visita; return x > 58 && z >= -34 + E && z < -31.4 + E || z < -40 && x <= 52 - E && x > 49.4 - E; } // faixa de cadeiras vazias que isola os visitantes
+  canto(k, a) { const r = 10 + 1.25 * k, th = -a * Math.PI / 2, c = Math.cos(th), s = Math.sin(th); return { x: 52 + r * c, z: -34 + r * s, y: 1.45 + .95 * k, ry: Math.atan2(-c, -s) }; } // canto dos visitantes: fileira k, a de 0 (lado do gol) a 1 (lado comprido); ry vira para o campo
   aliviar() { // se o aparelho não acompanhar, diminui a torcida e a resolução aos poucos
     const t = performance.now(), d = t - (this.tq || t); this.tq = t; if (d > 250 || document.hidden) return; this.soma = (this.soma || 0) + d; this.nq = (this.nq || 0) + 1; if (this.nq < 90) return; const m = this.soma / this.nq; this.soma = this.nq = 0; this.corte = this.corte || 0;
     if (m > 27 && this.corte < 4) { this.corte++; for (const x of this.torcida) x.count = Math.floor(x.count * .6); this.r.setPixelRatio(this.corte > 2 ? .75 : 1); this.medir(); if (this.corte > 2) this.r.shadowMap.autoUpdate = this.corte < 4; }
@@ -178,9 +201,11 @@ class Leitor3D {
     for (const l of ['CASA', 'FORA']) {
       const X = this.kit[l], s = l === 'CASA' ? -1 : 1, time = this.cfg[l.toLowerCase()].time, tex = this.textura(64, 40, (g, w, h) => { g.fillStyle = X.camisa; g.fillRect(0, 0, w, h); g.fillStyle = X.detalhe; g.fillRect(0, h * .36, w, h * .28); });
       const m = this.material(0xffffff, { map: tex, side: T.DoubleSide }); m.onBeforeCompile = q => { q.uniforms.uT = U.uT; q.vertexShader = 'uniform float uT;\n' + q.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed.z += sin(position.x * 2.2 - uT * ${(7 * vento).toFixed(1)}) * ${(.28 * vento).toFixed(2)} * (position.x / 3.4);`); };
-      for (let i = 0; i < 9; i++) { const g = new T.Group(), k = 1 + i * 5 % 11; g.add(new T.Mesh(gh, haste), new T.Mesh(gp, m)); g.position.set(s * (62 + k * 1.25), 1.2 + k * .95, (i - 4) * 5); g.rotation.y = -s * Math.PI / 2; this.s.add(g); this.flags.push([g, l, i]); }
-      const fx = new T.Mesh(this.guardar(new T.PlaneGeometry(26, 1.5)), this.guardar(new T.MeshLambertMaterial({ side: T.DoubleSide, map: this.textura(1024, 60, (g, w, h) => { g.fillStyle = X.camisa; g.fillRect(0, 0, w, h); g.fillStyle = V.contraste(X.camisa); g.font = '800 42px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((time.organizada || 'Torcida ' + time.nome).toUpperCase(), w / 2, h / 2 + 2, w - 40); }) }))); fx.position.set(s * 60.6, 1.9, 0); fx.rotation.y = -s * Math.PI / 2; this.s.add(fx);
+      if (s > 0 && this.visita <= .02) continue; const fil = (this.filas || 14) - 1, faixa0 = s < 0 ? null : this.canto(-1.15, .5); // visitantes: no canto isolado
+      for (let i = 0; i < (s < 0 ? 9 : 6); i++) { const g = new T.Group(), k = Math.min(fil, 1 + i * 5 % 11); g.add(new T.Mesh(gh, haste), new T.Mesh(gp, m)); if (s < 0) { g.position.set(s * (62 + k * 1.25), 1.2 + k * .95, (i - 4) * 5); g.rotation.y = -s * Math.PI / 2; } else { const c = this.canto(k, .12 + i * .15); g.position.set(c.x, 1.2 + k * .95, c.z); g.rotation.y = c.ry; } this.s.add(g); this.flags.push([g, l, i]); }
+      const fx = new T.Mesh(this.guardar(new T.PlaneGeometry(s < 0 ? 26 : 11, 1.5)), this.guardar(new T.MeshLambertMaterial({ side: T.DoubleSide, map: this.textura(s < 0 ? 1024 : 460, 60, (g, w, h) => { g.fillStyle = X.camisa; g.fillRect(0, 0, w, h); g.fillStyle = V.contraste(X.camisa); g.font = '800 42px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((time.organizada || 'Torcida ' + time.nome).toUpperCase(), w / 2, h / 2 + 2, w - 40); }) }))); if (faixa0) { fx.position.set(faixa0.x, 1.9, faixa0.z); fx.rotation.y = faixa0.ry; } else { fx.position.set(s * 60.6, 1.9, 0); fx.rotation.y = -s * Math.PI / 2; } this.s.add(fx);
     }
+    if (this.organizada) this.organizada(); // bateria, faixas, alambrado e bandeirão que passa (torcida-organizada.js)
   }
   bandeiroes() { // bandeirão que sobe por cima da torcida no começo, no gol e nas festas
     this.panos = []; const cap = this.cfg.casa.time.capacidade || 42000, fil = cap < 8000 ? 8 : cap < 20000 ? 12 : 14, elev = Math.atan2(.95, 1.25), L = fil * Math.hypot(1.25, .95) - 1.6, U = this.u;
@@ -189,9 +214,9 @@ class Leitor3D {
         g.fillStyle = X.camisa; g.fillRect(0, 0, w, h); g.fillStyle = X.detalhe; g.fillRect(0, 0, w, 34); g.fillRect(0, h - 34, w, 34); g.save(); g.beginPath(); g.arc(170, h / 2, 128, 0, 7); g.fillStyle = X.detalhe; g.fill(); g.lineWidth = 10; g.strokeStyle = tinta; g.stroke(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '150px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",Arial'; g.fillStyle = V.contraste(X.detalhe); g.fillText(m ? m.ico : time.sigla[0], 170, h / 2 + 10); g.restore();
         g.fillStyle = tinta; g.textAlign = 'center'; g.textBaseline = 'middle'; const p = frase.split(' '); let a = '', b = ''; for (const x of p) (a.length < frase.length / 2 - 2 ? a += (a ? ' ' : '') + x : b += (b ? ' ' : '') + x); if (!b) { g.font = '800 130px Arial'; g.fillText(a, 660, h / 2 + 6, 660); } else { g.font = '800 112px Arial'; g.fillText(a, 660, h / 2 - 58, 660); g.fillText(b, 660, h / 2 + 68, 660); }
       });
-      const geo = this.guardar(new T.PlaneGeometry(larg, L, 22, 10)); geo.translate(0, L / 2, 0); const mat = this.material(0xffffff, { map: tex, side: T.DoubleSide }); mat.onBeforeCompile = q => { q.uniforms.uT = U.uT; q.vertexShader = 'uniform float uT;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.z += .28 * sin(position.x * .42 + uT * 2.3) + .2 * sin(position.y * .6 - uT * 3.1);'); };
-      const p = new T.Mesh(geo, mat); p.rotation.order = 'YXZ'; const s = l === 'CASA' ? -1 : 1; if (longe) p.position.set(0, 4.5, -44.8); else { p.position.set(s * 62.8, 4.5, 0); p.rotation.y = -s * Math.PI / 2; } p.rotation.x = -(Math.PI / 2 - elev); p.visible = false; this.s.add(p); this.panos.push({ p, l, longe, k: 0 });
-    }; por('CASA', 37, false); if (this.visita > .45) por('FORA', 22, false); if (this.cfg.mosaico || this.cfg.casa.time.selecao) por('CASA', 52, true);
+      const LL = l === 'FORA' && !longe ? L * .45 : L, geo = this.guardar(new T.PlaneGeometry(larg, LL, 22, 10)); geo.translate(0, LL / 2, 0); /* o dos visitantes é menor: o canto é estreito */ const mat = this.material(0xffffff, { map: tex, side: T.DoubleSide }); mat.onBeforeCompile = q => { q.uniforms.uT = U.uT; q.vertexShader = 'uniform float uT;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.z += .28 * sin(position.x * .42 + uT * 2.3) + .2 * sin(position.y * .6 - uT * 3.1);'); };
+      const p = new T.Mesh(geo, mat); p.rotation.order = 'YXZ'; const s = l === 'CASA' ? -1 : 1; if (longe) p.position.set(0, 4.5, -44.8); else if (s > 0) { const c = this.canto(.64, .5); p.position.set(c.x, 5.2, c.z); p.rotation.y = c.ry; } /* visitantes: no canto deles */ else { p.position.set(s * 62.8, 4.5, 0); p.rotation.y = -s * Math.PI / 2; } p.rotation.x = -(Math.PI / 2 - elev); p.visible = false; this.s.add(p); this.panos.push({ p, l, longe, k: 0 });
+    }; por('CASA', 37, false); if (this.visita > .45) por('FORA', 16, false); if (this.cfg.mosaico || this.cfg.casa.time.selecao) por('CASA', 52, true);
   }
   mascote() { // boneco fantasiado na beira do campo; dança e comemora os gols do time
     const m = this.cfg.casa.time.mascote; if (!m) return; const a = this.mas = { id: 'mascote', lado: 'CASA', slot: ['MEI'], j: { num: '', nome: m.nome, pele: 0, cabelo: 0 }, x: 52.5 - 22, y: 34 + 36.6, vel: 0, dir: -Math.PI / 2, passo: 0, acao: 'danca', ta: 0 }, b = this.masB = this.boneco(a), cor = new T.Color(m.cor), M1 = this.material(cor), esc = this.material(cor.clone().multiplyScalar(.7)), claro = this.material(cor.clone().lerp(new T.Color(0xffffff), .55)), preto = this.material(0x14171c), branco = this.material(0xffffff);
@@ -292,9 +317,10 @@ class Leitor3D {
     if (this.molhado) { const p = this.chuva.geometry.attributes.position.array, d = dt * 30; for (let i = 0; i < p.length; i += 6) { p[i + 1] -= d; p[i + 4] -= d; if (p[i + 1] < 0) { p[i + 1] += 40; p[i + 4] += 40; } } this.chuva.geometry.attributes.position.needsUpdate = true;
       const r = this.respingo.geometry.attributes.position; for (let i = 0; i < r.count; i++) if (Math.random() < .3) r.setXYZ(i, (Math.random() - .5) * 112, .04, (Math.random() - .5) * 74); r.needsUpdate = true; }
     else if (this.chuva) { const p = this.chuva.geometry.attributes.position; for (let i = 1; i < p.array.length; i += 3) { p.array[i] -= dt * (this.cfg.clima === 'neve' ? 4.5 : 32); if (p.array[i] < 0) p.array[i] += 40; } p.needsUpdate = true; }
+    for (const f of Leitor3D.GANCHOS) try { f.call(this, co, dt); } catch (e) { if (!f.falhou) { f.falhou = true; console.error('3D (beira do campo):', e); } } // banco, gandulas, organizada: arquivos opcionais
     this.r.render(this.s, this.cam); if (this.rep) this.faixasCinema();
   }
-  fechar() { this.obs.disconnect(); this.lixo.forEach(x => x.dispose()); this.torcida.forEach(x => x.dispose()); this.r.dispose(); this.r.forceContextLoss(); this.r.domElement.remove(); }
+  fechar() { if (this.deitou) { this.deitou = false; raiz.WFM.TelaCheia.jogo(false); } this.obs.disconnect(); this.lixo.forEach(x => x.dispose()); this.torcida.forEach(x => x.dispose()); this.r.dispose(); this.r.forceContextLoss(); this.r.domElement.remove(); }
 }
 Object.assign(Leitor3D.prototype, { // o que deixa o jogo mais vivo: festa nas arquibancadas, reação aos lances, replay de cinema
   discoSol(pos) { // fim de tarde: o sol baixo aparece no céu, na direção da luz
@@ -322,7 +348,7 @@ Object.assign(Leitor3D.prototype, { // o que deixa o jogo mais vivo: festa nas a
   vivo(co, dt) { // partículas: sinalizadores e fumaça na cor do time em clássico e decisão, poeira na terra e na neve, respingo na chuva
     if (!this.fx) { this.fx = new Particulas(this, 700, false); this.brilho = new Particulas(this, 300, true); this.sinalizadores(); }
     const t = this.t, F = this.fx, G = this.brilho, R = Math.random, tipo = co.evento.tipo, festa = tipo === 'TITULO';
-    if (this.tGol !== this.tSin && this.tGol !== undefined) { this.tSin = this.tGol; for (const S of this.sinal) if (S.L === this.golLado && (this.festaGrande || festa)) S.ate = Math.max(S.ate, t + (festa ? 40 : 13)); }
+    if (this.tGol !== this.tSin && this.tGol !== undefined) { this.tSin = this.tGol; for (const S of this.sinal) if (S.L === this.golLado) S.ate = Math.max(S.ate, t + (festa ? 40 : this.festaGrande ? 13 : 9)); } // gol: a organizada do time acende sinalizador e fumaça colorida
     if (dt > 0 && dt < .2) for (const S of this.sinal) { if (S.ate < t) continue; const ac = S.ate - t > .8 ? 1 : (S.ate - t) / .8;
       G.solta(S.x + (R() - .5) * .08, S.y + (R() - .5) * .08, S.z, 0, .2, 0, .14, 1.1 + R() * .7, S.luz, .95 * ac, 0, 0); if (R() < .7) G.solta(S.x, S.y + .1, S.z, (R() - .5) * 1.6, 1 + R() * 1.8, (R() - .5) * 1.6, .55, .22, S.luz, ac, -.5, -4);
       if (R() < dt * 7 * ac) F.solta(S.x + (R() - .5) * .8, S.y + .4, S.z + (R() - .5) * .8, -S.lado * (.2 + R() * .7) + (R() - .5) * .8, .9 + R() * .9, (R() - .5) * 1.4, 4 + R() * 1.8, 1.5, S.fumo, .48, 2.6, -.08); }
@@ -336,8 +362,8 @@ Object.assign(Leitor3D.prototype, { // o que deixa o jogo mais vivo: festa nas a
   sinalizadores() { // atrás dos gols, no meio das organizadas: aceso no começo do jogo grande e de novo a cada gol
     const rg = this.cfg.regras || {}, comp = this.cfg.comp || {}; this.festaGrande = !!(rg.classico || rg.decisivo || rg.agregado || this.cfg.mosaico || /final/i.test(String(comp.fase || comp.nome || ''))); this.sinal = []; const branco = new T.Color(0xffffff);
     for (const L of ['CASA', 'FORA']) { if (L === 'FORA' && this.visita < .3) continue; const s = L === 'CASA' ? -1 : 1, cor = new T.Color(this.kit[L].camisa), luz = '#' + cor.clone().lerp(branco, .55).getHexString(), fumo = '#' + cor.clone().lerp(branco, .18).getHexString();
-      for (const [k, z] of [[1, -6], [4, 0], [2, 6]]) this.sinal.push({ L, lado: s, x: s * (62.6 + k * 1.25), y: 1.45 + k * .95 + 1.55, z, luz, fumo, ate: this.festaGrande ? 24 : 0 }); }
+      for (const [k, z, a] of [[1, -6, .3], [4, 0, .5], [2, 6, .7]]) { const c = s > 0 ? this.canto(k, a) : null; this.sinal.push({ L, lado: s, x: c ? c.x - .6 : s * (62.6 + k * 1.25), y: 1.45 + k * .95 + 1.55, z: c ? c.z + .6 : z, luz, fumo, ate: this.festaGrande ? 24 : 12 }); } } // a organizada acende no começo de todo jogo (mais tempo nos grandes)
   }
 });
-Leitor3D.CAMERAS = CAMERAS; raiz.WFM.Leitor3D = Leitor3D;
+Leitor3D.CAMERAS = CAMERAS; Leitor3D.GANCHOS = []; raiz.WFM.Leitor3D = Leitor3D; // GANCHOS: funções chamadas a cada quadro, logo antes de desenhar a cena
 })(window);

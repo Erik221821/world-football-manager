@@ -196,9 +196,16 @@ const K = {
     [[a, x, x - y], [b, y, y - x]].forEach(([t, g, s]) => { const v = t.jogadores.filter(j => !j.lesao && !j.suspenso).sort((p, q) => M.geral(q) - M.geral(p)).slice(0, 14); v.forEach(j => { j.jogos++; j.moral = M.clamp(j.moral + Math.sign(s) * 2, 40, 95); }); t.jogadores.forEach(j => { if (j.lesao > 0) j.lesao--; if (j.suspenso > 0) j.suspenso--; }); for (let i = 0; i < g; i++) { const j = rng.peso(v, j => ({ GOL: .002, ZAG: .5, LAT: .5, MEI: 2, ATA: 5.5 })[j.pos] * Math.pow(M.geral(j) / 60, 6)); art[j.id] = (art[j.id] || 0) + 1; } });
     return jogo.res;
   },
+  jogarDaData(C, j, op) { if (j.res) return; if (j.comp === 'liga' && j.div > 16 && !(C.eus || (C.eu ? [C.eu] : [])).some(e => e.div === j.div) && !C.humanos.some(h => h.clube && this.time(C, h.clube).div === j.div)) this.simularRapido(C, j); else this.simularJogo(C, j, op); },
+  avancarFatiado(C, op, fim) { // o mesmo que avancar, mas simula os jogos do dia em pedaços para a tela não travar
+    const c = C.calendario[C.data]; if (!c || C.fim) return fim(this.avancar(C, op));
+    const v = this.jogosDaData(C).filter(j => !j.res); let i = 0;
+    const passo = () => { const t = performance.now(); while (i < v.length && performance.now() - t < 12) this.jogarDaData(C, v[i++], op); if (i < v.length) return setTimeout(passo, 0); fim(this.avancar(C, op)); };
+    passo();
+  },
   avancar(C, op) { // simula o que falta na data e passa para a próxima
     const c = C.calendario[C.data]; if (!c || C.fim) return null;
-    this.jogosDaData(C).forEach(j => { if (j.res) return; if (j.comp === 'liga' && j.div > 16 && !(C.eus || (C.eu ? [C.eu] : [])).some(e => e.div === j.div) && !C.humanos.some(h => h.clube && this.time(C, h.clube).div === j.div)) this.simularRapido(C, j); else this.simularJogo(C, j, op); });
+    this.jogosDaData(C).forEach(j => this.jogarDaData(C, j, op));
     if (c.comp !== 'liga') { this.partes(c).forEach(p => this.fecharParte(C, p)); this.intercontinental(C); }
     if (!C.soCopa) { if (c.comp === 'liga') C.humanos.forEach(h => this.jogoDaBase(C, h)); this.financas(C); this.mercadoDaData(C); this.conferirDiretoria(C); this.vidaDaData(C, c); }
     C.times.concat(C.selecoes || []).forEach(t => t.jogadores.forEach(j => j.cond = Math.min(100, Math.round(j.cond + 11 + j.attr.res * .08 + t.infra.ct))));

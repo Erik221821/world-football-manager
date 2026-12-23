@@ -27,6 +27,7 @@ const F = {
   VAR_PENALTI: ['O VAR chama! Pênalti em revisão...', 'O árbitro vai ao monitor conferir o pênalti.'],
   VAR_CONFIRMADO: ['Lance confirmado pelo VAR!', 'Vale! O VAR confirma a decisão.', 'Tudo certo! A cabine confirma e o jogo segue.'],
   VAR_ANULADO: ['ANULADO! O VAR aponta {m}.', 'Não vale! Decisão revista: {m}.', 'Não valeu! A imagem mostrou: {m}.'],
+  PEN_DEFESA: ['PEGOU! {a} defende o pênalti de {b}!', 'Que defesa! {a} adivinha o canto e para a cobrança de {b}!', 'O goleiro venceu o duelo! {a} pega o pênalti!'],
   CORTE: ['{a} afasta o perigo.', '{a} corta o cruzamento.', '{a} sobe mais que todo mundo e corta.', 'Tira daí, {a}!']
 };
 /* Narradores: cada um com o seu jeito. Os bordões foram escritos para o jogo; não são de nenhum narrador de verdade.
@@ -44,15 +45,15 @@ class Narrador {
   constructor(cfg) {
     this.j = {}; this.t = { CASA: cfg.casa.time.nome, FORA: cfg.fora.time.nome }; this.artilheiro = cfg.artilheiro; this.usos = {}; this.cache = {};
     this.cfg = cfg; this.estilo = ESTILOS[cfg.narrador] ? cfg.narrador : 'classico'; this.E = ESTILOS[this.estilo]; this.listas = {};
-    const TR = raiz.WFM.Transmissao; this.EM = TR ? TR.escolher(cfg) : null; /* a emissora do jogo traz os bordões dela (ver transmissao.js) */ for (const L of ['casa', 'fora']) cfg[L].time.jogadores.forEach(x => this.j[x.id] = x.nome);
+    const TR = raiz.WFM.Transmissao; this.EM = TR ? TR.escolher(cfg) : null; /* a emissora do jogo traz os bordões dela (ver transmissao.js) */ this.jog = {}; this.golsJ = {}; this.ctx = {}; this.classico = !!(cfg.regras && cfg.regras.classico); for (const L of ['casa', 'fora']) cfg[L].time.jogadores.forEach(x => { this.j[x.id] = x.nome; this.jog[x.id] = x; });
   }
   chave(e) {
     switch (e.tipo) {
       case 'GOL': return e.penalti ? 'GOL_PEN' : 'GOL';
-      case 'DEFESA': return e.resultado;
+      case 'DEFESA': return this.penDef && e.id === this.penDef.id + 1 ? 'PEN_DEFESA' : e.resultado;
       case 'CONFUSAO': return e.tipo;
       case 'FINALIZACAO': return e.resultado === 'GOL' || e.resultado === 'DEFENDIDO' || e.resultado === 'ANULADO' ? null : e.resultado === 'FORA' && e.xg >= .2 ? 'QUASE' : e.resultado;
-      case 'PENALTI': return e.resultado === 'GOL' || e.resultado === 'DEFENDIDO' ? null : e.nervo ? 'PEN_NERVO' : 'PEN_PERDIDO';
+      case 'PENALTI': if (e.resultado === 'DEFENDIDO') this.penDef = e; return e.resultado === 'GOL' || e.resultado === 'DEFENDIDO' ? null : e.nervo ? 'PEN_NERVO' : 'PEN_PERDIDO';
       case 'FALTA': return e.resultado === 'PENALTI' ? 'FALTA_PEN' : e.resultado === 'PERIGOSA' ? 'PERIGOSA' : null;
       case 'CARTAO': return e.resultado;
       case 'VAR': return e.resultado === 'REVISAO' ? 'VAR_' + e.lance : 'VAR_' + e.resultado;
@@ -64,16 +65,16 @@ class Narrador {
     return null;
   }
   frase(e) {
-    const EM = this.EM; if (e.tipo === 'PERIODO') return e.resultado === 'INICIO' && e.periodo === 1 ? (EM ? EM.INICIO + ' ' : '') + this.E.INICIO : e.resultado === 'FIM' ? this.E.FIM + (EM ? ' ' + EM.FIM : '') : e.resultado === 'INTERVALO' && e.periodo <= 2 && EM ? FRASE_PERIODO.INTERVALO + ' ' + EM.INTERVALO :e.resultado === 'INICIO' ? { 1: 'Bola rolando!', 2: 'Começa o segundo tempo!', 3: 'Começa a prorrogação!', 4: 'Últimos 15 minutos da prorrogação!' }[e.periodo] : e.resultado === 'INTERVALO' && e.periodo > 2 ? 'Fim do primeiro tempo da prorrogação.' : FRASE_PERIODO[e.resultado];
+    const EM = this.EM; if (e.tipo === 'PERIODO') return e.resultado === 'INICIO' && e.periodo === 1 ? (this.classico ? 'É clássico! ' : '') + (EM ? EM.INICIO + ' ' : '') + this.E.INICIO : e.resultado === 'FIM' ? this.E.FIM + (EM ? ' ' + EM.FIM : '') : e.resultado === 'INTERVALO' && e.periodo <= 2 && EM ? FRASE_PERIODO.INTERVALO + ' ' + EM.INTERVALO :e.resultado === 'INICIO' ? { 1: 'Bola rolando!', 2: 'Começa o segundo tempo!', 3: 'Começa a prorrogação!', 4: 'Últimos 15 minutos da prorrogação!' }[e.periodo] : e.resultado === 'INTERVALO' && e.periodo > 2 ? 'Fim do primeiro tempo da prorrogação.' : FRASE_PERIODO[e.resultado];
     if (e.tipo === 'TATICA') return `${this.t[e.time]} ${e.texto}.`;
     if (e.tipo === 'CONVERSA') return `${this.t[e.time]}: o técnico decide ${e.resultado} o time.`;
     if (e.tipo === 'DRIBLE' && e.finta && FINTA[e.finta]) return FINTA[e.finta][e.id % 2].replace('{a}', this.j[e.autor]).replace('{b}', this.j[e.alvo] || 'o marcador');
-    const k = this.chave(e); if (!k) return null;
-    let s = this.lista(k)[this.variante(e, k)].replace('{T}', this.t[e.time]).replace('{a}', this.j[e.autor]).replace('{m}', e.motivo || '').replace('{b}', this.j[e.alvo] || 'o adversário');
+    const k = this.chave(e); if (!k) return null; const alvo = k === 'PEN_DEFESA' ? this.penDef.autor : e.alvo;
+    let s = this.lista(k)[this.variante(e, k)].replace('{T}', this.t[e.time]).replace('{a}', this.j[e.autor]).replace('{m}', e.motivo || '').replace('{b}', this.j[alvo] || 'o adversário');
     if (e.tipo === 'GOL') {
       if (e.acrescimo) s = `Aos ${e.minuto}+${e.acrescimo}! ` + s;
       if (e.virou) s += ' É a virada!'; else if (e.empatou) s += ' Tudo igual!';
-      if (this.artilheiro === e.autor) s += ' É o artilheiro da temporada!';
+      if (this.artilheiro === e.autor) s += ' É o artilheiro da temporada!'; s += this.contexto(e);
       if (e.assistencia) s += ` Passe de ${this.j[e.assistencia]}.`;
       s += ` (${e.placar[0]} x ${e.placar[1]})`;
     }
@@ -81,6 +82,15 @@ class Narrador {
     if (e.tipo === 'SUBSTITUICAO' && e.motivo !== 'técnico') s += ` (${e.motivo})`;
     if (e.evitouDerrota) s += ' Defesa que valeu ponto!';
     return s;
+  }
+  contexto(e) { // o que torna este gol especial, só com o que a partida já sabe: gols dele no jogo, estreia, sequência, acréscimos e clássico
+    if (this.ctx[e.id] !== undefined) return this.ctx[e.id]; const id = e.autor, n = this.golsJ[id] = (this.golsJ[id] || 0) + 1, j = this.jog[id] || {}, C = this.cfg.contexto || {}, v = [], q = e.id % 3;
+    if (n === 2) v.push(['É o segundo dele no jogo!', 'Dobrou a conta: dois gols dele hoje!', 'De novo ele! Dois no jogo!'][q]); else if (n === 3) v.push(['HAT-TRICK! Três gols no mesmo jogo!', 'Três! Pode levar a bola para casa!', 'É hat-trick! Noite histórica!'][q]); else if (n > 3) v.push(`Já são ${n} gols dele nesta partida!`);
+    const gc = C.golsClube && C.golsClube[id]; if (gc === 0) v.push('É o primeiro gol dele com esta camisa!'); else if (j.jogos === 0 && n === 1) v.push('E logo na estreia!');
+    const sq = C.seqGols && C.seqGols[id]; if (sq >= 2 && n === 1) v.push(`É o ${sq + 1}º jogo seguido dele balançando a rede!`);
+    const dif = Math.abs(e.placar[0] - e.placar[1]); if (e.acrescimo && e.periodo >= 2 && dif <= 1) v.push(['No apagar das luzes!', 'Já nos acréscimos, quando ninguém esperava!', 'No último suspiro do jogo!'][q]);
+    if (this.classico && (n === 1 || e.virou)) v.push(['Gol em clássico vale em dobro!', 'Clássico é assim: quem faz vira herói!', 'Num clássico, esse gol fica na história!'][q]);
+    return this.ctx[e.id] = v.length ? ' ' + v.join(' ') : '';
   }
   lista(k) { // as frases do narrador aparecem alternadas com as gerais e com os bordões da emissora
     if (this.listas[k]) return this.listas[k]; const a = this.E.F[k] || [], em = this.EM && this.EM.F[k] || [], r = []; F[k].forEach((f, i) => { if (a.length) r.push(a[i % a.length]); if (em.length && i % 2 === 0) r.push(em[(i / 2) % em.length]); r.push(f); }); return this.listas[k] = r;

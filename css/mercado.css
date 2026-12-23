@@ -1,0 +1,87 @@
+/* MERCADO: selo da janela, mesa de negociação, busca, placar, conselhos da comissão, ligação do clube e quadro da TV */
+
+/* selo da janela */
+.jan-selo{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:.6rem 0 1rem;padding:.55rem .9rem;border-radius:12px;font-size:.95rem;border:2px solid;background:rgba(255,255,255,.04)}
+.jan-selo i{font-style:normal;font-size:1.3rem;line-height:1}
+.jan-selo b{font:800 1.05rem var(--titulo);letter-spacing:.04em;text-transform:uppercase}
+.jan-selo span{opacity:.9}
+.jan-aberta{border-color:#2fbf71;background:rgba(47,191,113,.12)}.jan-aberta b{color:#5fe39a}
+.jan-fechada{border-color:#e0524a;background:rgba(224,82,74,.1)}.jan-fechada b{color:#ff8a80}
+.jan-fecha{border-color:var(--ouro);background:linear-gradient(90deg,rgba(242,183,5,.25),rgba(224,82,74,.18));animation:jan-pisca 1.4s ease-in-out infinite}.jan-fecha b{color:var(--ouro)}
+.jan-selo.grande{font-size:1.05rem;padding:.8rem 1.1rem}.jan-selo.grande b{font-size:1.3rem}
+@keyframes jan-pisca{50%{box-shadow:0 0 0 4px rgba(242,183,5,.25)}}
+
+/* mesa de negociação */
+#modal>div:has(.neg2){max-width:54rem}
+.neg-passos{display:flex;gap:.4rem;list-style:none;padding:0;margin:0 0 .8rem;flex-wrap:wrap}
+.neg-passos li{flex:1;min-width:9rem;padding:.4rem .6rem;border-radius:8px;background:rgba(255,255,255,.06);font-weight:700;font-size:.85rem;color:#9fb2c2;text-align:center}
+.neg-passos li.on{background:var(--ouro);color:#14202c}.neg-passos li.ok{background:rgba(47,191,113,.25);color:#bff3d4}.neg-passos li.ok::before{content:'✓ '}
+.neg-topo{display:grid;grid-template-columns:9.5rem 1fr;gap:1rem;align-items:start}
+.neg-carta .carta{zoom:.8}
+.neg-dados p{margin:.15rem 0}.neg-nome{font-size:1.15rem}
+.neg-pac{display:grid;grid-template-columns:auto 1fr auto;gap:.5rem;align-items:center;margin:.5rem 0;font-size:.85rem}
+.neg-pac>i{display:block;height:.6rem;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
+.neg-pac>i>i{display:block;height:100%;background:#2fbf71}.neg-pac>i>i.m{background:var(--ouro)}.neg-pac>i>i.b{background:#e0524a}
+.neg-prazo{font-size:.85rem;color:#cfe0ec}
+.neg-chat{display:flex;flex-direction:column;gap:.35rem;margin:.6rem 0;max-height:12rem;overflow:auto;padding:.5rem;border-radius:10px;background:rgba(0,0,0,.22)}
+.bal{margin:0;max-width:85%;padding:.45rem .7rem;border-radius:12px 12px 12px 3px;background:#23405a;align-self:flex-start;font-size:.92rem}
+.bal small{display:block;font-size:.72rem;opacity:.75;font-weight:700}
+.bal.eu{align-self:flex-end;border-radius:12px 12px 3px 12px;background:#5a4a12}
+.neg-aviso{background:rgba(224,82,74,.18);border-left:4px solid #e0524a;padding:.4rem .7rem;border-radius:6px}
+.neg-h{margin:.8rem 0 .4rem;font:800 .95rem var(--titulo);text-transform:uppercase;letter-spacing:.06em}
+.neg-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:.6rem}
+.neg-form .campo{margin:0}.neg-form input,.neg-form select{width:100%}
+.neg-pede{background:rgba(76,201,255,.12);border-left:4px solid #4cc9ff;padding:.5rem .7rem;border-radius:6px;margin-top:.6rem}
+@media (max-width:640px){.neg-topo{grid-template-columns:1fr}.neg-carta{display:none}}
+
+/* busca e placar */
+.mk-filtros .campo{margin:0}.mk-marcas{margin:.6rem 0}.mk-marcas .campo{margin:0}
+.mk-band .fut-band{width:1.3rem;height:.87rem;vertical-align:-1px;border-radius:2px}
+.mk-tab td{vertical-align:middle}.mk-pag{justify-content:center;align-items:center;margin-top:.7rem}
+.mk-placar,.mk-gastos,.mk-negs{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.35rem}
+.mk-placar li{display:grid;grid-template-columns:auto auto auto 1fr auto;gap:.45rem;align-items:center;padding:.35rem .5rem;border-radius:8px;background:rgba(255,255,255,.04)}
+.mk-placar li i{font-style:normal;opacity:.6}.mk-placar span{display:flex;flex-direction:column;min-width:0}.mk-placar small{opacity:.75}
+.mk-placar strong{color:var(--ouro);white-space:nowrap}
+.mk-livre{font-size:.7rem;opacity:.7;text-transform:uppercase}
+.mk-gastos li{display:grid;grid-template-columns:auto 1fr auto auto;gap:.5rem;align-items:center}.mk-gastos small{opacity:.7}
+.mk-negs li{display:grid;grid-template-columns:1fr auto;gap:.2rem .6rem;align-items:center;padding:.45rem .6rem;border-radius:8px;background:rgba(255,255,255,.04)}
+.mk-negs li span{grid-column:1;font-size:.85rem;opacity:.85}.mk-negs li button{grid-row:1/3;grid-column:2}
+
+/* conselhos da comissão */
+.cons-lista{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.5rem}
+.cons-lista li{display:grid;grid-template-columns:auto 1fr auto;gap:.6rem;align-items:center;padding:.5rem .6rem;border-radius:10px;background:rgba(255,255,255,.04)}
+.cons-ico{font-size:1.4rem}.cons-lista p{margin:.1rem 0 0;font-size:.88rem;opacity:.9}
+@media (max-width:560px){.cons-lista li{grid-template-columns:auto 1fr}.cons-lista li button{grid-column:1/-1}}
+.cons-int{margin-top:.6rem;padding:.6rem .8rem;border-radius:10px;background:rgba(242,183,5,.1);border-left:4px solid var(--ouro)}.cons-int p{margin:.3rem 0}
+
+/* ligação do clube */
+.lig-tela{z-index:70;background:radial-gradient(circle at 50% 30%,var(--c1),#05090f 70%)}
+.lig-fone{width:min(26rem,94vw);min-height:min(40rem,92vh);display:flex;flex-direction:column;align-items:center;gap:.5rem;padding:1.4rem 1rem 1rem;border-radius:32px;background:rgba(6,12,20,.86);border:3px solid rgba(255,255,255,.14);box-shadow:0 20px 60px rgba(0,0,0,.6);text-align:center}
+.lig-chama{margin:0;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#bff3d4}
+.lig-esc{animation:lig-toca 1.6s ease-in-out infinite;margin-top:.6rem}.lig-tela.atendeu .lig-esc{animation:none;transform:scale(.6);margin:-1.2rem 0 -1rem}
+.lig-fone h2{margin:.2rem 0 0}.lig-quem{margin:0;opacity:.75}
+.lig-bts{margin-top:auto;display:flex;gap:2.5rem;justify-content:center;padding:1.2rem 0}
+.lig-bts button{width:5.2rem;height:5.2rem;border-radius:50%;border:0;font-weight:800;font-size:.85rem;color:#fff;cursor:pointer}
+.lig-sim{background:#2fbf71;animation:lig-pulsa 1.2s ease-in-out infinite}.lig-nao{background:#e0524a}
+.lig-conversa{flex:1;width:100%;display:flex;flex-direction:column;gap:.4rem;overflow:auto;max-height:18rem;padding:.4rem;text-align:left}
+.lig-esc-op{display:flex;flex-direction:column;gap:.4rem;width:100%}
+.lig-lista{display:flex;flex-direction:column;gap:.3rem;max-height:15rem;overflow:auto;text-align:left}
+.lig-j{display:grid;grid-template-columns:auto 1fr auto;gap:.1rem .5rem;align-items:center;padding:.4rem .5rem;border-radius:8px;background:rgba(255,255,255,.06);cursor:pointer}
+.lig-j input{grid-row:1/3}.lig-j span{grid-column:2;font-size:.78rem;opacity:.8}.lig-j i{grid-row:1/3;grid-column:3;font-style:normal;color:var(--ouro);font-size:.85rem}
+.lig-j:has(input:checked){outline:2px solid var(--ouro);background:rgba(242,183,5,.12)}
+@keyframes lig-toca{0%,100%{transform:rotate(0)}10%{transform:rotate(-8deg)}20%{transform:rotate(8deg)}30%{transform:rotate(-6deg)}40%{transform:rotate(0)}}
+@keyframes lig-pulsa{50%{box-shadow:0 0 0 12px rgba(47,191,113,.25)}}
+
+/* quadro MERCADO DA BOLA na TV */
+.mtv-quadro{border:6px solid #16283a;outline:2px solid var(--ouro);background:linear-gradient(140deg,#0f2e1f,#08111a 85%);border-radius:8px;padding:.8rem 1.4rem 1.8rem;min-width:min(36rem,94vw);margin-bottom:-1.6rem;text-align:left}
+.mtv-chapeu{margin:0;font:800 .9rem var(--titulo);letter-spacing:.2em;color:var(--ouro)}.mtv-quadro h2{margin:.1rem 0 .5rem}
+.mtv-lista{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.3rem}
+.mtv-lista li{display:grid;grid-template-columns:auto 1fr auto;gap:.6rem;align-items:center;padding:.3rem .5rem;background:rgba(255,255,255,.06);border-radius:6px;opacity:0;transform:translateX(-14px);animation:mtv-entra .45s ease forwards;animation-delay:calc(var(--i) * .35s + .9s)}
+.mtv-lista span{display:flex;flex-direction:column}.mtv-lista small{opacity:.75}.mtv-lista strong{color:var(--ouro);font:800 1.05rem var(--titulo)}
+.mtv-vazio{opacity:.8}
+.mercado-tv.fecha .mtv-quadro{outline-color:#e0524a}
+@keyframes mtv-entra{to{opacity:1;transform:none}}
+.tvg-mercado{display:flex;width:100%;background:#0a1622;border-top:2px solid var(--ouro);overflow:hidden;line-height:2.1rem;color:#fff}
+.tvg-mercado b{background:var(--ouro);color:#14202c;padding:0 .9rem;white-space:nowrap;z-index:1}
+.tvg-mercado p{margin:0;overflow:hidden;flex:1;white-space:nowrap}.tvg-mercado p span{display:inline-block;padding-left:100%;animation:letreiro 30s linear infinite}.tvg-mercado i{font-style:normal;font-weight:800}
+@media (prefers-reduced-motion:reduce){.jan-fecha,.lig-esc,.lig-sim{animation:none}.mtv-lista li{animation:none;opacity:1;transform:none}.tvg-mercado p span{animation:none;padding-left:.8rem}}

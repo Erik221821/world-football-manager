@@ -86,5 +86,48 @@ Object.assign(K, {
     const c = antes.config.call(this, C, jogo, op); for (const l of ['casa', 'fora']) { const t = this.time(C, jogo[l]), a = this.estrelaDe(t, 'aux'), n = this.estrelaDe(t, 'ana'); if (!a && !n) continue; c[l].time.jogadores.forEach(j => { if (a) j.forma = (j.forma === undefined ? 50 : j.forma) + a * 5; if (n && j.nervo) j.nervo = Math.round(j.nervo * (1 - .14 * n) * 100) / 100; }); } return c;
   }
 });
+
+/* ---------- conselhos da comissão: cada um traz a ação que o botão "Aplicar" faz ---------- */
+Object.assign(K, {
+  conselhosComissao(C, h, jogo) { // jogo: o próximo jogo (ou nada). Devolve [{ id, ico, tit, txt, acao, botao }]
+    const t = h && h.clube && this.time(C, h.clube); if (!t || C.fim) return []; if (jogo && jogo.casa !== t.id && jogo.fora !== t.id) jogo = null; const conf = C.taticas[t.id], v = [], add = (id, ico, tit, txt, acao, botao) => v.push({ id, ico, tit, txt, acao, botao });
+    const rival = jogo ? this.time(C, jogo.casa === t.id ? jogo.fora : jogo.casa) : null, A = this.auxiliar(C, h, rival);
+    if (jogo && rival && this.dicasRival) { const d = this.dicasRival(C, h, jogo); add('rival', '🧠', `Como jogar contra o ${rival.nome}`, `O forte deles é ${d.forte}; o ponto fraco é ${d.fraco}. ${d.plano}.`, { tipo: 'tatica', dados: d.tatica }, 'Aplicar o plano'); }
+    else if (A.plano) add('plano', '🧠', 'Plano para o próximo jogo', A.plano, { tipo: 'tatica', dados: A.tatica }, 'Aplicar a tática');
+    if (A.troca) add('formacao', '📐', `Mudar para o ${A.formacao}`, A.txtFormacao, { tipo: 'formacao', formacao: A.formacao }, `Usar o ${A.formacao}`);
+    const tit = conf.titulares ? conf.titulares.map(id => t.jogadores.find(j => j.id === id)).filter(Boolean) : [], fora = tit.filter(j => !M.disponivel(j));
+    if (fora.length) add('desfalque', '🚑', 'Desfalque na escalação', `${fora.map(j => `${j.nome} (${j.lesao > 0 ? 'machucado' : 'suspenso'})`).join(', ')} não pode${fora.length > 1 ? 'm' : ''} jogar.`, { tipo: 'escalar' }, 'Escalar o melhor time');
+    const can = this.cansados ? this.cansados(C, t) : []; if (can.length) add('cansaco', '🔋', 'Risco de lesão por cansaço', `${can.slice(0, 3).map(j => `${j.nome} (${Math.round(j.cond)}%)`).join(', ')} ${can.length > 1 ? 'estão' : 'está'} sem fôlego. Cansado se machuca mais.`, { tipo: 'poupar' }, 'Poupar e pôr reservas');
+    const triste = t.jogadores.filter(j => j.moral < 50 && j.papo !== C.temporada + '.' + C.data).sort((a, b) => a.moral - b.moral)[0]; if (triste) add('moral', '😟', `${triste.nome} está desanimado`, `Moral ${Math.round(triste.moral)}. Uma conversa agora evita que ele rende menos ou peça para sair.`, { tipo: 'conversa', j: triste.id }, 'Conversar com ele');
+    const pend = tit.filter(j => j.amarelos === 2 && M.disponivel(j))[0]; if (pend && jogo && jogo.comp === 'liga') add('amarelo', '🟨', `${pend.nome} está pendurado`, 'Mais um amarelo e ele fica fora do próximo jogo. Dá para poupar agora.', { tipo: 'poupar' }, 'Poupar os cansados');
+    if (A.contratar && A.contratar[0]) { const j = this.jogador(C, A.contratar[0].id); if (j) add('comprar', '🛒', `Contratar ${j.nome}`, `${A.contratar[0].txt} Preço: ${this.dinheiro(A.contratar[0].preco)}.`, { tipo: 'comprar', j: j.id }, 'Negociar'); }
+    if (A.vender && A.vender[0]) { const j = this.jogador(C, A.vender[0].id); if (j && !j.venda) add('vender', '💸', `Vender ${j.nome}`, A.vender[0].txt, { tipo: 'vender', j: j.id }, 'Pôr à venda'); }
+    if (A.subir && A.subir[0]) { const j = this.jogador(C, A.subir[0].id); if (j) add('base', '🌱', `Subir ${j.nome} da base`, `${j.idade} anos. ${A.subir[0].txt}`, { tipo: 'subir', j: j.id }, 'Subir ao profissional'); }
+    return v.slice(0, 8);
+  },
+  aplicarConselho(C, h, c) { // devolve { msg } ou { abrir: id } (a tela abre a negociação)
+    const t = this.time(C, h.clube), conf = C.taticas[t.id], a = c.acao || {}, j = a.j && this.jogador(C, a.j);
+    if (a.tipo === 'tatica') { Object.assign(conf.tatica, a.dados); return { msg: 'Plano da comissão aplicado na sua tática.' }; }
+    if (a.tipo === 'formacao') { conf.formacao = a.formacao; conf.titulares = null; return { msg: `Formação trocada para ${a.formacao}, com o melhor time escalado.` }; }
+    if (a.tipo === 'escalar') { conf.titulares = null; return { msg: 'Pronto: o melhor time disponível está escalado.' }; }
+    if (a.tipo === 'poupar') { const k = this.poupar(C, t); return { msg: k ? `${k} titular${k > 1 ? 'es descansam' : ' descansa'} no próximo jogo.` : 'Não há reservas descansados nessas posições.' }; }
+    if (a.tipo === 'conversa' && j) { j.moral = M.clamp(Math.round(j.moral + 8), 0, 100); j.papo = C.temporada + '.' + C.data; return { msg: `Boa conversa: ${j.nome} ficou mais animado.` }; }
+    if (a.tipo === 'vender' && j) { const nega = this.recusaSair && this.recusaSair(t, j); if (nega) return { msg: nega }; j.venda = Math.round(this.valor(j) * 1.1) || 1; return { msg: `${j.nome} está à venda por ${this.dinheiro(j.venda)}.` }; }
+    if (a.tipo === 'subir' && j) { const e = this.promover(C, t, j); return { msg: e || `${j.nome} subiu ao time principal.` }; }
+    if (a.tipo === 'comprar' && j) return { abrir: j.id };
+    return { msg: 'Nada a fazer.' };
+  },
+  conselhoIntervalo(o) { // o = { meus, deles, posse, fin, finDeles, noAlvo, tatica, min }: até 3 conselhos com a tática para aplicar
+    const t = { mentalidade: 0, pressao: 0, ritmo: 0, linha: 0, ...(o.tatica || {}) }, s = o.meus - o.deles, v = [], add = (ico, txt, dados) => { if (v.length < 3 && Object.keys(dados).some(k => dados[k] !== t[k])) v.push({ ico, txt, dados }); }, m = (k, d) => M.clamp((t[k] || 0) + d, -1, 1);
+    if (s < 0) add('🔥', `Estamos perdendo por ${-s}. Vamos para cima: time mais ofensivo e pressão alta.`, { mentalidade: m('mentalidade', 1), pressao: m('pressao', 1) });
+    if (s === 1) add('🛡️', 'Ganhamos por um gol. Dá para segurar: linha mais atrás e sem pressa.', { linha: m('linha', -1), ritmo: m('ritmo', -1) });
+    if (s >= 2) add('🧊', 'Jogo controlado. Toque a bola, gaste o tempo e não tome contra-ataque.', { mentalidade: m('mentalidade', -1), ritmo: m('ritmo', -1) });
+    if (o.posse !== undefined && o.posse < 44) add('🎛️', `Eles ficaram com a bola (${100 - o.posse}% de posse). Pressione a saída deles.`, { pressao: m('pressao', 1) });
+    if ((o.finDeles || 0) >= (o.fin || 0) + 4) add('🧱', `Eles chutaram ${o.finDeles} vezes contra ${o.fin || 0} nossas. Linha mais atrás para fechar espaço.`, { linha: m('linha', -1) });
+    if (s <= 0 && o.posse !== undefined && o.posse >= 56 && (o.noAlvo || 0) <= 1) add('⚡', 'Temos a bola, mas não chegamos. Acelere o ritmo e ataque mais.', { ritmo: m('ritmo', 1), mentalidade: m('mentalidade', s < 0 ? 1 : 0) });
+    if (!v.length && s === 0) add('➡️', 'Empate. Mais ritmo para buscar o gol, sem desmontar a defesa.', { ritmo: m('ritmo', 1) });
+    return v;
+  }
+});
 if (typeof module !== 'undefined' && module.exports) module.exports = K;
 })(typeof window !== 'undefined' ? window : globalThis);

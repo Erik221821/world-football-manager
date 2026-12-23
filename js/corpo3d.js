@@ -127,7 +127,7 @@ vec3 roupa(out float pl) { vec3 p = vRest; float az = abs(p.z), y = p.y; pl = 0.
     b.ancorado = true;
   },
   moverModelo(b) { // copia a pose do boneco para os ossos do modelo
-    const d = DEC, c = b.corpo, W = d.W, Pw = d.Pw, os = b.mod, dt = this.dtp || 0; b.alS = (b.alS || 0) + ((b.alc || 0) - (b.alS || 0)) * (dt ? Math.min(1, dt * 12) : 1); b.alc = 0; const al = b.alS, cheio = !!(b.anim && b.anim.k > .999 && al <= .01 && CLI); qC.copy(c.quaternion); // cheio: a animação de captura manda em tudo, então braços e pernas do boneco nem são calculados qP.multiplyQuaternions(qC, b.tronco.quaternion); qR.multiplyQuaternions(qP, b.cabeca.quaternion);
+    const d = DEC, c = b.corpo, W = d.W, Pw = d.Pw, os = b.mod, dt = this.dtp || 0; b.alS = (b.alS || 0) + ((b.alc || 0) - (b.alS || 0)) * (dt ? Math.min(1, dt * 12) : 1); b.alc = 0; const al = b.alS, cheio = !!(b.anim && b.anim.k > .999 && al <= .01 && CLI && !(b.pedeW > .01)); qC.copy(c.quaternion); qP.multiplyQuaternions(qC, b.tronco.quaternion); qR.multiplyQuaternions(qP, b.cabeca.quaternion); // cheio: a animação de captura manda em tudo, então braços e pernas do boneco nem são calculados
     for (let i = 0; i < 2 && !cheio; i++) { qL[i].multiplyQuaternions(qC, b.pernas[i].quaternion); qK[i].multiplyQuaternions(qL[i], b.joelhos[i].quaternion); qF[i].multiplyQuaternions(qK[i], b.pes[i].quaternion); qA[i].multiplyQuaternions(qP, b.bracos[i].quaternion); qE[i].multiplyQuaternions(qA[i], b.cotovelos[i].quaternion);
       if (al > .01) mao[i].set(0, CINTURA, 0).applyQuaternion(qC).add(c.position).add(v1.set(0, 1.405 - CINTURA, i ? .25 : -.25).applyQuaternion(qP)).add(v2.set(0, -.28, 0).applyQuaternion(qA[i])).add(v3.set(0, -.205, 0).applyQuaternion(qE[i])); // o punho que põe a palma onde ficava a luva do boneco antigo
       jRig[i].set(0, -COXA, 0).applyQuaternion(qL[i]); v1.set(0, -CANELA, 0).applyQuaternion(qK[i]); alvo[i].set(0, QUADRIL, i ? .095 : -.095).applyQuaternion(qC).add(c.position).add(jRig[i]).add(v1).add(d.dPe[i]); }
@@ -157,7 +157,7 @@ vec3 roupa(out float pl) { vec3 p = vRest; float az = abs(p.z), y = p.y; pl = 0.
       if (s >= 0) { const o = s * 4; qX.set(AC[o], AC[o + 1], AC[o + 2], AC[o + 3]).normalize(); }
       if (p < 0) { if (s >= 0) qX.premultiply(qY); else qX.copy(W[j]); Wb[j].slerpQuaternions(W[j], qX, k); Pb[j].copy(Pw[j]); Pb[j].y -= b.corpo.position.y * k; } // a altura do quadril vem da animação
       else if (s < 0 && d.tipo[j] === 0) { Wb[j].multiplyQuaternions(Wb[p], d.lq[j]); Pb[j].copy(d.lp[j]).applyQuaternion(Wb[p]).add(Pb[p]); } // dedos: seguem a mão, sem conta a mais
-      else { const m = s < 0 ? 0 : j === CLI.mHead || j === CLI.mNeck ? k * .55 : k; let lp; // a cabeça guarda um pouco do olhar para a bola
+      else { const ty = d.tipo[j], m = s < 0 ? 0 : j === CLI.mHead || j === CLI.mNeck ? k * .55 : b.pedeW > .01 && d.lado[j] === 1 && (ty === 6 || ty === 7 || ty === 11) ? k * (1 - b.pedeW) : k; let lp; // a cabeça guarda um pouco do olhar para a bola
         if (m > .999) lp = qX; else { lp = qZ.copy(W[p]).invert().multiply(W[j]); if (m > 0) lp.slerp(qX, m); } // giro do osso em relação ao pai: o da animação, o do boneco ou a mistura
         vP.copy(d.lp[j]); if (j === CLI.iPel) vP.lerp(vQ.set(AP[0], AP[1], AP[2]), k); // fora o quadril, a distância até o pai é fixa
         Wb[j].multiplyQuaternions(Wb[p], lp); Pb[j].copy(vP).applyQuaternion(Wb[p]).add(Pb[p]); if (j === CLI.iPel) Pb[j].y -= chao * k; }
@@ -210,11 +210,21 @@ vec3 roupa(out float pl) { vec3 p = vRest; float az = abs(p.z), y = p.y; pl = 0.
     if (gk) { braco(0, .34, .4, .85); braco(1, -.34, .4, .85); c.position.y += Math.abs(Math.sin(t * 3)) * .012; }
     const B = b.gol && this.bolaJogo, tem = B && B.z > .45 && B.z < 1.75 && Math.hypot(B.x - a.x, B.y - a.y) < .95 && Math.hypot(B.vx || 0, B.vy || 0) < 1; if (tem && !a.acao) { this.maos(b, B, braco, 1); N.rotation.z -= .12; } // bola nas mãos
     const perdeu = !a.acao && !b.gol && this.perdeu && a.id === this.perdeu.id && this.t > this.perdeu.de && this.t < this.perdeu.ate, ac = perdeu ? 'cabeca' : a.acao, ta = perdeu ? this.t - this.perdeu.de : a.ta, id = b.h, pe = b.pe, o = 1 - pe, s = pe ? 1 : -1, dom = this.relJogo !== undefined && a.tDom !== undefined ? this.relJogo - a.tDom : 9;
-    if (!ac && !b.gol && this.donoBola === a && dom >= 0 && dom < .34) { const q = Math.sin(Math.PI * dom / .34); perna(pe, .5 * q - .05, -.55 * q - .1, undefined, -.35 * q); R.rotation.z -= .1 * q; N.rotation.z += .3 * q; braco(o, (o ? -1 : 1) * .55 * q, .35, .5); } // domínio: amortece a bola com o pé
+    const zd = a.zDom || 0, tipoD = zd > 1.55 ? 'cabeca' : zd > 1 ? 'peito' : zd > .42 ? 'coxa' : 'pe', durD = tipoD === 'pe' ? .34 : .5, domina = !ac && !b.gol && this.donoBola === a && dom >= 0 && dom < durD;
+    if (domina) { const q = Math.sin(Math.PI * dom / durD); // domínio: o corpo vai ao encontro da bola na altura em que ela chega e amortece
+      if (tipoD === 'peito') { R.rotation.z += .42 * q; N.rotation.z = -.42 * q; c.position.y -= .05 * q; braco(0, 1.05 * q + .1, -.15 * q + .05, .45); braco(1, -1.05 * q - .1, -.15 * q + .05, .45); perna(0, .18 * q, -.4 * q - .06); perna(1, .1 * q, -.34 * q - .06); } // peito estufado, tronco para trás, olho na bola
+      else if (tipoD === 'coxa') { perna(pe, 1.3 * q - .05, -1.45 * q - .1, undefined, -.3 * q); perna(o, -.06, -.22 * q - .08); R.rotation.z -= .05 * q; N.rotation.z = -.45 * q; braco(o, (o ? -1 : 1) * .6 * q, .4, .5); braco(pe, (pe ? -1 : 1) * .45 * q, .3, .4); c.position.y -= .03 * q; } // a coxa sobe e recua com a bola
+      else if (tipoD === 'cabeca') { const h = Math.sin(Math.PI * lim(dom / .32, 0, 1)); c.position.y += .16 * h; N.rotation.z = mix(.35, -.25, suave(.05, .25, dom)) * q; R.rotation.z += .12 * q; braco(0, .5 * q + .1, .6, .7); braco(1, -.5 * q - .1, .6, .7); perna(0, .2 * h, -.5 * h - .06); perna(1, .1 * h, -.4 * h - .06); } // ajeita de cabeça
+      else { perna(pe, .5 * q - .05, -.55 * q - .1, undefined, -.35 * q); R.rotation.z -= .1 * q; N.rotation.z += .3 * q; braco(o, (o ? -1 : 1) * .55 * q, .35, .5); } } // no pé
+    b.pedeW = (b.pedeW || 0) + ((a.pede && !ac && !b.gol && !a.papel ? 1 : 0) - (b.pedeW || 0)) * (dt > 0 ? Math.min(1, dt * 7) : 1); if (a.pede) b.pedeT = a.pede;
+    if (b.pedeW > .01 && !ac && !b.gol) { const w = b.pedeW, P0 = PEDE_BRACO[b.pedeT] || PEDE_BRACO.pe, Aq = A[1].rotation, Qq = Q[1].rotation, onda = b.pedeT === 'cruza' || b.pedeT === 'pe' ? Math.sin(t * 7 + id) * (b.pedeT === 'cruza' ? .28 : .1) : 0; // pede a bola: braço no alto, apontando para onde quer
+      Aq.set(mix(Aq.x, P0[0], w), Aq.y, mix(Aq.z, P0[1] + onda, w)); Qq.set(Qq.x, mix(Qq.y, 0, w), mix(Qq.z, P0[2], w)); N.rotation.z += .1 * w; }
     if (ac === 'chuta') { // corpo abre, perna passa e o braço contrário equilibra
       const q = lim(ta / .5, 0, 1), f = a.forca === undefined ? .85 : a.forca, sobe = suave(0, .42, q), fim = suave(.5, 1, q), alto = sobe * (1 - fim); perna(pe, -.25 + (1.15 + .6 * f) * alto - .05 * fim, -.62 * (1 - sobe) - .5 * fim - .08, undefined, -.5 * (1 - fim)); perna(o, -.08 - .25 * alto, -.22 - .12 * alto, undefined, -.25 * alto * f);
-      c.position.y = -.03 + .07 * Math.sin(Math.PI * q) * f; c.rotation.x = -s * .17 * (1 - fim) * f; R.rotation.set(0, s * mix(.42, -.5, sobe) * (1 - fim) * f, mix(.1, -.32, sobe) * f * (1 - fim * .7)); braco(o, -s * -1.15 * (1 - fim * .7) * f - s * -.12, mix(-.5, 1.05, sobe) * f, .35); braco(pe, -s * .5, mix(.3, -.95, sobe) * f, .3); N.rotation.set(0, -R.rotation.y * .7, -.3 * (1 - fim));
-    } else if (ac === 'cabeceia') { const q = lim(ta / .6, 0, 1), g = suave(0, .3, q), salto = Math.sin(Math.PI * mix(.38, 1, q)); c.position.y = salto * .58 - .02; R.rotation.set(0, 0, mix(.42, -.55, g) * (1 - suave(.6, 1, q))); N.rotation.set(0, 0, mix(.3, -.45, g)); perna(0, mix(-.5, .35, g) * salto, -1.25 * salto, .12, -.6); perna(1, mix(-.35, .15, g) * salto, -1.05 * salto, -.12, -.6); braco(0, .95, mix(.9, -.5, g), .9); braco(1, -.95, mix(.9, -.5, g), .9); }
+      c.position.y = -.03 + .07 * Math.sin(Math.PI * q) * f; c.rotation.x = -s * .17 * (1 - fim) * f; R.rotation.set(0, s * mix(.42, -.5, sobe) * (1 - fim) * f, mix(.1, -.32, sobe) * f * (1 - fim * .7)); braco(o, -s * -1.15 * (1 - fim * .7) * f - s * -.12, mix(-.5, 1.05, sobe) * f, .35); braco(pe, -s * .5, mix(.3, -.95, sobe) * f, .3); N.rotation.set(0, -R.rotation.y * .7, -.3 * (1 - fim)); const vo = (a.zDom || 0) > .45 && dom >= 0 && dom < .7 ? lim(((a.zDom || 0) - .3) / .9, 0, 1) : 0; if (vo) { P[pe].rotation.z += .85 * vo * alto; c.rotation.x -= s * .38 * vo * alto; c.position.y += .04 * vo * alto; }
+    } else if (ac === 'cabeceia') { const pu = a.pulo === undefined ? .75 : a.pulo, sb = Math.sin(Math.PI * lim(ta / .46, 0, 1)), ag = ta < .08 ? Math.sin(Math.PI * ta / .08) * .5 : 0, g = suave(.15, .27, ta), fim = suave(.34, .6, ta); c.position.y = sb * (.22 + .42 * pu) - .06 * ag; R.rotation.set(0, 0, mix(.4, -.55, g) * (1 - fim)); N.rotation.set(0, 0, mix(.38, -.5, g) * (1 - fim * .7)); perna(0, mix(-.45, .35, g) * sb + .3 * ag, -1.2 * sb - .35 * ag - .05, .12, -.6 * sb); perna(1, mix(-.3, .15, g) * sb + .3 * ag, -1 * sb - .35 * ag - .05, -.12, -.6 * sb); braco(0, 1.15, mix(.45, -.35, g), .8); braco(1, -1.15, mix(.45, -.35, g), .8); }
+    else if (ac === 'pegaAlto' || ac === 'soca') { const sobe = lim(((a.zPega || 2) - 1.85) / 1.1, 0, .6), q = Math.sin(Math.PI * lim(ta / .55, 0, 1)), e = suave(0, .12, ta); c.position.y = sobe * q + .02; perna(0, .55 * q, -.9 * q - .05, .1, -.4 * q); perna(1, -.1 * q, -.35 * q - .05, -.1, -.3 * q); R.rotation.z = .1 * q; N.rotation.z = .3 * q; // goleiro sobe na bola alta: agarra lá em cima ou soca
+      if (ac === 'soca') { braco(1, -.15, mix(1.2, 2.9, e), mix(1.4, .05, e), 0); braco(0, .25, 1.4, .9); } else if (B && Math.hypot(B.x - a.x, B.y - a.y) < 2.2) this.maos(b, B, braco, Math.min(1, ta * 6)); else { braco(0, .14, 2.8 * e, .25); braco(1, -.14, 2.8 * e, .25); } }
     else if (ac === 'comemora' && this.festaGol(a, b, sp, ta, { braco, perna, c, R, N })) { /* artilheiro e abraço em grupo */ }
     else if (ac === 'cabeca') { const e = suave(0, .3, ta); braco(0, .45, .1 + 2.3 * e, 1.8 * e, -.7 * e); braco(1, -.45, .1 + 2.3 * e, 1.8 * e, .7 * e); N.rotation.z = .35 * e; R.rotation.z = .06 * e; } // perdeu a chance: mãos na cabeça
     else if (ac === 'comemora') {
@@ -255,7 +265,7 @@ vec3 roupa(out float pl) { vec3 p = vRest; float az = abs(p.z), y = p.y; pl = 0.
       else if (a.ginga === 'caneta') { R.rotation.z = -.22 * f; perna(pe, .95 * f, -.2); c.rotation.x = l * .22 * Math.sin(Math.min(1, q / .4) * Math.PI); }
     }
     if (b.cartao) b.cartao.visible = ac === 'cartao';
-    this.suavizar(b, a); if (b.mod) { this.animar(b, a, ac, ta, sp, frente, dt, t, !ac && !b.gol && this.donoBola === a && dom >= 0 && dom < .34); this.moverModelo(b); }
+    this.suavizar(b, a); if (b.mod) { this.animar(b, a, ac, ta, sp, frente, dt, t, domina); this.moverModelo(b); }
   },
   maos(b, B, braco, peso, abre) { // leva as duas luvas até a bola, dobrando o cotovelo: vale em pé, no salto e no chão
     b.alc = Math.max(b.alc || 0, peso === undefined ? 1 : peso); // o modelo, de braço mais curto, usa isto para a mão chegar à bola
@@ -340,6 +350,7 @@ const POSES = {
   orienta({ braco, ta, id }) { const q = Math.sin(ta * 2.6 + id); braco(0, .5, .9 + q * .4, .6); braco(1, -.6, 1.1 - q * .5, .7); }
 };
 L3.POSES = POSES;
+const PEDE_BRACO = { pe: [-.25, 2.7, .25], frente: [-.1, 2.05, .05], lanca: [-.12, 2.95, .05], cruza: [-.3, 2.6, .3], tabela: [-.15, 1.55, .05] }; // braço direito de quem pede a bola
 
 // ---------- arbitragem dentro de campo ----------
 const ROUPA = { camisa: '#f4d03a', detalhe: '#15181d', calcao: '#15181d', meia: '#15181d', gol: '#f4d03a' }, ROUPAS = [ROUPA, { ...ROUPA, camisa: '#23b5c4' }, { ...ROUPA, camisa: '#1c2026', detalhe: '#e8e8e8' }, { ...ROUPA, camisa: '#e0476b' }];

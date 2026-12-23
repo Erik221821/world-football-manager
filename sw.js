@@ -1,6 +1,6 @@
 /* App instalável: guarda os arquivos do jogo no aparelho para abrir rápido e sem internet.
    Com internet pega sempre a versão nova (e guarda); sem internet usa o que está guardado. A sala pela internet (peerjs) nunca passa por aqui. */
-const CAIXA = 'wfm-v1';
+const CAIXA = 'wfm-v2'; // v2: 3D carregado depois do menu (js/carregador.js) e tela cheia (js/tela-cheia.js)
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CAIXA).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './img/app-192.png']).catch(() => {}))); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CAIXA).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

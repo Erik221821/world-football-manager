@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="css/carreira-fifa.css">
 <link rel="stylesheet" href="css/vida-jogador.css">
 <link rel="stylesheet" href="css/transmissao.css">
+<link rel="stylesheet" href="css/mercado.css">
 </head>
 <body>
 <div id="app"></div>
@@ -24,109 +25,139 @@
 <div id="aviso" role="status" aria-live="polite"></div>
 <noscript>O jogo precisa de JavaScript ativado no navegador.</noscript>
 
+<!-- Todos com defer: baixam juntos e rodam na ordem, depois da página montada.
+     Os de type="text/x-depois" (o 3D) entram pelo js/carregador.js logo depois do app.js, na mesma ordem. -->
+<script defer src="js/tela-cheia.js"></script>
 <!-- motor e regras (sem tela) -->
-<script src="js/motor.js"></script>
-<script src="js/dados.js"></script>
-<script src="js/mundo-divisoes.js"></script>
-<script src="js/mundo.js"></script>
-<script src="js/talento.js"></script>
-<script src="js/mundo-tecnicos.js"></script>
-<script src="js/selecoes.js"></script>
-<script src="js/selecoes-mundo.js"></script>
-<script src="js/penaltis.js"></script>
-<script src="js/config-competicoes.js"></script>
-<script src="js/carreira.js"></script>
-<script src="js/copas.js"></script>
-<script src="js/vida.js"></script>
-<script src="js/trofeus.js"></script>
-<script src="js/elenco.js"></script>
-<script src="js/gestao.js"></script>
-<script src="js/identidade.js"></script>
-<script src="js/marcas.js"></script>
-<script src="js/instituicao.js"></script>
-<script src="js/vestiario.js"></script>
-<script src="js/datafifa.js"></script>
-<script src="js/legado.js"></script>
-<script src="js/treinadores.js"></script>
-<script src="js/diretoria.js"></script>
-<script src="js/premios.js"></script>
-<script src="js/jogador.js"></script>
-<script src="js/empresario.js"></script>
-<script src="js/comissao.js"></script>
-<script src="js/craque.js"></script>
-<script src="js/vida-jogador.js"></script>
-<script src="js/leilao.js"></script>
-<script src="js/goleiro.js"></script>
-<script src="js/futsal.js"></script>
-<script src="js/futsal-nomes.js"></script>
-<script src="js/futsal-liga.js"></script>
-<script src="js/mundo-aberto.js"></script>
-<script src="js/arcade.js"></script>
-<script src="js/auxiliar-jogo.js"></script>
-<script src="js/arcade-rede.js"></script>
-<script src="js/rede-dados.js"></script>
-<script src="js/reprodutor.js"></script>
-<script src="js/coreografia.js"></script>
-<script src="js/transmissao.js"></script>
-<script src="js/narrador.js"></script>
-<script src="js/calibragem.js"></script>
-<script src="js/testes.js"></script>
+<script defer src="js/motor.js"></script>
+<script defer src="js/dados.js"></script>
+<script defer src="js/mundo-divisoes.js"></script>
+<script defer src="js/mundo.js"></script>
+<script defer src="js/talento.js"></script>
+<script defer src="js/mundo-tecnicos.js"></script>
+<script defer src="js/selecoes.js"></script>
+<script defer src="js/selecoes-mundo.js"></script>
+<script defer src="js/penaltis.js"></script>
+<script defer src="js/config-competicoes.js"></script>
+<script defer src="js/carreira.js"></script>
+<script defer src="js/copas.js"></script>
+<script defer src="js/vida.js"></script>
+<script defer src="js/trofeus.js"></script>
+<script defer src="js/elenco.js"></script>
+<script defer src="js/gestao.js"></script>
+<script defer src="js/identidade.js"></script>
+<script defer src="js/marcas.js"></script>
+<script defer src="js/instituicao.js"></script>
+<script defer src="js/vestiario.js"></script>
+<script defer src="js/datafifa.js"></script>
+<script defer src="js/legado.js"></script>
+<script defer src="js/treinadores.js"></script>
+<script defer src="js/diretoria.js"></script>
+<script defer src="js/premios.js"></script>
+<script defer src="js/jogador.js"></script>
+<script defer src="js/empresario.js"></script>
+<script defer src="js/comissao.js"></script>
+<script defer src="js/craque.js"></script>
+<script defer src="js/vida-jogador.js"></script>
+<script defer src="js/impulsos.js"></script>
+<script defer src="js/acessorios.js"></script>
+<script defer src="js/vida-extras.js"></script>
+<script defer src="js/metas-partida.js"></script>
+<script defer src="js/arvore-estilo.js"></script>
+<script defer src="js/aposentadoria.js"></script>
+<script defer src="js/rede-social.js"></script>
+<script defer src="js/copa-amigos.js"></script>
+<script defer src="js/leilao.js"></script>
+<script defer src="js/mercado.js"></script>
+<script defer src="js/ligacoes.js"></script>
+<script defer src="js/goleiro.js"></script>
+<script defer src="js/goleiro-anim.js"></script>
+<script defer src="js/futsal.js"></script>
+<script defer src="js/futsal-nomes.js"></script>
+<script defer src="js/futsal-liga.js"></script>
+<script defer src="js/mundo-aberto.js"></script>
+<script defer src="js/arcade.js"></script>
+<script defer src="js/auxiliar-jogo.js"></script>
+<script defer src="js/arcade-rede.js"></script>
+<script defer src="js/rede-dados.js"></script>
+<script defer src="js/reprodutor.js"></script>
+<script defer src="js/coreografia.js"></script>
+<script defer src="js/transmissao.js"></script>
+<script defer src="js/narrador.js"></script>
+<script defer src="js/calibragem.js"></script>
+<script defer src="js/testes.js"></script>
+<script defer src="js/testes-extras.js"></script>
+<script defer src="js/testes-mercado.js"></script>
+<script defer src="js/testes-atleta.js"></script>
+<script defer src="js/testes-arcade.js"></script>
 <!-- telas -->
-<script src="js/visual.js"></script>
-<script src="js/escudos.js"></script>
-<script src="js/retrato.js"></script>
-<script src="js/carreira-fifa.js"></script>
-<script src="js/cofre.js"></script>
-<script src="js/saves.js"></script>
-<script src="js/ordenar.js"></script>
-<script src="lib/sons-dados.js"></script>
-<script src="js/som.js"></script>
-<script src="js/vaia.js"></script>
-<script src="js/classicos.js"></script>
-<script src="js/musica.js"></script>
-<script src="js/grito.js"></script>
-<script src="js/festas.js"></script>
-<script src="js/tacas.js"></script>
-<script src="js/voz.js"></script>
-<script src="js/gravacoes.js"></script>
-<script src="js/tv.js"></script>
-<script src="js/leitor2d.js"></script>
-<script src="js/penaltis-tela.js"></script>
-<!-- 3D opcional: apagar estas duas linhas desliga o 3D sem afetar o resto -->
-<script src="lib/three.min.js"></script>
-<script src="js/leitor3d.js"></script>
-<script src="lib/modelos-dados.js"></script>
-<script src="js/estadio3d.js"></script>
-<script src="lib/boneco-dados.js"></script>
-<script src="lib/animacoes-dados.js"></script>
-<script src="js/corpo3d.js"></script>
-<script src="js/bola3d.js"></script>
-<script src="js/torcida3d.js"></script>
-<script src="lib/texturas-dados.js"></script>
-<script src="js/graficos3d.js"></script>
-<script src="js/fogos3d.js"></script>
-<script src="js/cerimonia3d.js"></script>
-<script src="js/entrada3d.js"></script>
-<script src="js/viagem3d.js"></script>
-<script src="js/chegada3d.js"></script>
-<script src="js/arcade-tela.js"></script>
-<script src="js/tv-graficos.js"></script>
-<script src="js/painel-fifa.js"></script>
-<script src="js/controle-pad.js"></script>
-<script src="js/entrada.js"></script>
-<script src="js/taca-cena.js"></script>
-<script src="js/telas-extra.js"></script>
-<script src="js/jogador-tela.js"></script>
-<script src="js/craque-tela.js"></script>
-<script src="js/vida-jogador-tela.js"></script>
-<script src="js/leilao-tela.js"></script>
-<script src="js/controles.js"></script>
-<script src="js/futsal-tela.js"></script>
-<script src="js/mundo-aberto-tela.js"></script>
-<script src="lib/qrcode.js"></script>
-<script src="lib/peerjs.min.js"></script>
-<script src="js/rede.js"></script>
-<script src="js/app.js"></script>
+<script defer src="js/visual.js"></script>
+<script defer src="js/escudos.js"></script>
+<script defer src="js/retrato.js"></script>
+<script defer src="js/carreira-fifa.js"></script>
+<script defer src="js/cofre.js"></script>
+<script defer src="js/saves.js"></script>
+<script defer src="js/ordenar.js"></script>
+<script defer src="lib/sons-dados.js"></script>
+<script defer src="js/som.js"></script>
+<script defer src="js/vaia.js"></script>
+<script defer src="js/classicos.js"></script>
+<script defer src="js/musica.js"></script>
+<script defer src="js/grito.js"></script>
+<script defer src="js/festas.js"></script>
+<script defer src="js/tacas.js"></script>
+<script defer src="js/voz.js"></script>
+<script defer src="js/gravacoes.js"></script>
+<script defer src="js/tv.js"></script>
+<script defer src="js/leitor2d.js"></script>
+<script defer src="js/penaltis-tela.js"></script>
+<!-- 3D opcional (carregado depois do menu, ver js/carregador.js): apagar as linhas de three.min.js e leitor3d.js desliga o 3D sem afetar o resto -->
+<script type="text/x-depois" src="lib/three.min.js"></script>
+<script type="text/x-depois" src="js/leitor3d.js"></script>
+<script type="text/x-depois" src="lib/modelos-dados.js"></script>
+<script type="text/x-depois" src="js/estadio3d.js"></script>
+<script type="text/x-depois" src="lib/boneco-dados.js"></script>
+<script type="text/x-depois" src="lib/animacoes-dados.js"></script>
+<script type="text/x-depois" src="js/corpo3d.js"></script>
+<script type="text/x-depois" src="js/bola3d.js"></script>
+<script type="text/x-depois" src="js/torcida3d.js"></script>
+<script type="text/x-depois" src="lib/texturas-dados.js"></script>
+<script type="text/x-depois" src="js/graficos3d.js"></script>
+<script type="text/x-depois" src="js/banco3d.js"></script>
+<script type="text/x-depois" src="js/torcida-organizada.js"></script>
+<script type="text/x-depois" src="js/fogos3d.js"></script>
+<script type="text/x-depois" src="js/cerimonia3d.js"></script>
+<script type="text/x-depois" src="js/entrada3d.js"></script>
+<script type="text/x-depois" src="js/viagem3d.js"></script>
+<script type="text/x-depois" src="js/chegada3d.js"></script>
+<script defer src="js/arcade-tela.js"></script>
+<script defer src="js/botoes-ajuste.js"></script>
+<script defer src="js/modo-foto.js"></script>
+<script defer src="js/ajustes-jogo.js"></script>
+<script defer src="js/treino.js"></script>
+<script defer src="js/tv-graficos.js"></script>
+<script type="text/x-depois" src="js/replay-gol.js"></script>
+<script defer src="js/painel-fifa.js"></script>
+<script defer src="js/controle-pad.js"></script>
+<script defer src="js/entrada.js"></script>
+<script defer src="js/taca-cena.js"></script>
+<script defer src="js/telas-extra.js"></script>
+<script defer src="js/jogador-tela.js"></script>
+<script defer src="js/craque-tela.js"></script>
+<script defer src="js/vida-jogador-tela.js"></script>
+<script defer src="js/extras-tela.js"></script>
+<script defer src="js/atleta-tela.js"></script>
+<script defer src="js/leilao-tela.js"></script>
+<script defer src="js/mercado-tela.js"></script>
+<script defer src="js/controles.js"></script>
+<script type="text/x-depois" src="js/futsal-tela.js"></script>
+<script type="text/x-depois" src="js/mundo-aberto-tela.js"></script>
+<script defer src="lib/qrcode.js"></script>
+<script defer src="lib/peerjs.min.js"></script>
+<script defer src="js/rede.js"></script>
+<script defer src="js/rede-copa.js"></script>
+<script defer src="js/app.js"></script>
+<script defer src="js/carregador.js"></script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>
