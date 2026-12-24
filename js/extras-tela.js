@@ -55,7 +55,7 @@ function ligar(el, aba) {
 }
 function depois(aba, el) {
   const C = U().C; if (!C || !C.eu || !el || C.fim && aba !== 'inicio') return;
-  if (aba === 'inicio') { const h = blocos(C); if (h) { el.insertAdjacentHTML('afterbegin', `<div class="ac-blocos">${h}</div>`); ligar(el.firstElementChild, 'inicio'); } }
+  if (aba === 'inicio') { const h = blocos(C); if (h) { const h3 = el.querySelector('.hub3d'); (h3 || el).insertAdjacentHTML(h3 ? 'afterend' : 'afterbegin', `<div class="ac-blocos">${h}</div>`); ligar(h3 ? h3.nextElementSibling : el.firstElementChild, 'inicio'); } }
 }
 function alerta(C) { try { return (K.tratamentoEu(C) ? 1 : 0) + (K.galaEu(C) ? 1 : 0); } catch (e) { return 0; } }
 

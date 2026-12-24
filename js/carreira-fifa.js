@@ -121,5 +121,6 @@
     } catch (e) { return R.svg({ nome: N.nome || 'Seu nome', idade: N.idade, pele: N.pele, cabelo: N.cabelo, eu: 1 }, t ? t.cor : '#f4f4f4', t ? t.cor2 : '#d8402f', 'grande'); }
   }
 
+  if (typeof document !== 'undefined' && window.matchMedia && matchMedia('(hover: hover)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) { let ant = null; const solta = b => { b.style.removeProperty('--rx'); b.style.removeProperty('--ry'); }; document.addEventListener('pointermove', e => { const b = e.target.closest && e.target.closest('.fut-bloco'); if (ant && ant !== b) solta(ant); ant = b; if (!b) return; const r = b.getBoundingClientRect(); b.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 16 + 'deg'); b.style.setProperty('--rx', (.5 - (e.clientY - r.top) / r.height) * 14 + 'deg'); }, { passive: true }); } // o bloco inclina para onde está o ponteiro
   WF.FUT = { previa, emoji, nac, bandeira, altura, peso, seis, faixa, perfil, vista, botoesVista, ligarVista, grade, barraClube, blocos, heroi, nivelNome, esc };
 })(window);

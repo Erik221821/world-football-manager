@@ -45,7 +45,7 @@ function depois(aba, el) {
   const C = U().C; if (!C || !C.eu || !el) return; const e = C.eu;
   if (e.novoPresente && K.LOJA[e.novoPresente]) { const x = K.LOJA[e.novoPresente]; delete e.novoPresente; U().salvar(); U().avisar(`🎁 A ${e.patro ? e.patro.marca : 'sua marca'} mandou: ${x.nome}!`); }
   if (aba !== 'inicio' || e.semClube) return; const s = K.estiloDe(C, e.clube), T = K.TREINOS_EU, q = K.entrevistaEu(C), cap = K.ehCapitao(C);
-  el.insertAdjacentHTML('afterbegin', `<section class="painel craque-ini"><div><h3>🧢 ${esc(s ? s.tec : K.tecnico(C, e.clube))}</h3>${s ? `<p>${s.ico} <b>${esc(s.nome)}</b>: ${esc(s.txt)}<br><small class="fraco">Treino que ele mais valoriza: ${T[s.treino] ? T[s.treino].ico + ' ' + T[s.treino].nome : '-'}</small></p>` : ''}</div>
+  const h3 = el.querySelector('.hub3d'); (h3 || el).insertAdjacentHTML(h3 ? 'afterend' : 'afterbegin', `<section class="painel craque-ini"><div><h3>🧢 ${esc(s ? s.tec : K.tecnico(C, e.clube))}</h3>${s ? `<p>${s.ico} <b>${esc(s.nome)}</b>: ${esc(s.txt)}<br><small class="fraco">Treino que ele mais valoriza: ${T[s.treino] ? T[s.treino].ico + ' ' + T[s.treino].nome : '-'}</small></p>` : ''}</div>
   <div><h3>${cap ? '©️ Você é o capitão' : '©️ Capitão'}</h3><p>${cap ? 'Antes dos jogos, você dá ideias ao técnico.' : `<small class="fraco">Falta: ${K.falta(C).map(esc).join(', ')}</small>`}</p></div>
   <div><h3>📱 ${segFmt(K.seguidoresEu(C))} seguidores</h3>${q ? '<button class="btn mini ouro" id="crEnt">🎙️ Dar entrevista</button>' : '<p><small class="fraco">Loja e propagandas na aba Vida.</small></p>'}</div></section>`);
   const b = $('#crEnt', el); if (b) b.onclick = () => entrevista(() => WF.TelaJogador.hub('inicio'));

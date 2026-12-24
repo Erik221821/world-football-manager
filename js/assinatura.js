@@ -104,5 +104,22 @@ function mostrar(o) { // { j, t, de, valor, base, aux, emp, presidente, opcoes, 
   b.onclick = () => sair(); b.focus({ preventScroll: true }); document.addEventListener('keydown', tecla, true); if (Som && Som.uuh && (o.opcoes || {}).som !== false && (o.forte || M.geral(j) >= 78)) Som.uuh();
   aberta = { sair, el, ir: v => { t0 = v; }, estado: () => ({ t: t0, passo: k, E }), pausa: v => { ult = performance.now(); if (v !== undefined) t0 = v; } }; mostrar.atual = aberta;
 }
+// ---------- o jogador em 3D no painel (modo jogador): troca de pose sozinho, gira com o dedo e comemora o treino ----------
+let P = null;
+const Palco = {
+  montar(el, o) {
+    const k = [o.j.id, o.j.num, o.j.pele, o.j.cabelo, o.t.id, o.marca].join('|'); if (P && P.vivo && P.k === k) { el.appendChild(P.cx); return true; } if (P) P.fechar();
+    const cx = document.createElement('div'); cx.className = 'palco3-cx'; el.appendChild(cx); let E; try { E = new Estudio(cx, { time: o.marca ? { ...o.t, patro: { camisa: o.marca } } : o.t, daltonico: (o.opcoes || {}).daltonico }); } catch (e) { console.warn('O jogador em 3D não abriu:', e.message); cx.remove(); return false; }
+    E.mesa.visible = E.cameras.visible = false; E.r.setPixelRatio(Math.min(1.25, W.devicePixelRatio || 1)); E.cam.fov = 30; E.medir(); const calmo = W.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, a = { id: 'palco-' + o.j.id, cara: o.j.id, lado: 'CASA', slot: [o.j.pos === 'GOL' ? 'GOL' : o.j.pos], j: o.j, x: X(0), y: Z(-.4), vel: 0, dir: Math.PI / 2, passo: 0, acao: null, ta: 0, alt: 0, lado_m: 1 }, POSES = [null, 'foto1', null, 'foto0', null, 'foto3']; let t = 0, ult = performance.now(), fora = 0, x0 = null, giro = 0, festa = 0, n = 0, ritmo = 0, nq = 0, parado = false; // aparelho muito fraco: fica parado até alguém tocar
+    cx.style.touchAction = 'pan-y'; cx.onpointerdown = e => { x0 = e.clientX; try { cx.setPointerCapture(e.pointerId); } catch (x) { /* sem captura */ } }; cx.onpointermove = e => { if (x0 !== null) { giro += (e.clientX - x0) * .012; x0 = e.clientX; } }; cx.onpointerup = cx.onpointercancel = () => { x0 = null; };
+    const eu = P = { k, cx, vivo: true, festa() { festa = 2.4; }, fechar() { if (!eu.vivo) return; eu.vivo = false; if (P === eu) P = null; E.fechar(); cx.remove(); } };
+    requestAnimationFrame(function laco(agora) {
+      if (!eu.vivo) return; if (!cx.isConnected) { fora = fora || agora; if (agora - fora > 4000) return eu.fechar(); return void setTimeout(() => requestAnimationFrame(laco), 250); } fora = 0; requestAnimationFrame(laco); if (agora - ult < 38 || document.hidden || document.querySelector('.assina,.intro,.cid-obra')) return; const r = cx.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) { ult = agora; return; } if (parado && x0 === null && !festa) { ult = agora; return; } const real = agora - ult; if (real < 1500) { ritmo = ritmo ? ritmo * .75 + real * .25 : real; if (++nq > 6 && ritmo > 125) parado = true; } const dt = Math.min(.1, (agora - ult) / 1000); ult = agora; if (calmo && n++ > 8 && x0 === null) return;
+      t += dt; festa = Math.max(0, festa - dt); if (x0 === null) giro *= Math.exp(-dt * .8); const ac = festa ? 'foto2' : POSES[Math.floor(t / 3.6) % POSES.length]; if (a.acao !== ac) { a.acao = ac; a.ta = 0; } a.ta += dt; a.dir = Math.PI / 2 - giro; const s = Math.sin(t * .25) * .35; E.cam.position.set(s * 1.4, 1.35, 4.6); E.foco.set(0, 1.12, -.4); E.cam.lookAt(E.foco); try { E.cena([a], dt); } catch (e) { console.warn('O jogador em 3D parou:', e); eu.fechar(); }
+    }); return true;
+  },
+  festa() { if (P) P.festa(); }
+};
+WF.Palco = Palco;
 WF.Assinatura = { mostrar, TOTAL, get aberta() { return aberta; } };
 })(window);

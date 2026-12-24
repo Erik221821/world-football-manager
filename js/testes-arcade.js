@@ -92,6 +92,12 @@ T.LISTA.push(
     const p = e / (c + e); ok(c > 80, 'poucos passes para medir'); ok(p > .09 && p < .3 && i2 > 5, `passes cortados fora do esperado: ${Math.round(p * 100)}% (${i2} interceptações)`);
     const J = novo(3), a = J.T.CASA.campo[2], bom = { ...a, x: 50, y: 34, j: { ...a.j, attr: { ...a.j.attr, des: 85 } } }, ruim = { ...bom, j: { ...a.j, attr: { ...a.j.attr, des: 40 } } }; Object.assign(J.bola, { x: 50.3, y: 34, z: 0 }); ok(J.lerPasse(bom, 12) > J.lerPasse(ruim, 12) + .15 && J.lerPasse(bom, 25) < J.lerPasse(bom, 8), 'bom desarme e bola devagar deviam ajudar a cortar');
     return `${Math.round(p * 100)}% dos passes cortados, ${i2} interceptações em ${c + e} passes`;
+  }],
+  ['AR11', 'Ir para o resultado: a partida termina na hora no modo treinador e no modo jogador, em qualquer momento', () => {
+    const c = cfg(31), id = (c.casa.titulares || WF.Motor.escalar(c.casa.time, c.casa.formacao))[9], casos = []; for (const [nome, mais, seg] of [['treinador no começo', {}, 0], ['treinador no meio', {}, 40], ['jogador no começo', { trava: { L: 'CASA', id } }, 0], ['jogador no meio', { trava: { L: 'CASA', id } }, 40]]) {
+      const J = new WF.Arcade(cfg(31), { minutos: 4, modo: 'dls', humanos: { CASA: true }, ...mais }); for (let i = 0; i < seg * 60; i++) J.atualizar(1 / 60, { CASA: { x: 0, y: 0 } }); const g0 = { ...J.placar }, a = J.P.get(id), x0 = a.x; let andou = 0; const f = J.atualizar; J.atualizar = function (dt, k) { f.call(this, dt, k); const q = this.P.get(id); if (q) andou = Math.max(andou, Math.abs(q.x - x0)); }; J.adiantar(999);
+      ok(J.fase === 'fim', nome + ': não terminou'); ok(J.placar.CASA >= g0.CASA && J.placar.FORA >= g0.FORA, nome + ': perdeu gols'); const p = J.partida(); ok(p.placar.CASA === J.placar.CASA, nome + ': súmula diferente'); ok(andou > 8, nome + ': o jogador ficou parado'); if (mais.trava) ok(p.notas && p.notas[id] > 0, nome + ': ficou sem nota'); casos.push(`${nome} ${J.placar.CASA} x ${J.placar.FORA}`); }
+    return casos.join('; ');
   }]
 );
 })(typeof window !== 'undefined' ? window : globalThis);

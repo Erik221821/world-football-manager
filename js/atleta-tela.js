@@ -89,7 +89,7 @@ function depois(aba, el) {
   const pede = K.pendenteRede(C); if (pede) cards.push(`<section class="painel recado rs-aviso"><h2>📱 Comentário esperando você</h2><p>${esc(K.PEDIDOS_REDE[pede.pede].txt)}</p><button class="btn ouro" data-ir="redesocial">Responder</button></section>`);
   const pts = K.pontosEstiloEu(C); if (pts) cards.push(`<section class="painel recado arv-aviso"><h2>✨ ${pts} ponto${pts > 1 ? 's' : ''} de estilo</h2><p class="pq">Você subiu de nível. Escolha uma habilidade nova na árvore de estilo.</p><button class="btn ouro" data-ir="arvore">Abrir a árvore</button></section>`);
   const h = (jogo ? metasAntes(C, jogo) : '') + cards.join(''); if (!h) return; const heroi = $('.fut-heroi', el);
-  if (heroi) heroi.insertAdjacentHTML('afterend', `<div class="atl-ini">${h}</div>`); else el.insertAdjacentHTML('afterbegin', `<div class="atl-ini">${h}</div>`);
+  const h3 = el.querySelector('.hub3d'); if (h3) h3.insertAdjacentHTML('afterend', `<div class="atl-ini">${h}</div>`); else if (heroi) heroi.insertAdjacentHTML('afterend', `<div class="atl-ini">${h}</div>`); else el.insertAdjacentHTML('afterbegin', `<div class="atl-ini">${h}</div>`);
   const box = $('.atl-ini', el); ir(box); const ok = $('#apOk', box); if (ok) ok.onclick = () => { C.eu.atl.apo.aviso.visto = 1; de('inicio'); };
 }
 

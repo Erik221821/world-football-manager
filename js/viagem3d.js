@@ -16,7 +16,7 @@ L3.viagem = function () {
   const tc = this.textura(4, 256, (q, w, h) => { const d = q.createLinearGradient(0, 0, 0, h); if (noite) { d.addColorStop(0, '#0a1330'); d.addColorStop(.5, '#22325e'); d.addColorStop(.62, '#e59a62'); d.addColorStop(1, '#2b2f3a'); } else if (chuva) { d.addColorStop(0, '#7c8790'); d.addColorStop(.6, '#c5ccd2'); d.addColorStop(1, '#8b939a'); } else { d.addColorStop(0, '#2f6fc0'); d.addColorStop(.5, '#8cc0ea'); d.addColorStop(.6, '#e8f1f7'); d.addColorStop(1, '#a9b7a0'); } q.fillStyle = d; q.fillRect(0, 0, w, h); });
   const ceu = V.ceu = new T.Mesh(this.guardar(new T.SphereGeometry(290, 24, 12)), this.guardar(new T.MeshBasicMaterial({ map: tc, side: T.BackSide, fog: false, depthWrite: false }))); ceu.renderOrder = -2; this.s.add(ceu); ceu.visible = false;
   const chao = (w, d, cor, x, z, y) => { const m = new T.Mesh(this.guardar(new T.PlaneGeometry(w, d)), this.material(cor)); m.rotation.x = -PI / 2; m.position.set(x, y || 0, z); g.add(m); return m; };
-  chao(2400, 2400, noite ? '#2d4a2c' : '#5f8f45', 0, 0, -.08);
+  V.mGrama = chao(2400, 2400, noite ? '#2d4a2c' : '#5f8f45', 0, 0, -.08);
   // ruas da cidade (CT e hotel) e calçadas
   chao(560, 11, '#3b4045', 80, LUGAR.rua, -.03); chao(560, 3, '#b9bcb6', 80, LUGAR.rua - 6.8, -.02); chao(560, 3, '#b9bcb6', 80, LUGAR.rua + 6.8, -.02);
   for (let x = -190; x < 350; x += 7) v.push([caixa(3, .02, .16), '#e9e4d2', x, 0, LUGAR.rua]);
@@ -39,9 +39,9 @@ L3.viagem = function () {
   placa('CENTRO DE TREINAMENTO', B.nome.toUpperCase(), escuro(K.FORA.camisa), LUGAR.ct, 8.4, -12.9, 0, 16);
   placa('GRANDE HOTEL', '★ ★ ★ ★', '#7a5a33', LUGAR.hotel, 19, -13.9, 0, 14);
   // aeroporto: pista com marcas, pátio, terminal de vidro, torre e cerca da torcida
-  const P = LUGAR.pista; chao(760, 46, '#2f3337', 0, P, -.03); chao(260, 60, '#9a9d9f', -10, LUGAR.patio + 6, -.02); chao(18, 60, '#9a9d9f', -120, (P + LUGAR.patio) / 2, -.025);
+  const P = LUGAR.pista; V.mPista = chao(760, 46, '#2f3337', 0, P, -.03); V.mPatio = chao(260, 60, '#9a9d9f', -10, LUGAR.patio + 6, -.02); V.mLiga = chao(18, 60, '#9a9d9f', -120, (P + LUGAR.patio) / 2, -.025);
   for (let x = -370; x < 370; x += 30) v.push([caixa(14, .02, .7), '#f4f4f0', x, 0, P]); for (const s of [-1, 1]) v.push([caixa(760, .02, .6), '#f4f4f0', 0, 0, P + s * 21.5]); for (let k = 0; k < 8; k++) for (const x of [-355, 355]) v.push([caixa(18, .02, 1.6), '#f4f4f0', x, 0, P - 15 + k * 4.3]);
-  chao(150, 26, '#b4b8bb', -10, -502, -.015); v.push([caixa(150, 15, 22), '#6f8aa0', -10, 7.5, -478], [caixa(150, 1.2, 23), '#dfe4e8', -10, 15.2, -478], [caixa(150, 1, 23), '#dfe4e8', -10, .5, -478]); for (let x = -82; x < 64; x += 6) v.push([caixa(.3, 14, .2), '#dfe4e8', x, 7.5, -489.1]);
+  V.mTorcida = chao(150, 26, '#b4b8bb', -10, -502, -.015); v.push([caixa(150, 15, 22), '#6f8aa0', -10, 7.5, -478], [caixa(150, 1.2, 23), '#dfe4e8', -10, 15.2, -478], [caixa(150, 1, 23), '#dfe4e8', -10, .5, -478]); for (let x = -82; x < 64; x += 6) v.push([caixa(.3, 14, .2), '#dfe4e8', x, 7.5, -489.1]);
   v.push([cil(2.2, 2.8, 30, 10), '#d9dde0', 92, 15, -470], [cil(5, 4, 4.4, 10), '#5b7f9a', 92, 32, -470], [cil(5.4, 5.4, .6, 10), '#dfe4e8', 92, 34.5, -470]);
   for (let x = -60; x <= 40; x += 2.5) v.push([cil(.05, .05, 1.6, 5), '#59636b', x, .8, LUGAR.cerca]); v.push([caixa(100, .08, .06), '#59636b', -10, 1.55, LUGAR.cerca], [caixa(100, 1.4, .02), '#7a858d', -10, .75, LUGAR.cerca]);
   g.add(new T.Mesh(this.juntar(v), this.mCorpo));
@@ -56,7 +56,7 @@ L3.viagem = function () {
   for (const [x, z] of [[10, 0], [-1.2, -2.6], [-1.2, 2.6]]) a.push([cil(.13, .13, 1.6, 6), '#9aa3aa', x, 1.25, z], [deitado(cil(.5, .5, .42, 12)), '#15171a', x, .5, z]);
   const pinta = { branco: BR, navy: NAVY, amarelo: AMAR }, mod = this.modelo && this.modelo('aviao', (n, c) => this.guardar(new T.MeshPhongMaterial({ color: new T.Color(pinta[n] || c), shininess: n === 'vidro' ? 90 : n === 'pneu' ? 4 : 36, specular: n === 'vidro' ? 0x8899aa : 0x2a2a2a }))); // modelo feito no Blender (lib/modelos-blender.py)
   if (mod) { mod.traverse(o => { o.castShadow = true; }); av.add(mod); } else av.add(new T.Mesh(this.juntar(a), this.mCorpo));
-  const tl = this.textura(1024, 96, (q, W, H) => { q.clearRect(0, 0, W, H); q.fillStyle = NAVY; q.font = 'italic 900 70px Arial'; q.textBaseline = 'middle'; q.fillText('Bem-te-vi', 120, H / 2); q.fillStyle = AMAR; q.beginPath(); q.ellipse(60, H / 2, 40, 26, -.3, 0, PI * 2); q.fill(); q.fillStyle = NAVY; q.beginPath(); q.arc(78, H / 2 - 8, 6, 0, PI * 2); q.fill(); q.font = '700 34px Arial'; q.fillText('LINHAS AÉREAS', 470, H / 2 + 6); });
+  const tl = this.textura(1024, 96, (q, W, H) => { q.clearRect(0, 0, W, H); q.fillStyle = NAVY; q.font = 'italic 900 70px Arial'; q.textBaseline = 'middle'; q.fillText('Bem-te-vi', 120, H / 2); const lt = 146 + q.measureText('Bem-te-vi').width; q.fillStyle = AMAR; q.beginPath(); q.ellipse(60, H / 2, 40, 26, -.3, 0, PI * 2); q.fill(); q.fillStyle = NAVY; q.beginPath(); q.arc(78, H / 2 - 8, 6, 0, PI * 2); q.fill(); q.font = '700 34px Arial'; q.fillText('LINHAS AÉREAS', lt, H / 2 + 6); });
   for (const s of [-1, 1]) { const m = new T.Mesh(this.guardar(new T.PlaneGeometry(12, 1.12)), this.guardar(new T.MeshBasicMaterial({ map: tl, transparent: true, side: T.FrontSide }))); m.position.set(-1.5, Y - .2, s * 1.95); if (s < 0) m.rotation.y = PI; av.add(m); }
   V.aviao = av; g.add(av);
   // escada de embarque encostada na porta da frente, do lado do terminal (+z)
