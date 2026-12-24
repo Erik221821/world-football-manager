@@ -135,7 +135,7 @@ const dono = (h, menos) => dentro().some(([id, e]) => e.h === h && id !== menos)
 function novoAtleta(d, ch) { // atleta que chega com a carreira andando
   d = d || {}; const D = WF.Dados, i = (v, a, b, p) => Math.max(a, Math.min(b, Math.round(+v)  || p)), est0 = Object.keys(K.ESTILOS_EU), pos = ['ATA', 'MEI', 'LAT', 'ZAG'].includes(d.pos) ? d.pos : 'ATA', s = (D.SELECOES || []).find(x => x.id === d.selecao) || (D.SELECOES || [])[0] || {};
   const r = K.entrarJogador(C, { nome: U().semHtml(String(d.nome || 'Amigo')).trim().slice(0, 24) || 'Amigo', pos, estilo: est0.includes(d.estilo) && K.ESTILOS_EU[d.estilo].pos.includes(pos) ? d.estilo : est0.find(k => K.ESTILOS_EU[k].pos.includes(pos)), pe: d.pe === 'E' ? 'E' : 'D', num: i(d.num, 2, 99, 10), idade: i(d.idade, 17, 20, 18), pele: i(d.pele, 0, V().PELE.length - 1, 0), cabelo: i(d.cabelo, 0, V().CABELO.length - 1, 0), selecao: s.id, clube: String(d.clube) });
-  if (typeof r === 'number') C.eus[r].chave = ch; return r;
+  if (typeof r === 'number') { C.eus[r].chave = ch; if (d.vis && WF.Aparencia) C.eus[r].vis = WF.Aparencia.arruma(d.vis); } return r;
 }
 function atualizou(ja) { // redesenha o painel quando outro aparelho muda algo, sem atrapalhar quem está digitando
   clearTimeout(tAt); tAt = setTimeout(() => { const f = document.activeElement; if (!C || partida || !$('.topo.do-clube') || !$('#corpo') || !U().modal.hidden || $('.intro') || f && /INPUT|SELECT|TEXTAREA/.test(f.tagName)) return; const y = W.scrollY; if (C.eus && meuH() === null) return; U().hub(C.eus ? TJ().aba : U().abaAtual); W.scrollTo(0, y); }, ja ? 0 : 250);

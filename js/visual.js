@@ -1,7 +1,7 @@
 /* Peças visuais comuns ao 2D e ao 3D: cores dos uniformes, gramado e escudos. */
 (function (raiz) {
 'use strict';
-const PELE = ['#f1c9a5', '#dba77d', '#b87b4f', '#8a5635', '#5c3823'], CABELO = ['#1d1611', '#3b2416', '#7a5230', '#c79a4b'];
+const PELE = ['#f1c9a5', '#dba77d', '#b87b4f', '#8a5635', '#5c3823'], CABELO = ['#1d1611', '#3b2416', '#7a5230', '#c79a4b', '#e6dcc4', '#a63d1c', '#9aa0a6', '#2f6fd0', '#2f9a52', '#d64f93'];
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const dist = (a, b) => { const x = rgb(a), y = rgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
 const claro = h => { const c = rgb(h); return c[0] * .3 + c[1] * .59 + c[2] * .11 > 150; };

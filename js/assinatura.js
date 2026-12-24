@@ -120,6 +120,6 @@ const Palco = {
   },
   festa() { if (P) P.festa(); }
 };
-WF.Palco = Palco;
+WF.Palco = Palco; WF.Estudio3D = { Estudio, X, Z, sentado }; // js/casa3d.js faz outros cenários com os mesmos bonecos
 WF.Assinatura = { mostrar, TOTAL, get aberta() { return aberta; } };
 })(window);

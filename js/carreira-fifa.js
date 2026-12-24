@@ -115,7 +115,7 @@
     try {
       const es = (K.ESTILOS_EU || {})[N.estilo] || {}, g = t ? Math.round(Math.max(50, Math.min(69, K.nivel(t) - 3))) : 52, s = (D.SELECOES || []).find(x => x.id === N.selecao);
       const j = D.criarJogador('previa', N.pos, g, N.idade || 18, M.criarRng(M.hash(N.pos, N.estilo, N.idade)), s ? s.nome : 'Brasil');
-      Object.assign(j, { nome: N.nome || 'Seu nome', pele: N.pele || 0, cabelo: N.cabelo || 0, pe: N.pe === 'E' ? 'E' : 'D', fs: es.fs, eu: 1, nac: s ? s.nome : 'Brasil', num: N.num });
+      Object.assign(j, { nome: N.nome || 'Seu nome', pele: N.pele || 0, cabelo: N.cabelo || 0, pe: N.pe === 'E' ? 'E' : 'D', fs: es.fs, eu: 1, nac: s ? s.nome : 'Brasil', num: N.num, vis: N.vis });
       for (const a in es.mais || {}) j.attr[a] = Math.max(12, Math.min(84, j.attr[a] + es.mais[a])); for (const a in es.menos || {}) j.attr[a] = Math.max(25, j.attr[a] - es.menos[a]);
       return R.carta(j, t || null, `Potencial alto · ${j.idade} anos`);
     } catch (e) { return R.svg({ nome: N.nome || 'Seu nome', idade: N.idade, pele: N.pele, cabelo: N.cabelo, eu: 1 }, t ? t.cor : '#f4f4f4', t ? t.cor2 : '#d8402f', 'grande'); }

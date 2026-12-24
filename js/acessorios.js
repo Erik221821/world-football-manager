@@ -15,6 +15,19 @@ const L = [
   ['ac_ch_retro', 'chuteira', 'Chuteira Retrô', '#222222', .03, 'Preta com faixa branca, do jeito antigo. Passe macio.', { at: { pas: 1 } }, 'esporte'],
   ['ac_ch_lava', 'chuteira', 'Chuteira Lava', '#e0301e', .12, 'Vermelha. Rápida e com chute forte.', { at: { fin: 1, vel: 1 } }, 'esporte'],
   ['ac_ch_diamante', 'chuteira', 'Chuteira Diamante', '#cfd8e3', .4, 'Prateada e brilhante. Para quem chegou lá.', { at: { fin: 2, dri: 1 }, fama: 2 }, 'esporte'],
+  ['ac_ch_muralha', 'chuteira', 'Chuteira Muralha', '#1f3354', .2, 'Reforçada na ponta. Feita para quem desarma.', { at: { des: 2, for: 1 } }, 'esporte'],
+  ['ac_ch_maestro', 'chuteira', 'Chuteira Maestro', '#f5efe0', .22, 'Couro macio. O passe sai redondo.', { at: { pas: 2, vis: 1 } }, 'esporte'],
+  ['ac_ch_fantasma', 'chuteira', 'Chuteira Fantasma', '#f7f8fa', .28, 'Branca, de cano alto. Você some na frente do marcador.', { at: { dri: 2, pos: 1 } }, 'esporte'],
+  ['ac_ch_relampago', 'chuteira', 'Chuteira Relâmpago', '#00c2a8', .3, 'Levíssima, para quem vive da corrida.', { at: { vel: 2, dri: 1 } }, 'esporte'],
+  ['ac_ch_vulcao', 'chuteira', 'Chuteira Vulcão', '#1b1412', .35, 'Chute que explode.', { at: { fin: 2, for: 1 } }, 'esporte'],
+  ['ac_ch_rei', 'chuteira', 'Chuteira do Rei', '#141a3a', 1.2, 'Azul e ouro, feita à mão. A melhor de todas.', { at: { fin: 2, dri: 2, vel: 2 }, fama: 4 }, 'esporte'],
+  ['ch_preta', 'chuteira', 'Chuteira Raiz', '#15181d', .03, 'Preta. Sem firula, firme na dividida.', { at: { des: 1 } }, ''],
+  ['ch_branca', 'chuteira', 'Chuteira Clássica', '#f3f4f6', .05, 'Branca, do jeito antigo. Toque limpo.', { at: { pas: 1 } }, ''],
+  ['ch_laranja', 'chuteira', 'Chuteira Fogo', '#ff5a36', .06, 'Laranja forte. Chute mais firme.', { at: { fin: 1 } }, ''],
+  ['ch_gelo', 'chuteira', 'Chuteira Gelo', '#2fc4ff', .06, 'Azul claro. Domínio colado.', { at: { dri: 1 } }, ''],
+  ['ch_limao', 'chuteira', 'Chuteira Limão', '#d4f23c', .06, 'Verde-limão. Arranque melhor.', { at: { vel: 1 } }, ''],
+  ['ch_rosa', 'chuteira', 'Chuteira Choque', '#ff4fa0', .06, 'Rosa choque. Cruzamento com efeito.', { at: { cru: 1 } }, ''],
+  ['ch_ouro', 'chuteira', 'Chuteira de Ouro', '#e8b923', .5, 'Dourada. Só para quem pode.', { at: { fin: 2, vel: 1 }, fama: 2 }, ''],
   ['ac_can_leve', 'caneleira', 'Caneleira leve', '#f4f4f4', .015, 'Protege sem pesar.', { at: { des: 1 } }, 'esporte'],
   ['ac_can_carbono', 'caneleira', 'Caneleira de carbono', '#333a44', .06, 'Dura como pedra. Mais firme na dividida.', { at: { des: 1, for: 1 } }, 'esporte'],
   ['ac_mun_listra', 'munhequeira', 'Munhequeira listrada', '#ff7a1a', .01, 'Seca o suor. Aguenta mais o jogo.', { at: { res: 1 } }, 'esporte'],
@@ -58,6 +71,10 @@ function estreia(C, s, x) { // fama, torcida e seguidores: uma vez só
 
 const Acessorios = {
   TIPOS, catalogo: CAT, NOME_AT,
+  juntarLoja(C) { // as chuteiras compradas na loja antiga (e os presentes do patrocinador) entram no armário, agora com atributos
+    C = atual(C); const e = C && C.eu; if (!e || !e.loja) return; const s = estado(C); for (const x of CAT) if (x.tipo === 'chuteira' && e.loja[x.id] && !s.tem[x.id]) { s.tem[x.id] = 1; if (x.fama) s.estreia[x.id] = 1; }
+    const u = e.usa && e.usa.chuteira; if (u) { delete e.usa.chuteira; if (!s.usa.chuteira && s.tem[u]) this.equipar(u, C); }
+  },
   item(id) { return POR_ID[id] || null; },
   bonusTxt(x) { x = typeof x === 'string' ? POR_ID[x] : x; if (!x) return ''; const o = Object.entries(x.at).map(([a, n]) => `${NOME_AT[a] || a} +${n}`); if (x.fama) o.push(`Fama +${x.fama}`); if (x.torcida) o.push(`Torcida +${x.torcida}`); if (x.seg) o.push(`+${x.seg >= 1000 ? Math.round(x.seg / 1000) + ' mil' : x.seg} seguidores`); return o.join(' · ') || 'Só estilo'; },
   preco(id, base) { const x = POR_ID[id]; return x ? Math.max(1, Math.round(x.k * (base || 100))) : 0; },

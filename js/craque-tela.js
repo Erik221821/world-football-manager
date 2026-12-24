@@ -12,6 +12,7 @@ let cat = 'chuteira';
 
 // ---------- loja ----------
 function loja(el) {
+  if (WF.LojaTela) return WF.LojaTela.loja(el); // a loja com as imagens (js/loja-tela.js)
   const C = U().C, e = C.eu, L = K.LOJA; K.seguidoresEu(C); const cats = K.CATS_LOJA, usa = { chuteira: 1, visual: 1, comemora: 1 };
   const item = ([k, x]) => { const p = K.precoLoja(C, k), tem = e.loja[k], ok = e.din >= p, fig = x.cor ? `<span class="cr-cor" style="background:${x.cor}" aria-hidden="true"></span>` : `<span aria-hidden="true">${x.ico}</span>`;
     const b = tem && usa[x.cat] ? (e.usa[x.cat] === k ? '<i class="tag certo">Usando</i>' : `<button class="btn mini" data-usa="${k}">Usar</button>`) : tem ? '<i class="tag certo">É seu</i>' : `<button class="btn mini ${ok ? 'ouro' : ''}" data-cp="${k}" ${ok ? '' : 'disabled'}>${din(p)}</button>`;
@@ -36,7 +37,7 @@ function midia(el) {
   $$('[data-pp]', el).forEach(x => x.onclick = () => { const r = K.fazerPropaganda(C, x.dataset.pp); U().salvar(); midia(el); U().avisar(r.msg); });
 }
 function entrevista(volta) {
-  const C = U().C, q = K.entrevistaEu(C); if (!q) return volta && volta();
+  const C = U().C, q = K.entrevistaEu(C); if (!q) return volta && volta(); if (WF.CasaTela && WF.CasaTela.entrevista(volta)) return;
   U().perguntar('🎙️ Entrevista', `<p class="grande">“${esc(q.p)}”</p><p class="pq fraco">A resposta sai no jornal e mexe com o técnico, a torcida e a sua fama.</p>${q.ops.map(o => `<p><b>${o[0]}</b>: ${esc(o[1])}</p>`).join('')}`, q.ops.map((o, i) => [o[0], () => { const h = K.responderEntrevistaEu(C, i); U().salvar(); U().avisar('📰 ' + h); if (volta) volta(); }, i ? '' : 'ouro']).concat([['Não falar', () => { C.eu.entrevista = C.eu.ult.jogo; U().salvar(); if (volta) volta(); }]]));
 }
 
