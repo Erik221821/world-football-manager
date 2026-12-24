@@ -318,7 +318,7 @@ class Leitor3D {
       const r = this.respingo.geometry.attributes.position; for (let i = 0; i < r.count; i++) if (Math.random() < .3) r.setXYZ(i, (Math.random() - .5) * 112, .04, (Math.random() - .5) * 74); r.needsUpdate = true; }
     else if (this.chuva) { const p = this.chuva.geometry.attributes.position; for (let i = 1; i < p.array.length; i += 3) { p.array[i] -= dt * (this.cfg.clima === 'neve' ? 4.5 : 32); if (p.array[i] < 0) p.array[i] += 40; } p.needsUpdate = true; }
     for (const f of Leitor3D.GANCHOS) try { f.call(this, co, dt); } catch (e) { if (!f.falhou) { f.falhou = true; console.error('3D (beira do campo):', e); } } // banco, gandulas, organizada: arquivos opcionais
-    this.r.render(this.s, this.cam); if (this.rep) this.faixasCinema();
+    if (this.pintar) this.pintar(); else this.r.render(this.s, this.cam); if (this.rep) this.faixasCinema();
   }
   fechar() { if (this.deitou) { this.deitou = false; raiz.WFM.TelaCheia.jogo(false); } this.obs.disconnect(); this.lixo.forEach(x => x.dispose()); this.torcida.forEach(x => x.dispose()); this.r.dispose(); this.r.forceContextLoss(); this.r.domElement.remove(); }
 }

@@ -1,9 +1,9 @@
-/* BASTIDORES: espiões que observam os adversários, especulações de mercado que esquentam ou esfriam, garotos raros na base
+/* BASTIDORES: espiões que observam os adversários, especulações de mercado que esquentam ou esfriam
    e o começo de cada Data FIFA (quem do clube foi chamado e quais são os jogos). Completa a Carreira; sem tela. */
 (function (raiz) {
 'use strict';
-const { Motor: M, Dados: D, Carreira: K } = raiz.WFM; if (!K) return;
-const antes = {}; for (const k of ['vidaDaData', 'config', 'safra', 'querVir', 'limparVida']) antes[k] = K[k];
+const { Motor: M, Carreira: K } = raiz.WFM; if (!K) return;
+const antes = {}; for (const k of ['vidaDaData', 'config', 'querVir', 'limparVida']) antes[k] = K[k];
 const mexe = (j, v) => { j.moral = M.clamp(Math.round((j.moral === undefined ? 70 : j.moral) + v), 20, 100); }, agora = C => C.temporada * 1000 + C.data;
 
 /* ---------- espiões ---------- */
@@ -68,15 +68,6 @@ Object.assign(K, {
   },
   config(C, jogo, op) { // quem leu o relatório completo entra em campo mais preparado
     const c = antes.config.call(this, C, jogo, op); for (const l of ['casa', 'fora']) { const h = this.humano(C, jogo[l]), d = h && h.clube === jogo[l] && this.dossie(C, h, jogo[l === 'casa' ? 'fora' : 'casa']); if (d && d.nivel >= 2) c[l].time.jogadores.forEach(j => { j.forma = (j.forma === undefined ? 50 : j.forma) + (d.nivel - 1) * 9; }); } return c;
-  },
-  /* ---------- garotos raros na base ---------- */
-  safra(C, t, rng) {
-    const tinha = new Set(t.base.map(j => j.id)); antes.safra.call(this, C, t, rng); const r = this.rng(C, 'raros', t.id, C.data), novos = t.base.filter(j => !tinha.has(j.id)), hum = this.humano(C, t.id); if (!novos.length) return;
-    const nb = t.infra.base, bom = .3 + nb * .09, unico = .05 + nb * .035; // a base melhor revela mais
-    const vira = (j, pot, sobe, selo) => { const g = M.geral(j); for (let k = 0; k < sobe; k++) for (const a of D.PRINCIPAIS[j.pos]) j.attr[a] = Math.min(88, j.attr[a] + 1); j.pot = Math.max(j.pot, Math.min(96, pot)); j.raro = selo; return M.geral(j) - g; };
-    const fila = novos.filter(j => j.pos !== 'GOL' || r.chance(.3)).sort((a, b) => b.pot - a.pot); let x = fila[0]; if (!x) return;
-    if (r.chance(unico)) { vira(x, 90 + r.int(6), 9 + r.int(6), 2); if (hum) this.noticia(C, '🌟', `Fenômeno na base do ${t.nome}: ${x.nome}, ${x.idade} anos, impressiona todo mundo. Os olheiros dizem que é talento que aparece uma vez a cada dez anos.`, 'clube', 'Joia rara'); x = fila[1]; }
-    if (x && r.chance(bom)) { vira(x, 82 + r.int(7), 4 + r.int(5), 1); if (hum) this.noticia(C, '💎', `${x.nome}, ${x.idade} anos, é o destaque da nova turma da base do ${t.nome}.`, 'clube', 'Promessa'); }
   },
   /* ---------- começo da Data FIFA ---------- */
   comecoDataFifa(C, h) { // devolve o que a cena mostra, uma vez por parada, ou null

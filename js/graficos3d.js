@@ -6,7 +6,7 @@
 (function (raiz) {
 'use strict';
 const T = raiz.THREE, WF = raiz.WFM; if (!T || !WF.Leitor3D) return;
-const L3 = WF.Leitor3D.prototype, TX = () => WF.TEXTURAS || null, NIVEL = { baixa: 0, media: 1, alta: 2 }, NOME = ['baixa', 'média', 'alta'];
+const L3 = WF.Leitor3D.prototype, TX = () => WF.TEXTURAS || null, NIVEL = { baixa: 0, media: 1, alta: 2, ultra: 2 }, NOME = ['baixa', 'média', 'alta'];
 const fracao = n => [.42, .72, 1][n], suave = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const celular = () => !!(raiz.matchMedia && matchMedia('(pointer: coarse)').matches) || Math.min(screen.width || 999, screen.height || 999) < 560;
 const Graficos = WF.Graficos = {
@@ -53,6 +53,9 @@ L3.gramaFoto = function () { // grama de verdade (CC0) multiplicada sobre o dese
    diffuseColor.rgb *= clamp(mix(vec3(1.0), f * .62 + f2 * .38, .78) * (.86 + d * .28), .3, 1.9);
    float xm = vMapUv.x * 121.0 - 60.5, fx = mod(floor((xm + 52.5) / 7.5), 2.0) * 2.0 - 1.0;
    diffuseColor.rgb *= 1.0 + uFaixa * fx * clamp((uCamX - xm) / 28.0, -1.0, 1.0) * step(abs(xm), 52.5);
+   { vec2 pm = vec2(xm, vMapUv.y * 84.0 - 42.0), ap = abs(pm); float man = texture2D(tFoto, q * .023 + .11).g + texture2D(tDet, q * .13).r * .6; // desgaste: boca do gol, marca do pênalti, meio e a corrida dos bandeirinhas
+     float dg = max(max(1.0 - length((ap - vec2(50.6, 0.0)) / vec2(3.4, 5.2)), .7 - length((ap - vec2(41.5, 0.0)) / 3.0)), max(.55 - length(pm / 5.5), .4 - abs(ap.y - 35.2) * .5 - step(52.0, ap.x)));
+     dg = smoothstep(.05, .75, dg * (.55 + man * .75)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.28, 1.02, .74), dg * .8); }
    float lu = dot(diffuseColor.rgb, vec3(.299, .587, .114)); diffuseColor.rgb = mix(vec3(lu), diffuseColor.rgb, ${SAT.toFixed(2)}) * vec3(${TINT});
    diffuseColor.rgb *= 1.0 - ${BORDA.toFixed(2)} * smoothstep(.5, 1.2, length(vec2(xm / 60.0, (vMapUv.y * 84.0 - 42.0) / 40.0))); }`); }; // faixas de corte: a grama deitada muda de tom conforme o lado de onde a câmera olha; o verde fica menos de desenho
   mg.needsUpdate = true;

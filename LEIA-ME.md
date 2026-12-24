@@ -11,7 +11,7 @@ Para levar a outro computador, copie a pasta inteira.
 - **Espiões:** em **Meu time > Espiões**, mande alguém observar o adversário. Quanto mais ousado o plano, mais segredos e mais risco de ser pego.
 - **Especulações:** em **Notícias > Especulações**, veja quem querem levar do seu time e responda à imprensa.
 - **Data FIFA:** uma cena mostra os convocados do clube e os jogos das seleções quando a parada começa.
-- **Joias da base:** de vez em quando aparece uma promessa rara, e às vezes um fenômeno.
+- **Safra nova todo ano:** a cada virada de temporada chegam garotos novos na base, nos modos treinador e jogador. A raridade muda a cena: comum só aparece no resumo, promessa ganha cartão animado, joia ganha uma cena no campo da base e o craque geracional (muito raro) ganha a apresentação completa. Base melhor traz mais talentos.
 - **Jogar no controle:** você controla os jogadores em tempo real, com teclado, controle de videogame ou toque. Dá para jogar em dupla no mesmo aparelho.
 
   **Três botões, J, K e L** (já vêm ligados, no estilo dos jogos de celular). Mova com as setas, a alavanca ou o analógico:
@@ -134,7 +134,11 @@ Para levar a outro computador, copie a pasta inteira.
 - **Leilão de jogadores:** na janela de transferências, em **Contratar > Mercado > Leilão**, alguns clubes leiloam jogadores. Os outros clubes dão lances até o limite de cada um, e o martelo bate no "dou-lhe três". Para leiloar um jogador seu, use o botão 🔨 na aba **Vender**.
 - **Futsal:** no menu, **🥅 Futsal**. Quadra de madeira em 3D, 5 contra 5 (goleiro, fixo, alas e pivô). Regras: dois tempos, lateral com o pé, tiro de meta com a mão, faltas acumuladas (da 6ª falta no tempo, tiro livre da marca de 10 m sem barreira), pênalti da marca de 6 m, expulso deixa o time com um a menos por 2 minutos ou até sofrer gol, um pedido de tempo por tempo e pênaltis no mata-mata. Campeonatos: ligas do Brasil, Espanha, Portugal e Argentina, Libertadores, Champions e Copa do Mundo de futsal. Jogue ou simule.
 - **Mundo aberto:** no menu, **🌎 Mundo aberto**, ou na carreira de jogador em **Início > Sair pela cidade**. Doze países (Brasil, Argentina, Inglaterra, Espanha, Itália, Alemanha, França, Portugal, Japão, Estados Unidos, México e Holanda), cada um com sua cidade, prédios, árvores, céu e um marco (Cristo no morro, obelisco, torre do relógio, coliseu, torre de ferro, pagode, pirâmide, moinho...). O dia passa: de noite as janelas e os postes acendem. Você anda, corre, dirige carro e moto, treina na academia (um jogo de ritmo), joga pelada e o campeonato de várzea, o racha dos amigos no society e futsal no ginásio. O celular recebe convites. A concessionária vende carros e motos; o aeroporto leva a outro país. Na carreira, a academia conta como o treino do dia, os jogos dão experiência e fama, e os títulos saem no jornal. A cidade cresceu: tem via expressa em volta, muito mais gente, carros e motos na rua, e o boneco sobe, desce e se inclina junto com o veículo.
+- **Qualidade dos gráficos:** em **Opções** ou na pausa do mundo aberto, escolha Automática, Baixa, Média, Alta ou Ultra. A automática mede a fluidez e escolhe sozinha. Alta liga o brilho das luzes, os reflexos e a cor de cinema; Ultra soma sombras mais nítidas. Se o notebook tem duas placas de vídeo, no Windows abra **Configurações > Sistema > Tela > Elementos gráficos** e ponha o navegador em **Alto desempenho**.
 - **O que fazer na cidade:** 4 corridas com medalhas, trabalho de motorista (passageiros e entregas), 20 bolas douradas escondidas, desafio das embaixadinhas, torcedores pedindo autógrafo, 3 postos (combustível, lavagem e pintura em 12 cores) e 3 desafios por dia.
+- **Trânsito e acidentes:** cada carro segue o da frente e espera a vez no cruzamento; ninguém atravessa ninguém. Se você bater, o estrago depende da velocidade: batida leve custa dinheiro e conservação do veículo; a média e a grave podem tirar condição física, deixar você fora de até 3 jogos, irritar o técnico e virar notícia. Dá para ajudar o outro motorista ou ir embora, com risco de ser reconhecido.
+- **Rua viva:** cones, lixeiras, bancos, mesas, hidrantes e bolas têm física: voam, rolam, quicam e boiam. Dá para pular (espaço), entrar no mar e nas piscinas e nadar. Acima do limite (80 km/h na cidade, 140 na via expressa) a polícia pode mandar parar: blitz, multa e pontos na carteira. Os ônibus param nos pontos e levam você a qualquer lugar da cidade.
+- **Vida noturna:** das 19h às 4h, casas noturnas, luau na praia e festa nas comunidades, com jogo de dança e amizades. Na véspera de jogo, a imprensa pode flagrar.
 - **Desgaste (carreira de jogador):** o que você compra gasta com o uso: chuteira por partida, carro e moto com o tempo e com os quilômetros, roupa e móveis com o tempo. Até 50% o bônus é cheio; abaixo disso vai caindo e em 0% para. Veículo gasto perde velocidade na cidade. Dá para consertar ou vender usado. As regras ficam só em `js/desgaste.js`.
 - **Liberação por fama e clube:** no começo só parte da loja está aberta. O resto abre com fama **ou** jogando num clube maior, e o jogo avisa quando algo novo abriu. O que já é seu nunca tranca.
 - **Só os meus lances (carreira de jogador):** no Início, o botão **⚡ Só os meus lances** faz a partida correr sozinha e parar quando a bola chega em você, quando a falta ou o pênalti é seu ou quando o time ataca. Uma partida leva cerca de dois minutos. **Assumir agora** entra no jogo quando você quiser.
@@ -239,11 +243,17 @@ No menu, abra **Testes do jogo**. Quem tem Node pode rodar `node testes/rodar.js
 | `js/futsal.js`, `js/futsal-liga.js`, `js/futsal-tela.js` | Futsal: regras e jogo, campeonatos, ginásio em 3D |
 | `js/futsal-nomes.js` | Nomes conhecidos dos clubes e seleções de futsal (apague para usar nomes inventados) |
 | `js/mundo-aberto.js`, `js/mundo-aberto-tela.js` | Mundo aberto: cidades dos países, carros, academia, várzea, convites |
+| `js/transito.js` | Trânsito, cruzamentos, batidas e o que o acidente custa para a carreira |
 | `js/veiculos3d.js`, `js/multidao3d.js`, `js/mundo-extras.js` | Carros e motos arredondados e o trânsito; a multidão nas calçadas; corridas, passageiros, figurinhas, posto e desafios da cidade |
+| `js/amizades.js`, `js/amizades-mundo.js` | Jogadores de outros times passeando na cidade: conversa, desafios, camisas, contato, rivalidade e o efeito das amizades na carreira |
+| `js/safra.js`, `js/safra-tela.js` | Safra nova da base na virada da temporada: raridades, chances e as cenas |
+| `js/mundo-noite.js`, `js/mundo-noite3d.js` | Noite na cidade: casas noturnas, luau, festas nas comunidades, orla, lua e postes |
+| `js/mundo-fachadas3d.js` | Bairros ricos e populares: fachadas, vegetação, placas, semáforos e piscinas |
+| `js/fisica-mundo.js`, `js/mundo-vivo3d.js` | Física dos objetos, água (mar e piscina), polícia e ônibus: regras e desenho |
 | `js/desgaste.js` | O que se compra gasta com o uso, tem conserto e revenda, e a loja libera itens conforme a fama e o clube |
 | `js/funcoes.js` | Posições, funções, habilidades e o palpite do auxiliar |
 | `js/prancheta.js` | Campo da escalação com arrastar |
-| `js/bastidores.js` | Espiões, especulações, promessas raras e Data FIFA (regras) |
+| `js/bastidores.js` | Espiões, especulações e Data FIFA (regras) |
 | `js/salas3d.js`, `js/salas-tela.js` | Cenário 3D de cada seção e as telas de espiões e especulações |
 | `js/auxiliar-jogo.js` | O auxiliar durante o jogo (trocas e postura) e o campinho da formação |
 | `js/tv-graficos.js` | Grafismo de TV da partida: abertura, tarjas e painel de números |
@@ -259,6 +269,7 @@ No menu, abra **Testes do jogo**. Quem tem Node pode rodar `node testes/rodar.js
 | `js/corpo3d.js` | Bonecos, movimentos e arbitragem em 3D |
 | `lib/animacoes-dados.js`, `lib/conv-animacoes.js` | Animações reais dos bonecos (CC0) e o conversor que as gera |
 | `lib/atletas-dados.js`, `lib/atletas-blender.py`, `lib/conv-atletas.js` | Jogadores "Realistas" (MakeHuman, CC0; Opções → Jogadores) e o roteiro do Blender e o conversor que os geram |
+| `js/graficos3d.js`, `js/graficos-mundo.js` | Qualidade dos gráficos: céu, grama e clima da partida; na cidade, luz, água, reflexos, chuva e os efeitos de tela |
 | `js/bola3d.js` | Curva da bola nos chutes colocados, giro, sombra e respingo na grama molhada |
 | `js/coreografia.js` | Posições de jogadores e bola nos jogos simulados e melhores momentos |
 | `lib/sons-dados.js` | Sons gravados da torcida, apito, chute e rede (CC0) |

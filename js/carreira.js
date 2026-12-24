@@ -111,12 +111,12 @@ const K = {
     for (const p in min) while (t.jogadores.filter(j => j.pos === p).length < min[p]) { const j = this.reposicao(C, t, p, D.NIVEL_DIV[t.div] - 6, rng); t.jogadores.push(j); this.noticia(C, '🌱', `${j.nome} (${p}) sobe às pressas para completar o elenco do ${t.nome}.`); }
     while (t.jogadores.length < E.elencoMin) t.jogadores.push(this.reposicao(C, t, 'MEI', D.NIVEL_DIV[t.div] - 6, rng));
   },
-  safra(C, t, rng) { // garotos novos na base
-    const n = 3 + t.infra.base + (t.base.length ? 0 : 5);
-    for (let i = 0; i < n && t.base.length < 18; i++) {
-      const j = D.criarJogador(this.novoId(C), t.base.some(j => j.pos === 'GOL') ? rng.item(['GOL', 'ZAG', 'ZAG', 'LAT', 'LAT', 'MEI', 'MEI', 'MEI', 'ATA', 'ATA']) : 'GOL', Math.round(Math.min(this.nivel(t) - 16, 40 + (this.nivel(t) - 16) * .28)) + t.infra.base + rng.int(6), 15 + rng.int(5), rng, t.pais); j.gb = 0; j.attr = this.maturar(j);
-      j.pot = Math.min(93, M.geral(j) + 5 + rng.int(8 + t.infra.base * 4)); t.base.push(j);
-    } this.mudou(C);
+  garoto(C, t, rng) { // um garoto comum da base; promessa, joia e geracional saem de safra.js
+    const j = D.criarJogador(this.novoId(C), t.base.some(j => j.pos === 'GOL') ? rng.item(['GOL', 'ZAG', 'ZAG', 'LAT', 'LAT', 'MEI', 'MEI', 'MEI', 'ATA', 'ATA']) : 'GOL', Math.round(Math.min(this.nivel(t) - 16, 40 + (this.nivel(t) - 16) * .28)) + t.infra.base + rng.int(6), 15 + rng.int(5), rng, t.pais); j.gb = 0; j.attr = this.maturar(j);
+    j.pot = Math.min(93, M.geral(j) + 5 + rng.int(8 + t.infra.base * 4)); return j;
+  },
+  safra(C, t, rng) { // garotos novos na base; tetoSafra: limite da virada de temporada (safra.js)
+    const n = 3 + t.infra.base + (t.base.length ? 0 : 5); for (let i = 0; i < n && t.base.length < (this.tetoSafra || 18); i++) t.base.push(this.garoto(C, t, rng)); this.mudou(C);
   },
   autoriza: () => ({ ok: true, txt: '' }), // a regra de verdade está em vestiario.js
   maturar(j) { if (j.idade >= 18) for (const a of D.PRINCIPAIS[j.pos]) j.attr[a] = Math.min(92, j.attr[a] + Math.round((j.idade - 17) * 1.5)); return j.attr; }, // quem é mais velho na base está mais pronto

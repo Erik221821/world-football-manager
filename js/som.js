@@ -88,6 +88,11 @@ const Som = {
     if (tocar('trave', .9, varia())) { tocar('uuh', .28, varia(), ctx.currentTime + .15); return; }
     const c = abrir(); if (!c) return; const t = c.currentTime; for (const [fq, v, d] of [[1180, .07, .9], [1765, .04, .6], [2950, .02, .35]]) { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = fq; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(c.destination); o.start(t); o.stop(t + d + .05); } sopro(180, 1, .4, .004, .1);
   },
+  batida(f) { // lataria amassando: pancada grave, ferro e vidro. f de 0 a 1
+    const c = abrir(); if (!c) return; const t = c.currentTime; tum && sopro(95, .8, .5 + f * .5, .01, .3 + f * .25); sopro(900, .7, .12 + f * .25, .005, .2 + f * .3); if (f > .35) { sopro(4200, 1.4, .06 + f * .12, .01, .5 + f * .4); for (const [q, v] of [[310, .06], [523, .04], [1240, .025]]) { const o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.setValueAtTime(q, t); o.frequency.exponentialRampToValueAtTime(q * .6, t + .3); g.gain.setValueAtTime(v * f, t); g.gain.exponentialRampToValueAtTime(.0001, t + .35); o.connect(g).connect(c.destination); o.start(t); o.stop(t + .4); } }
+  },
+  agua(f) { const c = abrir(); if (!c) return; sopro(1500, .6, .1 + f * .22, .02, .25 + f * .45); sopro(420, .8, .08 + f * .2, .02, .2 + f * .3); }, // mergulho e braçadas
+  buzina() { const c = abrir(); if (!c) return; const t = c.currentTime; for (const q of [392, 494]) { const o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.value = q; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.025, t + .02); g.gain.setValueAtTime(.025, t + .32); g.gain.linearRampToValueAtTime(.0001, t + .38); o.connect(g).connect(c.destination); o.start(t); o.stop(t + .4); } },
   chute(forca) { // batida na bola: três gravações sorteadas, mais forte no chute que no passe
     const n = ['chute1', 'chute2', 'chute3'].filter(k => AM[k]); if (n.length) { const k = n[Math.floor(Math.random() * n.length)], f = forca === undefined ? .8 : forca; tocar(k, (k === 'chute1' ? .9 : .5) * (.55 + .45 * f), varia() * (1.08 - .12 * f)); return; }
     sopro(140, 1, .7, .005, .12);
