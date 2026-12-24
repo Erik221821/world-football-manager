@@ -76,7 +76,7 @@ const VZ_APITO = ['Seu Zé do Apito', 'Tonhão', 'Dona Cida', 'Professor Baiano'
 function prep(e) { if (!e) return e; e.loja = e.loja || {}; e.usa = e.usa || {}; e.presentes = e.presentes || []; if (e.seg === undefined) e.seg = 0; if (e.jogosClube === undefined) e.jogosClube = Math.min(30, e.carreira ? e.carreira.jogos : 0); return e; }
 const soma = (o, k, v, a, b) => { o[k] = r1(lim((o[k] || 0) + v, a === undefined ? 0 : a, b === undefined ? 100 : b)); };
 function efeitoLoja(C, x) { const e = C.eu, j = K.eu(C); if (x.fama) soma(e, 'fama', x.fama * (1 - e.fama / 140)); if (x.torcida) soma(e, 'torcida', x.torcida); if (x.conf) soma(e, 'conf', x.conf); if (x.cabelo !== undefined && j) j.cabelo = x.cabelo; }
-const base = () => Math.max(60, E.salario * K.valorBase(66));
+const base = () => Math.max(60, E.salario * K.valorBase(66)), uso = (C, k) => raiz.WFM.Desgaste ? raiz.WFM.Desgaste.fator(C, k) : 1; // uso = quanto do bônus sobra pelo estado do item (js/desgaste.js)
 
 Object.assign(K, {
   ESTILO_TEC, DICAS_CAP: DICAS, LOJA, CATS_LOJA: CATS, PROPS,
@@ -93,7 +93,7 @@ Object.assign(K, {
   treinarEu(C, k) {
     const r = antes.treinarEu.call(this, C, k); if (!r || !r.ok || !C.eu) return r; const e = prep(C.eu), s = this.estiloDe(C, e.clube);
     if (s && k === s.treino) { soma(e, 'conf', s.rigido ? 1.1 : .8); r.msg += ` ${s.tec} gostou: é o treino que ele mais valoriza.`; } else if (s && s.rigido && k === 'descanso' && (this.eu(C) || {}).cond > 75) { soma(e, 'conf', -.6); r.msg += ` ${s.tec} achou que você descansou sem precisar.`; }
-    if (k !== 'descanso' && e.loja.te_relogio) this.xpEu(C, LOJA.te_relogio.xp); return r;
+    if (k !== 'descanso') for (const i in e.loja) if (LOJA[i] && LOJA[i].xp) { const g = Math.round(LOJA[i].xp * uso(C, i)); if (g) this.xpEu(C, g); } return r;
   },
   // ---------- capitão ----------
   capitaoEu(C) { // confere a braçadeira: ganha com confiança, torcida e tempo de clube; perde se a confiança cair
@@ -157,7 +157,7 @@ Object.assign(K, {
   },
   seguidoresEu(C) { const e = prep(C.eu); return Math.round(800 + e.fama * e.fama * 900 + e.torcida * 400 + e.seg); },
   avancar(C, op) { const r = antes.avancar.call(this, C, op); if (C.eu) this.cadaEu(C, e => { prep(e); const j = this.eu(C); if (!j) return; const L = e.loja;
-    for (const k in L) { const x = LOJA[k]; if (!x) continue; if (x.moral) j.moral = Math.max(j.moral, x.moral); if (x.cond) j.cond = Math.min(100, j.cond + x.cond); if (x.cura && j.lesao > 1 && this.rng(C, 'cura', C.data).chance(.35)) j.lesao--; }
+    for (const k in L) { const x = LOJA[k], f = x ? uso(C, k) : 0; if (!f) continue; if (x.moral) j.moral = Math.max(j.moral, Math.round(45 + (x.moral - 45) * f)); if (x.cond) j.cond = Math.min(100, r1(j.cond + x.cond * f)); if (x.cura && j.lesao > 1 && this.rng(C, 'cura', C.data).chance(.35 * f)) j.lesao--; }
     this.presenteEu(C); if (e.propN) e.propN = Math.max(0, e.propN - .25); }); return r; },
 
   // ---------- várzea: o começo das duas carreiras ----------

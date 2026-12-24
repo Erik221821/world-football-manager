@@ -17,7 +17,7 @@ T.LISTA.push(
     return `${I.catalogo.length} impulsos, estoque, gastar/dar e presente de boas-vindas ok`;
   }],
   ['AC2', 'Acessórios: comprar, equipar com bônus, trocar, tirar e save', () => {
-    const A = raiz.Acessorios; ok(A, 'window.Acessorios não existe'); const C = jogador(22), e = C.eu, j = K.eu(C); e.din = 1e6;
+    const A = raiz.Acessorios; ok(A, 'window.Acessorios não existe'); const C = jogador(22), e = C.eu, j = K.eu(C); e.din = 1e6; e.fama = 40; /* com fama a loja já abriu (js/desgaste.js) */
     const f0 = j.attr.fin, d0 = j.attr.dri, fama0 = e.fama;
     ok(A.comprar('ac_ch_trovao', C) === null && A.tem('ac_ch_trovao', C), 'não comprou'); ok(j.attr.fin === Math.min(99, f0 + 1), 'bônus de finalização não entrou');
     ok(A.equipados(C).length === 1 && A.equipados(C)[0].tipo === 'chuteira' && /^#/.test(A.equipados(C)[0].cor), 'equipados() errado');

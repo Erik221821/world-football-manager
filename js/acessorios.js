@@ -28,6 +28,9 @@ const L = [
   ['ch_limao', 'chuteira', 'Chuteira Limão', '#d4f23c', .06, 'Verde-limão. Arranque melhor.', { at: { vel: 1 } }, ''],
   ['ch_rosa', 'chuteira', 'Chuteira Choque', '#ff4fa0', .06, 'Rosa choque. Cruzamento com efeito.', { at: { cru: 1 } }, ''],
   ['ch_ouro', 'chuteira', 'Chuteira de Ouro', '#e8b923', .5, 'Dourada. Só para quem pode.', { at: { fin: 2, vel: 1 }, fama: 2 }, ''],
+  ['ac_ch_galaxia', 'chuteira', 'Chuteira Galáxia', '#3a1d6e', 2, 'Roxa com pontinhos de luz. O passe acha quem ninguém viu.', { at: { pas: 3, vis: 2, dri: 2 }, fama: 4 }, 'esporte'],
+  ['ac_ch_titan', 'chuteira', 'Chuteira Titã', '#4a525c', 2, 'Cinza-aço. Ninguém passa por você.', { at: { des: 3, for: 2, vel: 2 }, fama: 4 }, 'esporte'],
+  ['ac_ch_lenda', 'chuteira', 'Chuteira da Lenda', '#f8f4e6', 3.5, 'Branca e ouro, numerada. Só existe um par: o seu.', { at: { fin: 3, dri: 3, vel: 2 }, fama: 6 }, 'esporte'],
   ['ac_can_leve', 'caneleira', 'Caneleira leve', '#f4f4f4', .015, 'Protege sem pesar.', { at: { des: 1 } }, 'esporte'],
   ['ac_can_carbono', 'caneleira', 'Caneleira de carbono', '#333a44', .06, 'Dura como pedra. Mais firme na dividida.', { at: { des: 1, for: 1 } }, 'esporte'],
   ['ac_mun_listra', 'munhequeira', 'Munhequeira listrada', '#ff7a1a', .01, 'Seca o suor. Aguenta mais o jogo.', { at: { res: 1 } }, 'esporte'],
@@ -35,6 +38,7 @@ const L = [
   ['ac_fx_classica', 'faixa', 'Faixa de capitão personalizada', '#f2c230', .02, 'Com o seu número. A torcida adora.', { at: { vis: 1 }, torcida: 2 }, 'esporte'],
   ['ac_fx_bordada', 'faixa', 'Faixa bordada com o seu nome', '#c8102e', .06, 'Bordada à mão pela sua avó.', { at: { fri: 1 }, torcida: 3, fama: 1 }, 'esporte'],
   ['ac_lv_goleiro', 'luvas', 'Luvas de goleiro profissionais', '#2fc4ff', .05, 'Agarram tudo. Melhor para goleiro.', { at: { ref: 2 } }, 'esporte'],
+  ['ac_lv_aranha', 'luvas', 'Luvas Aranha', '#7a1fd1', .8, 'Grudam na bola. Para goleiro de seleção.', { at: { ref: 3, pos: 1 }, fama: 1 }, 'esporte'],
   ['ac_lv_termica', 'luvas', 'Luvas térmicas', '#15181d', .02, 'Para jogo no frio.', { at: { res: 1 } }, 'esporte'],
   ['ac_fita_vermelha', 'fita', 'Fita vermelha no cabelo', '#e0301e', .008, 'Cabeça fria na hora da decisão.', { at: { fri: 1 } }, 'esporte'],
   ['ac_fita_branca', 'fita', 'Faixa branca no cabelo', '#ffffff', .008, 'Cabelo no lugar, olho no lance.', { at: { vis: 1 } }, 'grife'],
@@ -42,6 +46,7 @@ const L = [
   ['ac_cord_ouro', 'cordao', 'Cordão de ouro com pingente', '#e8b923', .25, 'Pesado e brilhante.', { fama: 3, seg: 15000 }, 'joias'],
   ['ac_rel_smart', 'relogio', 'Relógio inteligente', '#20242c', .04, 'Mede o coração. Ajuda a aguentar o ritmo.', { at: { res: 1 } }, 'relogio'],
   ['ac_rel_ouro', 'relogio', 'Relógio de ouro clássico', '#e8b923', .5, 'Aparece em todas as fotos.', { fama: 3, seg: 20000 }, 'relogio'],
+  ['ac_rel_titanio', 'relogio', 'Relógio de titânio', '#8d97a3', 1.1, 'Feito para atleta. Controla o sono, o treino e o descanso.', { at: { res: 2 }, fama: 3 }, 'relogio'],
   ['ac_ocu_escuro', 'oculos', 'Óculos escuros', '#111111', .02, 'Para fugir dos fotógrafos.', { fama: 1, seg: 2000 }, 'grife'],
   ['ac_ocu_espelho', 'oculos', 'Óculos espelhados', '#9fd8ff', .07, 'Estilo de astro.', { fama: 2, seg: 8000 }, 'grife']
 ];
@@ -61,7 +66,7 @@ function estado(C) {
 function gravarAvulso(C) { C = atual(C); if (C && C.eu) return; const ls = LS(); if (ls && avulso) { try { ls.setItem(CHAVE, JSON.stringify(avulso)); } catch (e) { /* sem espaço */ } } }
 const jogadorDe = C => C && C.eu && K && K.eu ? K.eu(C) : null;
 function aplicarAt(C, s, x, sinal) { // põe ou tira o bônus de qualidade no seu jogador
-  const j = jogadorDe(C); if (!j || !j.attr) return; if (sinal > 0) { const feito = {}; for (const [a, n] of Object.entries(x.at)) { if (j.attr[a] === undefined) continue; const novoV = Math.min(99, j.attr[a] + n); feito[a] = novoV - j.attr[a]; j.attr[a] = novoV; } s.ap[x.id] = feito; }
+  const j = jogadorDe(C); if (!j || !j.attr) return; if (sinal > 0) { const feito = {}, f = W.Desgaste ? W.Desgaste.fator(C, x.id) : 1; for (const [a, n0] of Object.entries(x.at)) { const n = W.Desgaste ? W.Desgaste.pontosDe(n0, f) : n0; if (j.attr[a] === undefined) continue; /* gasto, ajuda menos (js/desgaste.js) */ const novoV = Math.min(99, j.attr[a] + n); feito[a] = novoV - j.attr[a]; j.attr[a] = novoV; } s.ap[x.id] = feito; }
   else { const feito = s.ap[x.id] || {}; for (const [a, n] of Object.entries(feito)) if (j.attr[a] !== undefined) j.attr[a] = Math.max(1, j.attr[a] - n); delete s.ap[x.id]; }
 }
 function estreia(C, s, x) { // fama, torcida e seguidores: uma vez só
@@ -83,18 +88,19 @@ const Acessorios = {
   meus(C) { const s = estado(C); return CAT.filter(x => s.tem[x.id]); },
   equipados(C) { const s = estado(C); return Object.entries(s.usa).filter(([, id]) => POR_ID[id]).map(([tipo, id]) => ({ id, tipo, cor: POR_ID[id].cor })); },
   usando(id, C) { const x = POR_ID[id]; return !!x && estado(C).usa[x.tipo] === id; },
-  dar(id, C) { const x = POR_ID[id]; if (!x) return false; const s = estado(C); s.tem[id] = 1; gravarAvulso(C); return true; },
+  dar(id, C) { const x = POR_ID[id]; if (!x) return false; const s = estado(C); if (!s.tem[id]) { s.tem[id] = 1; if (W.Desgaste) W.Desgaste.novo(atual(C), id); } gravarAvulso(C); return true; },
+  refazer(id, C) { const x = POR_ID[id], s = estado(C); if (!x || s.usa[x.tipo] !== id) return; aplicarAt(atual(C), s, x, -1); aplicarAt(atual(C), s, x, 1); }, // o estado mudou: acerta o bônus de quem está equipado
   equipar(id, C) {
     const x = POR_ID[id], s = estado(C); if (!x) return 'Acessório desconhecido.'; if (!s.tem[id]) return 'Você ainda não tem este acessório.'; if (s.usa[x.tipo] === id) return null;
     const velho = s.usa[x.tipo] && POR_ID[s.usa[x.tipo]]; if (velho) aplicarAt(atual(C), s, velho, -1); s.usa[x.tipo] = id; aplicarAt(atual(C), s, x, 1); estreia(C, s, x); gravarAvulso(C); return null;
   },
   desequipar(tipoOuId, C) { const s = estado(C), tipo = POR_ID[tipoOuId] ? POR_ID[tipoOuId].tipo : tipoOuId, id = s.usa[tipo]; if (!id) return false; aplicarAt(atual(C), s, POR_ID[id], -1); delete s.usa[tipo]; gravarAvulso(C); return true; },
   comprar(id, C) { // na carreira de jogador: paga com o seu dinheiro e já equipa
-    C = atual(C); const x = POR_ID[id]; if (!x) return 'Acessório desconhecido.'; if (!C || !C.eu) return 'Só na carreira de jogador.'; const s = estado(C); if (s.tem[id]) return 'Você já tem.';
-    const p = this.preco(id, this.base()); if (C.eu.din < p) return `Faltam ${K && K.dinheiro ? K.dinheiro(p - C.eu.din) : p - C.eu.din}.`; C.eu.din -= p; s.tem[id] = 1; this.equipar(id, C);
+    C = atual(C); const x = POR_ID[id]; if (!x) return 'Acessório desconhecido.'; if (!C || !C.eu) return 'Só na carreira de jogador.'; const s = estado(C); if (s.tem[id]) return 'Você já tem.'; const lib = W.Desgaste ? W.Desgaste.liberado(C, id) : { ok: true }; if (!lib.ok) return `🔒 ${lib.falta}.`;
+    const p = this.preco(id, this.base()); if (C.eu.din < p) return `Faltam ${K && K.dinheiro ? K.dinheiro(p - C.eu.din) : p - C.eu.din}.`; C.eu.din -= p; s.tem[id] = 1; if (W.Desgaste) W.Desgaste.novo(C, id); this.equipar(id, C);
     if (x.k >= .25 && K && K.noticia) K.noticia(C, x.ico, `${K.eu(C).nome} estreia ${x.nome.toLowerCase()} e vira assunto.`, 'clube'); return null;
   },
-  vender(id, C) { C = atual(C); const x = POR_ID[id], s = estado(C); if (!x || !s.tem[id] || !C || !C.eu) return 0; if (s.usa[x.tipo] === id) this.desequipar(x.tipo, C); delete s.tem[id]; const v = Math.round(this.preco(id, this.base()) * .5); C.eu.din += v; return v; },
+  vender(id, C) { C = atual(C); const x = POR_ID[id], s = estado(C); if (!x || !s.tem[id] || !C || !C.eu) return 0; if (W.Desgaste) return W.Desgaste.vender(C, id); if (s.usa[x.tipo] === id) this.desequipar(x.tipo, C); delete s.tem[id]; const v = Math.round(this.preco(id, this.base()) * .5); C.eu.din += v; return v; },
   _zerar() { avulso = novo(); } // só para os testes
 };
 

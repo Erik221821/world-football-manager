@@ -1,0 +1,36 @@
+/* TESTES DAS ATIVIDADES DO MUNDO ABERTO: corridas, postos, bolas douradas, trabalhos, desafios do dia e embaixadinhas. */
+(function (raiz) {
+'use strict';
+const WF = raiz.WFM, T = WF.Testes, X = WF.MundoExtras, A = WF.MundoAberto; if (!T || !X || !A || !A.gerar) return;
+const ok = (c, msg) => { if (!c) throw new Error(msg); }, hyp = Math.hypot, cidades = f => { let n = 0; for (const p in A.PAISES) for (const s of [7, 77, 4242]) { f(A.gerar(p, s), p + '/' + s, s); n++; } return n; };
+T.LISTA.push(
+  ['ME1', 'Corridas: portais livres nas 12 cidades e medalhas possíveis', () => {
+    const V = A.VEICULOS; let menor = 1e9, maior = 0; const n = cidades((C, nome) => { const P = X.percursos(C); ok(P.length === 4, 'faltam percursos em ' + nome);
+      for (const p of P) { const on = `${p.id} em ${nome}`; ok(p.pts.length >= 8, 'poucos portais: ' + on); for (const q of p.pts) { ok(!A.bate(C, q[0], q[1], 2.4), 'portal preso: ' + on); ok(!X.naAgua(C, q[0]), 'portal na água: ' + on); ok(q.every(isFinite), 'portal sem direção: ' + on); }
+        for (let i = 1; i < p.pts.length; i++) ok(hyp(p.pts[i][0] - p.pts[i - 1][0], p.pts[i][1] - p.pts[i - 1][1]) > 20, 'portais colados: ' + on);
+        for (let i = 1; i < p.linha.length; i++) { const a = p.linha[i - 1], b = p.linha[i], d = hyp(b[0] - a[0], b[1] - a[1]); for (let s = 0; s <= d; s += 3) { const x = a[0] + (b[0] - a[0]) * s / d, z = a[1] + (b[1] - a[1]) * s / d; ok(!A.bate(C, x, z, 2.3), `caminho bloqueado: ${on} (${Math.round(x)}, ${Math.round(z)})`); ok(A.alturaMorro(C, x, z) < 1, 'caminho sobe o morro: ' + on); } if (i > 1) { const o = p.linha[i - 2], h1 = Math.atan2(a[1] - o[1], a[0] - o[0]), h2 = Math.atan2(b[1] - a[1], b[0] - a[0]); ok(Math.cos(h2 - h1) > -.7, 'meia-volta no meio: ' + on); } }
+        const [br, pr, ou] = p.tempos; ok(ou < pr && pr < br && ou > 20, 'tempos fora de ordem: ' + on); ok(X.tempoIdeal(p.linha, V.moto) * 1.15 < ou, 'ouro impossível de moto: ' + on); for (const k of p.moto ? ['scooter', 'trilha', 'chopper'] : ['scooter', 'popular', 'suv', 'picape']) ok(X.tempoIdeal(p.linha, V[k]) * 1.2 < br, `bronze impossível com ${k}: ${on}`); if (!p.moto) ok(X.tempoIdeal(p.linha, V.popular) * 1.1 < pr, 'prata impossível de carro popular: ' + on); menor = Math.min(menor, ou); maior = Math.max(maior, br);
+        ok(X.medalha(p, ou) === 3 && X.medalha(p, ou + 1) === 2 && X.medalha(p, br) === 1 && X.medalha(p, br + 1) === 0, 'medalha errada'); } });
+    return `${n} cidades; do ouro mais curto (${menor} s) ao bronze mais longo (${maior} s)`;
+  }],
+  ['ME2', 'Postos e bolas douradas em lugares livres, sempre os mesmos', () => {
+    const n = cidades((C, nome, s) => { const P = X.postos(C), P2 = X.postos(C); ok(P.length === 3 && JSON.stringify(P) === JSON.stringify(P2), 'postos mudam: ' + nome); for (const p of P) { ok(!X.naAgua(C, p.x + 9), 'posto na água: ' + nome); for (let a = -9; a <= 9; a += 3) for (const b of [-11, -7, -3, 1, 5]) ok(!A.bate(C, p.x + a, p.z + b, .5), 'posto dentro de prédio: ' + nome); }
+      for (let i = 0; i < 3; i++) for (let k = 0; k < i; k++) ok(hyp(P[i].x - P[k].x, P[i].z - P[k].z) > 200, 'postos colados: ' + nome);
+      const B = X.colecionaveis(C, s); ok(B.length === X.TOTAL_BOLAS, 'faltam bolas'); ok(JSON.stringify(B) === JSON.stringify(X.colecionaveis(A.gerar(C.pid, s), s)), 'as bolas mudam de lugar'); for (const b of B) ok(!A.bate(C, b.x, b.z, 1.2) && !X.naAgua(C, b.x) && isFinite(b.y), 'bola presa em ' + nome);
+      for (const p of P) for (const m of X.murosPosto(p)) C.muros.push(m); for (const p of P) for (const dx of [-8, -4, 0, 4, 8]) ok(!A.bate(C, p.bx + dx, p.bz, 2.2), 'o carro não cabe no posto: ' + nome); }); ok(JSON.stringify(X.colecionaveis(A.gerar('br', 7), 7)) !== JSON.stringify(X.colecionaveis(A.gerar('br', 8), 8)), 'as bolas não mudam com a semente'); return `${n} cidades`;
+  }],
+  ['ME3', 'Trabalhos com tempo possível, estrelas e pagamento justos', () => {
+    let q = 0; for (const p in A.PAISES) { const C = A.gerar(p, 7), de = { x: A.bc(4), z: A.bc(4) + 31 }; for (const k in X.TRAB) for (let s = 0; s < 40; s++) for (const ape of k === 'lanche' ? [0, 1] : [0]) { const t = X.trabalho(C, s, k, de, ape); ok(!A.bate(C, t.busca[0], t.busca[1], .8) && !A.bate(C, t.dest.bx, t.dest.bz, .8), 'ponto preso: ' + k); ok(t.dist / t.tempo < (ape ? 4.4 : 15), `sem tempo: ${k}, ${t.dist} em ${t.tempo}`); ok(t.dist < 1700, 'longe demais: ' + t.dist); q++; } }
+    const t = { tempo: 60 }, bom = X.nota(t, 35, 100), ruim = X.nota(t, -5, 20); ok(bom.estrelas === 5 && ruim.estrelas <= 2, 'estrelas erradas'); const pg = o => X.premio('trabalho', 244, { dist: 500, ...o }); ok(pg({ estrelas: 5 }) > pg({ estrelas: 3 }) && pg({ estrelas: 5, limpo: 1 }) > pg({ estrelas: 5 }) && pg({ estrelas: 5, atraso: 1 }) < pg({ estrelas: 5 }), 'pagamento errado');
+    for (const b of [60, 244, 5000]) { ok(X.premio('corrida', b, { medalha: 3 }) <= b * .0101 && X.premio('corrida', b, { medalha: 3, antes: 3 }) < X.premio('corrida', b, { medalha: 3 }) && X.premio('corrida', b, { medalha: 0 }) === 0, 'prêmio de corrida errado'); ok(X.custo('tanque', b) < X.premio('corrida', b, { medalha: 1 }), 'gasolina cara demais'); } ok(X.nivel(0) === 0 && X.nivel(99999) === X.NIVEIS.length - 1, 'níveis errados'); return `${q} trabalhos`;
+  }],
+  ['ME4', 'Desafios do dia, combustível e embaixadinhas', () => {
+    const tipos = {}; for (let d = 0; d < 300; d++) { const l = X.desafiosDoDia(7, d); ok(l.length === 3 && new Set(l.map(k => k.tipo)).size === 3, 'desafio repetido'); ok(JSON.stringify(l) === JSON.stringify(X.desafiosDoDia(7, d)), 'desafio muda no mesmo dia'); l.forEach(k => { tipos[k.tipo] = 1; ok(k.alvo > 0 && k.txt, 'desafio vazio'); }); const p = X.desafiosDoDia(7, d, { semVeic: 1, faltam: 0 }); ok(p.length === 3 && p.every(k => !X.DESAFIOS[k.tipo].v && k.tipo !== 'bola'), 'desafio impossível para quem não tem carro'); } ok(Object.keys(tipos).length === Object.keys(X.DESAFIOS).length, 'algum desafio nunca aparece');
+    let q = 1, s = 0; while (q > 0) { q = X.gasto(q, 27 * .05); s += .05; } ok(s > 600, 'o tanque acaba cedo demais: ' + s); ok(X.limite(0) > .2 && X.limite(0) < .6 && X.limite(.01) === 1, 'limite errado');
+    const joga = quando => { const e = X.Emb.nova(); for (let i = 0; i < 20000 && !e.fim && e.n < 60; i++) { X.Emb.passo(e, 1 / 60); if (e.vy < 0 && e.y < quando) X.Emb.toque(e); } return e; }; ok(joga(.35).n >= 60 && joga(.35).pontos > 100, 'embaixadinha impossível'); ok(joga(-5).fim && joga(-5).n === 0, 'a bola nunca cai'); const e = X.Emb.nova(); ok(X.Emb.toque(e) === 0 && e.trava > 0, 'chute adiantado contou'); return `tanque dura ${Math.round(s / 60)} minutos`;
+  }],
+  ['ME5', 'Save antigo ou estranho do mundo aberto abre com as atividades zeradas', () => {
+    for (const E of [{}, { extras: null }, { extras: 5 }, { extras: { rec: 3, pts: 'x', bolas: null } }]) { const x = X.padrao(E); ok(E.extras === x && x.pts === 0 && x.rec && typeof x.rec === 'object' && x.bolas && x.comb, 'valores padrão errados'); JSON.stringify(E); } const E = { extras: { pts: 50, med: { via: 3 } } }; X.padrao(E); ok(E.extras.pts === 50 && E.extras.med.via === 3, 'perdeu o que estava salvo'); return 'ok';
+  }]
+);
+})(typeof window !== 'undefined' ? window : globalThis);

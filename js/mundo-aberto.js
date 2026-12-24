@@ -5,7 +5,7 @@
 (function (raiz) {
 'use strict';
 const WF = raiz.WFM, M = WF.Motor;
-const N = 7, CELL = 72, RUA = 16, BLK = CELL - RUA, INI = -(N * CELL + RUA) / 2, FIM = -INI; // cidade de -260 a 260 m
+const N = 11, CELL = 72, RUA = 16, BLK = CELL - RUA, INI = -(N * CELL + RUA) / 2, FIM = -INI; // cidade de -404 a 404 m, com a via expressa em volta
 const PAISES = {
   br: { nome: 'Brasil', cidade: 'Rio de Janeiro', flag: '🇧🇷', ceu: ['#3f8fe0', '#bfe3ff'], por: ['#ff8a3d', '#ffd29a'], grama: '#5c9e45', areia: '#ecd9a3', mar: '#178fb4', predio: ['#f1ebdd', '#f6c27b', '#8fc5d8', '#f7f7f2', '#eaa6a0', '#a7d7a0', '#fbe18f'], alt: [8, 46], telha: .15, arvore: 'palmeira', marco: 'cristo', praia: 1, morro: 1, carros: ['#e23a2a', '#f2f2f2', '#2a2a2a', '#1f5fbf', '#f2c230', '#9a9a9a'], calcada: 'ondas', montanha: '#3f7a45' },
   ar: { nome: 'Argentina', cidade: 'Buenos Aires', flag: '🇦🇷', ceu: ['#5a9be0', '#d6ecff'], por: ['#ff9d5c', '#ffe0b0'], grama: '#6a9e4c', areia: '#d8c9a0', mar: '#6b8f9e', predio: ['#e8e0d0', '#d9c7a8', '#c7b299', '#f0ece4', '#b8c4cc'], alt: [10, 40], telha: .1, arvore: 'copa', marco: 'obelisco', praia: 0, morro: 0, carros: ['#f2f2f2', '#2a2a2a', '#c7c7c7', '#3a6fb0', '#f2c230'], montanha: '#7d8f6a' },
@@ -49,8 +49,8 @@ const VEICULOS = {
   picape: { nome: 'Picape 4x4', ico: '🛻', vmax: 31, acc: 9, giro: 1.3, forma: 'picape', k: .6, cor: '#6b1f2a', shop: 'loja' },
   eletrico: { nome: 'Elétrico silencioso', ico: '🔋', vmax: 44, acc: 16, giro: 1.7, forma: 'sedan', k: 1.1, cor: '#f4f4f4', shop: 'loja' },
   classico: { nome: 'Clássico anos 60', ico: '🚘', vmax: 30, acc: 7, giro: 1.4, forma: 'classico', k: 1.3, cor: '#3fa3a0', shop: 'loja' },
-  conversivel: { nome: 'Conversível', ico: '🏎️', vmax: 46, acc: 15, giro: 1.9, forma: 'conversivel', k: 1.8, cor: '#f2c230', shop: 'loja' },
-  hiper: { nome: 'Supercarro', ico: '🏎️', vmax: 66, acc: 24, giro: 2.1, forma: 'hiper', k: 7, cor: '#ff6a00', shop: 'loja' }
+  conversivel: { nome: 'Conversível', ico: '🏎️', vmax: 46, acc: 15, giro: 1.9, forma: 'conversivel', loja: 'ga_conversivel', k: 1.8, cor: '#f2c230', shop: 'loja' },
+  hiper: { nome: 'Supercarro', ico: '🏎️', vmax: 66, acc: 24, giro: 2.1, forma: 'hiper', loja: 'ga_hiper', k: 7, cor: '#ff6a00', shop: 'loja' }
 };
 // tipos de loja da cidade: fachada, placa, vitrine e o que vende (k = preço em relação à base; roupa aparece no boneco; joia brilha no pescoço)
 const LOJAS = {
@@ -93,11 +93,23 @@ function promo(seed, idLoja, dia, n) { return n ? M.hash(seed || 7, idLoja, dia)
 function preco(base, it, oferta) { return Math.max(.001, Math.round(it.k * base * (oferta ? .7 : 1) * 1000) / 1000); }
 const rc = i => INI + i * CELL + RUA / 2, bc = j => INI + j * CELL + RUA + BLK / 2; // centro da rua i e do quarteirão j
 
+// via expressa: sai da ponta nordeste da cidade, contorna o aeroporto e a comunidade e volta pela ponta sudeste. pts = [x, z, direção] a cada 6 m
+let RODO = null;
+function rodovia() {
+  if (RODO) return RODO; const X0 = rc(N), X1 = INI - 185, Z0 = INI - 58, Z1 = FIM + 246, R = 42, pts = [], cantos = [[X0, INI + 4], [X0, Z0], [X1, Z0], [X1, Z1], [X0, Z1], [X0, FIM - 4]], v = []; let len = 0;
+  for (let i = 0; i < cantos.length; i++) { const p = cantos[i]; if (!i || i === cantos.length - 1) { v.push(p); continue; } const a = cantos[i - 1], b = cantos[i + 1], da = [Math.sign(a[0] - p[0]), Math.sign(a[1] - p[1])], db = [Math.sign(b[0] - p[0]), Math.sign(b[1] - p[1])], c = [p[0] + (da[0] + db[0]) * R, p[1] + (da[1] + db[1]) * R]; // canto arredondado
+    for (let k = 0; k <= 14; k++) { const q = k / 14 * Math.PI / 2; v.push([c[0] - db[0] * R * Math.cos(q) - da[0] * R * Math.sin(q), c[1] - db[1] * R * Math.cos(q) - da[1] * R * Math.sin(q)]); } }
+  let resto = 0; for (let i = 1; i < v.length; i++) { const [ax, az] = v[i - 1], [bx, bz] = v[i], d = Math.hypot(bx - ax, bz - az), h = Math.atan2(bz - az, bx - ax); let q = resto; for (; q < d; q += 6) pts.push([ax + (bx - ax) * q / d, az + (bz - az) * q / d, h]); resto = q - d; len += d; }
+  return RODO = { pts, len: (pts.length - 1) * 6, larg: 15, passo: 6 };
+}
+function noRodo(R, s) { const q = Math.max(0, Math.min(R.pts.length - 1.001, s / R.passo)), i = Math.floor(q), k = q - i, a = R.pts[i], b = R.pts[i + 1]; let dh = b[2] - a[2]; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + dh * k]; } // ponto da via a s metros do começo
+function noAsfalto(C, x, z, folga) { if (Math.abs(x) < FIM && Math.abs(z) < FIM) return false; const L = C.rodovia.larg / 2 + folga; return C.rodovia.pts.some(p => Math.abs(p[0] - x) < L + 3 && Math.abs(p[1] - z) < L + 3 && Math.hypot(p[0] - x, p[1] - z) < L + 1); }
+
 function gerar(pid, seed) { // cidade do país pid: lista de prédios, árvores, lugares e caminhos; mesma semente, mesma cidade
-  const P = PAISES[pid] || PAISES.br, r = M.criarRng(M.hash(seed || 7, pid)), C = { pid, P, N, CELL, RUA, BLK, INI, FIM, predios: [], arvores: [], lugares: [], postes: [], muros: [], quadras: [], casinhas: [] };
-  const fixos = { '1,5': 'casa', '3,2': 'academia', '5,5': 'varzea', '1,1': 'amigos', '5,1': 'ct', '2,3': 'loja', '3,3': 'praca' }, ocup = {};
-  const troca = [['4,4', '4,2'], ['1,1', '2,1'], ['5,5', '5,4']]; for (const [a, b] of troca) if (r.chance(.5) && fixos[a]) { fixos[b] = fixos[a]; delete fixos[a]; }
-  const rL = M.criarRng(M.hash(seed || 7, pid, 'lojas')), blocosLoja = ['3,4', '4,2', '2,5', '0,3', '6,3', '3,0', '4,5', '0,5'].filter(k => !fixos[k]).slice(0, ORDEM_LOJAS.length / 2), usadas = {};
+  const P = PAISES[pid] || PAISES.br, r = M.criarRng(M.hash(seed || 7, pid)), C = { pid, P, N, CELL, RUA, BLK, INI, FIM, predios: [], arvores: [], lugares: [], postes: [], muros: [], quadras: [], casinhas: [], rodovia: rodovia() };
+  const fixos = { '2,8': 'casa', '5,3': 'academia', '8,8': 'varzea', '2,1': 'amigos', '9,2': 'ct', '4,5': 'loja', '5,5': 'praca' }, ocup = {};
+  const troca = [['2,1', '3,1'], ['8,8', '8,7']]; for (const [a, b] of troca) if (r.chance(.5) && fixos[a]) { fixos[b] = fixos[a]; delete fixos[a]; }
+  const rL = M.criarRng(M.hash(seed || 7, pid, 'lojas')), blocosLoja = ['5,6', '6,4', '3,7', '1,4', '8,5', '6,1', '7,9', '1,9'].filter(k => !fixos[k]).slice(0, ORDEM_LOJAS.length / 2), usadas = {};
   blocosLoja.forEach(k => { ocup[k] = 'lojas'; });
   for (const k in fixos) { const [i, j] = k.split(',').map(Number), x = bc(i), z = bc(j), tipo = fixos[k]; ocup[k] = tipo; const frente = { x, z: z + BLK / 2 + 3 }; C.lugares.push({ tipo, ...LUGARES[tipo], x, z, bx: frente.x, bz: frente.z, i, j }); C.quadras.push({ tipo, x, z }); }
   C.lugares.push({ tipo: 'aeroporto', ...LUGARES.aeroporto, x: INI - 60, z: 0, bx: INI - 20, bz: 0 });
@@ -106,7 +118,7 @@ function gerar(pid, seed) { // cidade do país pid: lista de prédios, árvores,
     const k = i + ',' + j, x0 = INI + i * CELL + RUA, z0 = INI + j * CELL + RUA, cx = x0 + BLK / 2, cz = z0 + BLK / 2, tipo = ocup[k];
     for (const [px, pz] of [[x0 + 1, z0 + 1], [x0 + BLK - 1, z0 + 1], [x0 + 1, z0 + BLK - 1], [x0 + BLK - 1, z0 + BLK - 1]]) C.postes.push([px, pz]);
     if (tipo === 'lojas') { // duas lojas viradas para a rua e um prédio atrás
-      const n0 = blocosLoja.indexOf(k) * 2, centro = 1 - Math.hypot(i - 3, j - 3) / 4.3, alto = Math.max(12, P.alt[0] + (P.alt[1] - P.alt[0]) * Math.max(0, centro) * .8);
+      const n0 = blocosLoja.indexOf(k) * 2, centro = 1 - Math.hypot(i - (N - 1) / 2, j - (N - 1) / 2) / (N * .62), alto = Math.max(12, P.alt[0] + (P.alt[1] - P.alt[0]) * Math.max(0, centro) * .8);
       rect(cx, cz - 13, BLK - 6, 24, alto, r.item(P.predio), {});
       [-1, 1].forEach((sd, m) => { const lj = ORDEM_LOJAS[n0 + m], L = LOJAS[lj], lista = L.marcas.filter(x => !usadas[x]), marca = lista.length ? rL.item(lista) : rL.item(L.marcas), x = cx + sd * 13, z = cz + 14; usadas[marca] = 1;
         rect(x, z, 24, 20, lj === 'imovel' ? 8 : 9.5, L.cor, { placa: marca, cor2: L.cor2, letra: L.letra, vitrine: L.vit, toldo: L.toldo, tipo: 'shop' });
@@ -126,15 +138,16 @@ function gerar(pid, seed) { // cidade do país pid: lista de prédios, árvores,
       continue;
     }
     if (r.chance(.13)) { C.quadras.push({ tipo: 'parque', x: cx, z: cz }); for (let a = 0; a < 14; a++) C.arvores.push([x0 + 4 + r.entre(0, BLK - 8), z0 + 4 + r.entre(0, BLK - 8), r.entre(.8, 1.3)]); continue; }
-    const centro = 1 - Math.hypot(i - 3, j - 3) / 4.3, alto = P.alt[0] + (P.alt[1] - P.alt[0]) * Math.max(0, centro) * r.entre(.4, 1); // os prédios mais altos ficam no centro
+    const centro = 1 - Math.hypot(i - (N - 1) / 2, j - (N - 1) / 2) / (N * .62), alto = P.alt[0] + (P.alt[1] - P.alt[0]) * Math.max(0, centro) * r.entre(.4, 1); // os prédios mais altos ficam no centro
     const lotes = r.chance(.5) ? [[0, 0, 1, 1]] : r.chance(.5) ? [[0, 0, .5, 1], [.5, 0, .5, 1]] : [[0, 0, .5, .5], [.5, 0, .5, .5], [0, .5, .5, .5], [.5, .5, .5, .5]];
     for (const [a, b, w, d] of lotes) { const W = BLK * w - 6, D = BLK * d - 6, h = Math.max(6, alto * r.entre(.55, 1.1) * (lotes.length > 2 ? .7 : 1)), casa = h < 14 && r.chance(P.telha * 1.5);
       rect(x0 + BLK * a + 3 + W / 2, z0 + BLK * b + 3 + D / 2, W, D, h, r.item(P.predio), { telhado: casa || r.chance(P.telha * .4) ? (pid === 'jp' ? '#3a3f4a' : '#b5523b') : null, mansarda: P.mansarda && h < 30 ? 1 : 0 }); }
     if (r.chance(.5)) C.arvores.push([x0 + 1.5, z0 + BLK / 2, 1]);
   }
-  for (let i = 0; i <= N; i++) for (let a = 0; a < 7; a++) C.arvores.push([INI - 40 - r.entre(0, 60), INI + r.entre(0, FIM * 2), r.entre(.9, 1.5)]); // bosque ao lado do aeroporto
-  if (P.praia) { C.praia = { x0: FIM + 6, x1: FIM + 70 }; for (let a = 0; a < 24; a++) C.arvores.push([FIM + 10 + r.entre(0, 12), INI + a * (FIM * 2 / 24) + r.entre(-3, 3), 1.2, 'palmeira']); }
-  if (P.morro) { C.morro = { x: 120, z: INI - 120, r: 110, h: 70 }; for (let a = 0; a < 150; a++) { const an = r.entre(0, Math.PI * 2), d = Math.sqrt(r()) * 95, x = C.morro.x + Math.cos(an) * d, z = C.morro.z + Math.sin(an) * d; if (z > INI - 28) continue; C.casinhas.push([x, z, alturaMorro(C, x, z), r.item(['#e9a07a', '#f2d27a', '#9fc4e0', '#f4efe3', '#e8b0b0', '#b0d8a0', '#d9c0a0']), r.entre(3, 6)]); } }
+  for (let i = 0; i <= N; i++) for (let a = 0; a < 9; a++) C.arvores.push([INI - 40 - r.entre(0, 110), INI + r.entre(0, FIM * 2), r.entre(.9, 1.5)]); // bosque ao lado do aeroporto
+  for (let a = 0; a < C.rodovia.pts.length; a += 5) { const [x, z, h] = C.rodovia.pts[a], sd = a % 10 ? 1 : -1; C.arvores.push([x - Math.sin(h) * sd * r.entre(14, 34), z + Math.cos(h) * sd * r.entre(14, 34), r.entre(.9, 1.5)]); if (a % 10 === 0) C.postes.push([x + Math.sin(h) * 9, z - Math.cos(h) * 9]); } // árvores e postes na beira da via expressa
+  if (P.praia) { C.praia = { x0: FIM + 6, x1: FIM + 70 }; for (let a = 0; a < 38; a++) C.arvores.push([FIM + 10 + r.entre(0, 12), INI + a * (FIM * 2 / 38) + r.entre(-3, 3), 1.2, 'palmeira']); }
+  if (P.morro) { C.morro = { x: 120, z: INI - 190, r: 110, h: 70 }; for (let a = 0; a < 150; a++) { const an = r.entre(0, Math.PI * 2), d = Math.sqrt(r()) * 95, x = C.morro.x + Math.cos(an) * d, z = C.morro.z + Math.sin(an) * d; if (z > INI - 28) continue; C.casinhas.push([x, z, alturaMorro(C, x, z), r.item(['#e9a07a', '#f2d27a', '#9fc4e0', '#f4efe3', '#e8b0b0', '#b0d8a0', '#d9c0a0']), r.entre(3, 6)]); } }
   // comunidade: casas coloridas empilhadas num morro ao sul da cidade, vielas de escada, campinho de terra e barracas
   { const rc2 = M.criarRng(M.hash(seed || 7, pid, 'comunidade')), cm = C.comunidade = { x: -40, z: FIM + 125, r: 95, h: 44, nome: pid === 'br' ? 'Morro da Alegria' : pid === 'pt' ? 'Bairro da Esperança' : pid === 'mx' ? 'Colonia Esperanza' : 'Comunidade Esperança' }, cores = ['#e9a07a', '#f2d27a', '#9fc4e0', '#f4efe3', '#e8b0b0', '#b0d8a0', '#d9c0a0', '#e46b5c', '#5cb3e4', '#f2c94c', '#c9a0e0', '#ff9a5e'];
     C.barracos = []; let fila = 0;
@@ -150,14 +163,16 @@ function gerar(pid, seed) { // cidade do país pid: lista de prédios, árvores,
     if (C.praca) barraca('pastel', C.praca.x + 16, C.praca.z + BLK / 2 + 3, C.praca.x + 16, C.praca.z + BLK / 2 - 2);
     barraca('acai', cm.x - 18, FIM + 22, cm.x - 18, FIM + 18);
     barraca('lanche', C.campinho.x + 23, C.campinho.z - 8, C.campinho.x + 23, C.campinho.z - 4); }
-  C.marco = P.marco; C.spawn = { x: bc(1) , z: bc(5) + BLK / 2 + 5 };
-  const zv = bc(5) + BLK / 2; C.vagas = [[bc(1) + 18, zv + 2, 0], [bc(1) + 26, zv + 2, 0], [bc(1) + 34, zv + 2, 0], [bc(1) - 18, zv + 2, 0], [bc(1) - 26, zv + 2, 0], [bc(1) + 18, zv + 14, 0], [bc(1) + 26, zv + 14, 0], [bc(1) + 34, zv + 14, 0], [bc(1) - 18, zv + 14, 0], [bc(1) - 26, zv + 14, 0]];
+  C.arvores = C.arvores.filter(a => !(noAsfalto(C, a[0], a[1], 10) || C.campinho && Math.hypot(a[0] - C.campinho.x, a[1] - C.campinho.z) < 26));
+  const [ic, jc] = [2, 8]; C.marco = P.marco; C.spawn = { x: bc(ic), z: bc(jc) + BLK / 2 + 5 };
+  const zv = bc(jc) + BLK / 2; C.vagas = [[bc(ic) + 18, zv + 2, 0], [bc(ic) + 26, zv + 2, 0], [bc(ic) + 34, zv + 2, 0], [bc(ic) - 18, zv + 2, 0], [bc(ic) - 26, zv + 2, 0], [bc(ic) + 18, zv + 14, 0], [bc(ic) + 26, zv + 14, 0], [bc(ic) + 34, zv + 14, 0], [bc(ic) - 18, zv + 14, 0], [bc(ic) - 26, zv + 14, 0]];
   return C;
 }
 function alturaMorro(C, x, z) { let y = 0; for (const m of [C.morro, C.comunidade]) { if (!m) continue; const d = Math.hypot(x - m.x, z - m.z) / m.r; if (d < 1) y = Math.max(y, m.h * Math.pow(Math.cos(d * Math.PI / 2), 1.6)); } return y; }
 function bate(C, x, z, raio) { // devolve o empurrão para fora dos prédios, ou null
   if (Math.abs(x) > FIM + 400 || Math.abs(z) > FIM + 400) return { x: -Math.sign(x) * 2, z: -Math.sign(z) * 2 }; let out = null;
-  for (const [x0, x1, z0, z1] of C.muros) { if (x < x0 - raio || x > x1 + raio || z < z0 - raio || z > z1 + raio) continue; const dx1 = x - (x0 - raio), dx2 = (x1 + raio) - x, dz1 = z - (z0 - raio), dz2 = (z1 + raio) - z, m = Math.min(dx1, dx2, dz1, dz2);
+  if (!C._g || C._n > C.muros.length) { C._g = new Map(); C._n = 0; } for (; C._n < C.muros.length; C._n++) { const w = C.muros[C._n]; for (let a = Math.floor((w[0] - 5) / 32); a <= Math.floor((w[1] + 5) / 32); a++) for (let b = Math.floor((w[2] - 5) / 32); b <= Math.floor((w[3] + 5) / 32); b++) { const k = a * 1000 + b, l = C._g.get(k); if (l) l.push(w); else C._g.set(k, [w]); } } // a cidade é grande: só olha os muros do pedaço onde está
+  for (const [x0, x1, z0, z1] of raio > 5 ? C.muros : C._g.get(Math.floor(x / 32) * 1000 + Math.floor(z / 32)) || []) { if (x < x0 - raio || x > x1 + raio || z < z0 - raio || z > z1 + raio) continue; const dx1 = x - (x0 - raio), dx2 = (x1 + raio) - x, dz1 = z - (z0 - raio), dz2 = (z1 + raio) - z, m = Math.min(dx1, dx2, dz1, dz2);
     out = m === dx1 ? { x: -dx1, z: 0 } : m === dx2 ? { x: dx2, z: 0 } : m === dz1 ? { x: 0, z: -dz1 } : { x: 0, z: dz2 }; return out; }
   if (C.estadio && Math.hypot(x - C.estadio.x, z - C.estadio.z) < C.estadio.r + raio) { const a = Math.atan2(z - C.estadio.z, x - C.estadio.x), d = C.estadio.r + raio - Math.hypot(x - C.estadio.x, z - C.estadio.z); return { x: Math.cos(a) * d, z: Math.sin(a) * d }; }
   return null;
@@ -176,5 +191,5 @@ const CONVITES = [
   { tipo: 'shop', ico: '🔥', txt: () => 'Liquidação na cidade: cada loja tem uma oferta do dia 30% mais barata. Corre!' }
 ];
 function convite(r, vz) { const c = r.item(CONVITES); return { tipo: c.tipo, ico: c.ico, txt: c.txt(r.item(vz)[0]), id: Math.floor(r() * 1e9) }; }
-WF.MundoAberto = Object.assign(WF.MundoAberto || {}, { PAISES, DE_PAIS, LUGARES, VEICULOS, LOJAS, BARRACAS, SEGURANCA, ROUBADOS, rouboCT, itensLoja, ITEM, promo, preco, gerar, bate, perto, hora, luz, alturaMorro, convite, rc, bc, N, CELL, RUA, BLK, INI, FIM });
+WF.MundoAberto = Object.assign(WF.MundoAberto || {}, { PAISES, DE_PAIS, LUGARES, VEICULOS, LOJAS, BARRACAS, SEGURANCA, ROUBADOS, rouboCT, itensLoja, ITEM, promo, preco, gerar, bate, noRodo, noAsfalto, perto, hora, luz, alturaMorro, convite, rc, bc, N, CELL, RUA, BLK, INI, FIM });
 })(typeof window !== 'undefined' ? window : globalThis);

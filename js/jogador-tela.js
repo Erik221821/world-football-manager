@@ -77,7 +77,7 @@ function inicio(el) {
 }
 // a cidade onde o jogador mora: cada prédio leva para uma parte da carreira
 function minhaCidade(C, el, t, jogo) {
-  const e = C.eu, casa = e.loja && e.loja.ca_mansao ? 5 : e.loja && e.loja.ca_apto ? 3 : e.din > 4000 ? 2 : 1, ir = { ct: 'atleta', socio: 'casa', loja: 'loja', imprensa: 'midia', museu: 'conquistas', base: 'metas', medico: 'elenco', observa: 'empresario' };
+  const e = C.eu, casa = [e.din > 4000 ? 2 : 1, 3, 4, 5][K.ondeMoraEu(C).tam], ir = { ct: 'atleta', socio: 'casa', loja: 'loja', imprensa: 'midia', museu: 'conquistas', base: 'metas', medico: 'elenco', observa: 'empresario' };
   U().porCidade($('.cid', el), { t, jogo: !!jogo, casa, pinos: [['estadio', '🏟️', 'Estádio', jogo ? 'Dia de jogo' : 'Sem jogo hoje'], ['ct', '🏃', 'Evoluir', `${e.pts} ponto${e.pts === 1 ? '' : 's'}`], ['socio', '🏡', 'Minha casa', K.dinheiro(e.din)], ['loja', '🛍️', 'Compras', ''], ['imprensa', '📱', 'Redes', ''], ['museu', '🏆', 'Conquistas', ''], ['base', '🎯', 'Desafios', ''], ['medico', '👥', 'Elenco', ''], ['observa', '💼', 'Empresário', e.propostas.length ? `${e.propostas.length} proposta${e.propostas.length > 1 ? 's' : ''}` : '']].map(([tipo, ico, nome, info]) => ({ tipo, ico, nome, info, cls: tipo === 'ct' && e.pts || tipo === 'observa' && e.propostas.length ? 'aviso' : '' })), aoTocar: k => { if (ir[k]) return setTimeout(() => { if (document.contains(el)) hub(ir[k]); }, 650); const x = $('.fut-heroi', el); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
   porPalco(C, el, t);
 }

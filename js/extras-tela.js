@@ -14,7 +14,7 @@ const cor = c => `<i class="ac-cor" style="background:${esc(c)}" aria-hidden="tr
 function armario(el) {
   const C = U().C, e = C.eu, A = AC(), I = IM(); if (!A || !I) { el.innerHTML = '<p class="fraco">Armário indisponível.</p>'; return; }
   const usa = {}; A.equipados(C).forEach(x => { usa[x.tipo] = x.id; }); const b = A.base();
-  const slot = ([tipo, [ico, nome]]) => { const x = usa[tipo] && A.item(usa[tipo]); return `<div class="ac-slot ${x ? 'cheio' : ''}">${x ? LT.figura(x.id, ico) : `<span aria-hidden="true">${ico}</span>`}<small>${esc(nome)}</small>${x ? `<b>${cor(x.cor)} ${esc(x.nome)}</b><small class="pos">${esc(A.bonusTxt(x))}</small><button class="btn mini" data-tirar="${tipo}">Tirar</button>` : '<b class="fraco">Vazio</b>'}</div>`; };
+  const slot = ([tipo, [ico, nome]]) => { const x = usa[tipo] && A.item(usa[tipo]); return `<div class="ac-slot ${x ? 'cheio' : ''}">${x ? LT.figura(x.id, ico) : `<span aria-hidden="true">${ico}</span>`}<small>${esc(nome)}</small>${x ? `<b>${cor(x.cor)} ${esc(x.nome)}</b><small class="pos">${esc(A.bonusTxt(x))}</small>${LT.conservacao(x.id)}<button class="btn mini" data-tirar="${tipo}">Tirar</button>` : '<b class="fraco">Vazio</b>'}</div>`; };
   const LT = WF.LojaTela, card = x => LT.cartao(x.id); if (A.juntarLoja) A.juntarLoja(C);
   const imp = x => { const n = I.qtd(x.id), p = I.preco(x.id, b); return `<div class="${n ? 'tem' : ''}"><span aria-hidden="true">${x.icone}</span><b>${esc(x.nome)}</b><small>${esc(x.desc)}</small><small class="pos">${esc(I.efeitoTxt(x.id))}</small><i class="tag ${n ? 'certo' : ''}">Você tem ${n}</i><button class="btn mini ${e.din >= p ? 'ouro' : ''}" data-imp="${x.id}" ${e.din >= p ? '' : 'disabled'}>Comprar ${din(p)}</button></div>`; };
   el.innerHTML = `<section class="painel"><h2>🧥 O que você está usando</h2><p class="pq fraco">Um de cada tipo. Equipado, o acessório dá um bônus pequeno na qualidade. Fama, torcida e seguidores entram na primeira vez que você usa.</p><div class="ac-slots">${Object.entries(A.TIPOS).map(slot).join('')}</div></section>
@@ -42,6 +42,7 @@ function blocos(C) {
   if (g) v.push(`<section class="painel recado ac-gala"><h2>🏆 Noite de gala ${g.ano}</h2><p>Você subiu ao palco para receber: <b>${g.pr.map(esc).join(', ')}</b>. O teatro está lotado e o microfone é seu. O que você vai dizer?</p><div class="vj-ops">${K.DISCURSOS_GALA.map((d, i) => `<button type="button" class="vj-op" data-gala="${i}"><b>${esc(d[0])}</b><span>“${esc(d[1])}”</span></button>`).join('')}</div></section>`);
   if (tr) v.push(`<section class="painel recado"><h2>🩹 Você está machucado</h2><p>Pelo tratamento normal, você volta em <b>${tr.jogos} jogos</b>. Escolha como tratar:</p><div class="vj-ops">${tr.ops.map(o => `<button type="button" class="vj-op" data-trat="${o.k}"><b>${o.ico} ${esc(o.nome)}${o.v ? ` · ${din(o.v)}` : ' · grátis'}</b><span>${esc(o.txt)}</span><small>${o.k === 'infiltra' ? 'Joga já · 40% de chance de piorar' : `Volta em ${o.volta} jogo${o.volta > 1 ? 's' : ''}`}</small></button>`).join('')}</div></section>`);
   if (ag) v.push(cartaoAgente(ag));
+  const D = WF.Desgaste, cd = D ? D.cuidar(C).slice(0, 3) : []; if (cd.length && WF.LojaTela) v.push(`<section class="painel"><h2>🔧 Está acabando</h2><p class="pq fraco">Gasto, ajuda menos. Em 0% para de ajudar até você consertar ou trocar.</p><div class="dg-lista">${cd.map(id => { const i = D.info(id); return `<div><b>${i.ico} ${esc(i.nome)}</b>${WF.LojaTela.conservacao(id)}</div>`; }).join('')}</div></section>`);
   return v.join('');
 }
 const cartaoAgente = ag => `<section class="painel recado"><h2>${ag.ico} ${esc(ag.tit)}</h2><p>${esc(ag.txt)}</p><div class="vj-ops">${ag.ops.map((o, i) => `<button type="button" class="vj-op" data-agev="${i}"><b>${esc(o[0])}</b><span>${esc(o[1])}</span></button>`).join('')}</div></section>`;
@@ -49,11 +50,13 @@ function ligar(el, aba) {
   const C = U().C;
   $$('[data-gala]', el).forEach(bt => bt.onclick = () => de(aba, K.discursoGala(C, +bt.dataset.gala)));
   $$('[data-trat]', el).forEach(bt => bt.onclick = () => de(aba, K.tratarEu(C, bt.dataset.trat)));
+  if (WF.LojaTela) WF.LojaTela.ligarCuidados(el, () => de(aba));
   $$('[data-agev]', el).forEach(bt => bt.onclick = () => de(aba, K.responderAgente(C, +bt.dataset.agev)));
 }
 function depois(aba, el) {
   const C = U().C; if (!C || !C.eu || !el || C.fim && aba !== 'inicio') return;
   if (aba === 'inicio') { const h = blocos(C); if (h) { const h3 = el.querySelector('.hub3d'); (h3 || el).insertAdjacentHTML(h3 ? 'afterend' : 'afterbegin', `<div class="ac-blocos">${h}</div>`); ligar(h3 ? h3.nextElementSibling : el.firstElementChild, 'inicio'); } }
+  if (WF.Desgaste) { const v = WF.Desgaste.avisos(C); if (v.length) { U().salvar(); v.forEach((t, i) => setTimeout(() => { if (U().C === C) U().avisar(t); }, 400 + i * 3400)); } } // novidade na loja e coisa no fim, uma frase de cada vez
 }
 function alerta(C) { try { return (K.tratamentoEu(C) ? 1 : 0) + (K.galaEu(C) ? 1 : 0); } catch (e) { return 0; } }
 

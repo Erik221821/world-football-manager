@@ -35,6 +35,14 @@ const NOVOS = {
   lx_arte: { cat: 'luxo', nome: 'Quadro de pintor famoso', ico: '🖼️', k: 3, txt: 'Arte na sala. Os jornais elogiam o bom gosto.', fama: 2, img: 1 },
   lx_iate: { cat: 'luxo', nome: 'Iate', ico: '🛥️', k: 8, txt: 'Festa no mar. Muita fama, e um pouco de ostentação.', fama: 6, img: -1, moral: 70 },
   lx_jatinho: { cat: 'luxo', nome: 'Jatinho particular', ico: '🛩️', k: 18, txt: 'Viaja sem cansar. O fôlego volta mais rápido.', fama: 8, cond: 2 },
+  ro_smoking: { cat: 'roupa', nome: 'Smoking de gala', ico: '🤵', k: .9, txt: 'Feito para a noite do melhor do mundo.', fama: 2, img: 1 },
+  re_lenda: { cat: 'relogio', nome: 'Relógio Eterno', ico: '⌚', k: 5, txt: 'Ouro, ônix e diamantes. Só fizeram dez no mundo.', fama: 5 },
+  jo_mundo: { cat: 'joia', nome: 'Anel do Dono do Mundo', ico: '💍', k: 4.5, txt: 'Rubi do tamanho de uma uva.', fama: 4 },
+  te_simulador: { cat: 'tecnologia', nome: 'Simulador de jogo', ico: '🕹️', k: 1.6, txt: 'Treina a leitura do jogo em casa. Cada treino rende mais.', xp: 6 },
+  te_crio: { cat: 'tecnologia', nome: 'Câmara de gelo seco', ico: '❄️', k: 2.8, txt: 'Dois minutos a 110 graus negativos. O corpo volta novo.', cond: 2, cura: 1 },
+  ga_conversivel: { cat: 'garagem', nome: 'Conversível de passeio', ico: '🏎️', k: 1.8, txt: 'Vento no rosto e foto em todo farol.', fama: 3, moral: 64 },
+  ga_hiper: { cat: 'garagem', nome: 'Supercarro Cometa', ico: '🏎️', k: 7, txt: 'Fibra de carbono e motor de avião. Param o trânsito para ver.', fama: 7, moral: 70, conf: -1 },
+  lx_superiate: { cat: 'luxo', nome: 'Superiate Negro', ico: '🛥️', k: 14, txt: 'Heliponto, cinema e piscina. As revistas seguem de barco.', fama: 8, moral: 75, img: -1 },
   lx_ilha: { cat: 'luxo', nome: 'Ilha particular', ico: '🏝️', k: 40, txt: 'O sonho de qualquer um. Ânimo sempre lá em cima.', fama: 10, moral: 80 }
 };
 if (K.LOJA) { for (const k in NOVOS) if (!K.LOJA[k]) K.LOJA[k] = NOVOS[k]; Object.assign(K.CATS_LOJA, { roupa: ['👔', 'Roupas'], relogio: ['⌚', 'Relógios'], joia: ['💍', 'Joias'], luxo: ['🛥️', 'Luxo'] }); }
