@@ -249,6 +249,7 @@ No menu, abra **Testes do jogo**. Quem tem Node pode rodar `node testes/rodar.js
 | `js/safra.js`, `js/safra-tela.js` | Safra nova da base na virada da temporada: raridades, chances e as cenas |
 | `js/mundo-noite.js`, `js/mundo-noite3d.js` | Noite na cidade: casas noturnas, luau, festas nas comunidades, orla, lua e postes |
 | `js/mundo-fachadas3d.js` | Bairros ricos e populares: fachadas, vegetação, placas, semáforos e piscinas |
+| `js/mundo-nucleo.js` | O encaixe do mundo aberto: cada assunto (polícia, gangues, missões...) se registra em `WFM.MundoModulos`; vida, acontecimentos, radar, dicas e botões |
 | `js/fisica-mundo.js`, `js/mundo-vivo3d.js` | Física dos objetos, água (mar e piscina), polícia e ônibus: regras e desenho |
 | `js/desgaste.js` | O que se compra gasta com o uso, tem conserto e revenda, e a loja libera itens conforme a fama e o clube |
 | `js/funcoes.js` | Posições, funções, habilidades e o palpite do auxiliar |
