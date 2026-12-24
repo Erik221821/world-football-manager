@@ -6,8 +6,9 @@
 'use strict';
 const WF = raiz.WFM = raiz.WFM || {}, MA = WF.MundoAberto, lim = (v, a, b) => Math.min(b, Math.max(a, v)), KMH = 3.6 / 1.34;
 // meio comprimento, meia largura e peso de cada veículo (os mesmos das formas de js/veiculos3d.js)
-const DIM = { popular: [2.7, 1.18, 1], sedan: [3.15, 1.22, 1.15], eletrico: [3.15, 1.22, 1.3], suv: [3.1, 1.29, 1.5], esportivo: [3, 1.3, 1.1], hiper: [3.15, 1.38, 1.1], conversivel: [2.95, 1.24, 1], classico: [2.9, 1.15, 1.1], picape: [3.45, 1.28, 1.6], viatura: [3.15, 1.24, 1.4], onibus: [6.05, 1.55, 6] }, MOTO = [1.5, .45, .3];
-const dim = v => (v.moto ? MOTO : DIM[v.tipo] || DIM.popular);
+const DIM = { taxi: [3.15, 1.22, 1.15], van: [3.5, 1.35, 1.9], ambulancia: [3.6, 1.38, 2], kombi: [2.95, 1.2, 1.5], caminhao: [5, 1.5, 5], lixo: [4.9, 1.52, 6], bombeiro: [5.1, 1.55, 6], buggy: [2.2, 1.2, .8], quadriciclo: [1.35, .78, .5], bicicleta: [1.25, .35, .15], kart: [1.3, .85, .35], trator: [2.5, 1.4, 3], golfe: [1.8, .95, .6], barco: [4.3, 1.4, 1.5], jetski: [1.9, .65, .5], helicoptero: [3.2, 1.6, 2], aviao: [4.4, 1.4, 1.6], paraquedas: [.6, .6, .1],
+  popular: [2.7, 1.18, 1], sedan: [3.15, 1.22, 1.15], eletrico: [3.15, 1.22, 1.3], suv: [3.1, 1.29, 1.5], esportivo: [3, 1.3, 1.1], hiper: [3.15, 1.38, 1.1], conversivel: [2.95, 1.24, 1], classico: [2.9, 1.15, 1.1], picape: [3.45, 1.28, 1.6], viatura: [3.15, 1.24, 1.4], onibus: [6.05, 1.55, 6], blindado: [3.7, 1.5, 4.5] }, MOTO = [1.5, .45, .3];
+const dim = v => DIM[v.tipo] || (v.moto ? MOTO : DIM.popular);
 
 // ---------- duas caixas giradas se tocam? devolve { nx, nz, prof } (direção de b para a) ou null ----------
 function toca(a, b) {
@@ -54,8 +55,8 @@ function criar(CD, rT, foco, npcs) {
   const ponto = (a, b, d0) => { const dx = sgn(b[0] - a[0]), dz = sgn(b[1] - a[1]); return [rc(a[0]) + dx * d0 - dz * FX, rc(a[1]) + dz * d0 + dx * FX, dx, dz]; }; // na faixa da direita, d0 depois da esquina a
   const escolhe = v => { const [i, j] = v.b, di = i - v.a[0], dj = j - v.a[1], ok = ([p, q]) => i + p >= 0 && i + p <= NN && j + q >= 0 && j + q <= NN, reto = [di, dj], ops = [[dj, -di], [-dj, di]].filter(ok), e = ok(reto) && (v.onibus || rT() < .55 || !ops.length) ? reto : ops[Math.floor(rT() * ops.length)]; return [i + e[0], j + e[1]]; };
   const bez = (p, u) => { const k = 1 - u; return [k * k * p[0][0] + 2 * k * u * p[1][0] + u * u * p[2][0], k * k * p[0][1] + 2 * k * u * p[1][1] + u * u * p[2][1]]; };
-  const RV = CD.rodovia, FR = 3.5, VOLTA = Math.PI * FR, LR = RV.len - 2 * BEIRA, TOT = 2 * (LR + VOLTA); // a via expressa: vai, faz o retorno antes da rua da cidade e volta
-  const andarRodo = (n, d) => { const s = n.s = (n.s + d + TOT) % TOT; let p; if (s < LR || s >= LR + VOLTA && s < 2 * LR + VOLTA) { const ida = s < LR; p = MA.noRodo(RV, BEIRA + (ida ? s : 2 * LR + VOLTA - s)); n.lh = p[2] + (ida ? 0 : Math.PI); n.lx = p[0] - Math.sin(n.lh) * FR; n.lz = p[1] + Math.cos(n.lh) * FR; n.volta = 0; return; }
+  const RV = CD.rodovia, FR = 3.5, VOLTA = Math.PI * FR, LR = RV.len - 2 * BEIRA, TOT = 2 * (LR + VOLTA), PISTAS = [{ RV, LR, TOT }].concat((CD.estradas || []).map(e => { const l = 454 - 2 * BEIRA; return { RV: e, LR: l, TOT: 2 * (l + VOLTA) }; })); // rodo 1 = a via expressa; 2 e 3 = as estradas, que fazem o retorno dentro do túnel. A via: vai, faz o retorno antes da rua da cidade e volta
+  const andarRodo = (n, d) => { const { RV, LR, TOT } = PISTAS[n.rodo - 1] || PISTAS[0], s = n.s = (n.s + d + TOT) % TOT; let p; if (s < LR || s >= LR + VOLTA && s < 2 * LR + VOLTA) { const ida = s < LR; p = MA.noRodo(RV, BEIRA + (ida ? s : 2 * LR + VOLTA - s)); n.lh = p[2] + (ida ? 0 : Math.PI); n.lx = p[0] - Math.sin(n.lh) * FR; n.lz = p[1] + Math.cos(n.lh) * FR; n.volta = 0; return; }
     const fim = s < 2 * LR; p = MA.noRodo(RV, fim ? BEIRA + LR : BEIRA); const h = p[2] + (fim ? 0 : Math.PI), f = (s - (fim ? LR : 2 * LR + VOLTA)) / FR; n.lx = p[0] - Math.sin(h) * FR * Math.cos(f) + Math.cos(h) * FR * Math.sin(f); n.lz = p[1] + Math.cos(h) * FR * Math.cos(f) + Math.sin(h) * FR * Math.sin(f); n.lh = h - f; n.volta = 1; };
   const vira = n => { const di = n.b[0] - n.a[0], dj = n.b[1] - n.a[1]; return !(n.prox[0] - n.b[0] === di && n.prox[1] - n.b[1] === dj); };
   const fazCurva = n => { const p0 = ponto(n.a, n.b, L - R0), p2 = ponto(n.b, n.prox, R0), B = ponto(n.b, n.prox, 0), p1 = p0[2] ? [B[0], p0[1]] : [p0[0], B[1]]; return { p: [p0, p1, p2], len: (Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) + Math.hypot(p2[0] - p1[0], p2[1] - p1[1])) * .9 }; };
@@ -83,18 +84,18 @@ function criar(CD, rT, foco, npcs) {
       if (d < de || d > ate || npcs.some(o => o !== v && Math.hypot(o.x - p[0], o.z - p[1]) < 11)) continue; larga(v); Object.assign(v, { a, b, s: sp, u: null, cv: null, prox: null, off: null, bat: 0 }); andar(v, 0); v.hA = v.h; return true; } return false; }
 
   /* um passo. eu = { x, z, h, vel, carro } (carro = o seu veículo ou null). q = número do quadro */
-  const rodos = []; let nCar = -1;
+  const rodos = PISTAS.map(() => []); let nCar = -1;
   function passo(dt, eu, q) {
-    agora += dt; if (nCar !== npcs.length) { nCar = npcs.length; rodos.length = 0; for (const n of npcs) if (n.rodo) rodos.push(n); } for (const l of faixas.values()) l.length = 0;
+    agora += dt; if (nCar !== npcs.length) { nCar = npcs.length; for (const l of rodos) l.length = 0; for (const n of npcs) if (n.rodo) (rodos[n.rodo - 1] || rodos[0]).push(n); } for (const l of faixas.values()) l.length = 0;
     for (const n of npcs) if (!n.rodo && n.a && !n.solta) { n.p1 = n.u !== null && n.u !== undefined ? L - R0 + n.u * n.cv.len : n.s; const k = chave(n.a, n.b); let l = faixas.get(k); if (!l) faixas.set(k, l = []); l.push(n); }
-    rodos.sort((a, b) => a.s - b.s); const batidos = npcs.filter(n => n.solta || n.off && Math.abs(n.off.x) + Math.abs(n.off.z) > .8);
+    for (const l of rodos) l.sort((a, b) => a.s - b.s); const batidos = npcs.filter(n => n.solta || n.off && Math.abs(n.off.x) + Math.abs(n.off.z) > .8);
     const me = eu.carro ? dim(eu.carro) : [.5, .5], ex = Math.cos(eu.h) * (me[0] - me[1]), ez = Math.sin(eu.h) * (me[0] - me[1]);
     for (const n of npcs) { if (n.solta) continue; // viatura perseguindo: quem dirige é js/mundo-vivo3d.js
       const dEu = Math.hypot(n.x - eu.x, n.z - eu.z), hl = dim(n)[0], hw = dim(n)[1]; if (!n.rodo && (dEu > 345 || !n.a) && (q + n.id) % 12 === 0) sortear(n, 215, 330); if (!n.rodo && !n.a) continue;
       if (n.off) { const o = n.off; n.bat -= dt; o.x += o.vx * dt; o.z += o.vz * dt; o.h += o.w * dt; const at = Math.exp(-3.2 * dt); o.vx *= at; o.vz *= at; o.w *= at; const m = MA.bate(CD, n.lx + o.x, n.lz + o.z, hw); if (m) { o.x += m.x; o.z += m.z; o.vx = o.vz = 0; } n.vel = 0;
         if (n.bat <= 0) { const v = Math.exp(-2.2 * dt); o.x *= v; o.z *= v; o.h = Math.atan2(Math.sin(o.h), Math.cos(o.h)) * v; if (Math.abs(o.x) + Math.abs(o.z) + Math.abs(o.h) < .06) n.off = null; } poe(n); continue; } // bateu: roda, para, e depois volta para a faixa
       let alvo = n.u !== null && n.u !== undefined ? Math.min(n.alvoV, 8.5) : n.volta ? 6 : n.alvoV, vao = 1e9; const siga = (d, o) => { const g = d - hl - dim(o)[0] - (n.moto || o.moto ? 1.1 : 1.7); if (g < vao) vao = g; };
-      if (n.rodo) { const i = rodos.indexOf(n), o = rodos[(i + 1) % rodos.length]; if (o !== n) siga((o.s - n.s + TOT) % TOT || TOT, o); if (!n.volta) { const s = n.s < LR ? LR - n.s : 2 * LR + VOLTA - n.s; if (s < 40) alvo = Math.min(alvo, Math.sqrt(36 + 12 * s)); } }
+      if (n.rodo) { const { LR, TOT } = PISTAS[n.rodo - 1] || PISTAS[0], fila = rodos[n.rodo - 1] || rodos[0], i = fila.indexOf(n), o = fila[(i + 1) % fila.length]; if (n.rodo > 1 && Math.abs(BEIRA + (n.s < LR ? n.s : 2 * LR + VOLTA - n.s) - 338) < 18) alvo = Math.min(alvo, 5.5); /* devagar no pedágio */ if (o !== n) siga((o.s - n.s + TOT) % TOT || TOT, o); if (!n.volta) { const s = n.s < LR ? LR - n.s : 2 * LR + VOLTA - n.s; if (s < 40) alvo = Math.min(alvo, Math.sqrt(36 + 12 * s)); } }
       else {
         for (const o of naFaixa(chave(n.a, n.b))) if (o !== n && (o.p1 > n.p1 || o.p1 === n.p1 && o.id > n.id)) siga(o.p1 - n.p1, o);
         if (n.cz && n.s > R0 + hl && !n.prox) larga(n);
@@ -110,7 +111,7 @@ function criar(CD, rT, foco, npcs) {
       alvo = Math.min(alvo, freia(vao)); n.vel += lim(alvo - n.vel, -24 * dt, 5 * dt); if (n.vel < .02) n.vel = 0; const d = Math.min(n.vel * dt, Math.max(0, vao)); if (d > 0) andar(n, d); else poe(n);
     }
   }
-  return { andar, sortear, passo, larga, esquina, TOT, cruz };
+  return { andar, sortear, passo, larga, esquina, TOT, PISTAS, cruz };
 }
 WF.Transito = { DIM, dim, toca, chocar, NIVEIS, nivel, custo, resolver, criar, KMH };
 if (typeof module !== 'undefined' && module.exports) module.exports = WF.Transito;

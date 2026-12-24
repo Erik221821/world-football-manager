@@ -26,7 +26,7 @@ function passo(b, dt, CD) { // um corpo por dt segundos
 }
 /* um veículo (caixa de meio comprimento L e meia largura W, na direção h, com velocidade vel) passa por cima do objeto? devolve a força do tranco */
 function atropela(b, v, L, W) {
-  const dx = b.x - v.x, dz = b.z - v.z, al = L + W + b.r; if (dx > al || dx < -al || dz > al || dz < -al || b.y - b.alt > (v.y || 0) + 1.7) return 0; const c = Math.cos(v.h), s = Math.sin(v.h), lx = dx * c + dz * s, lz = -dx * s + dz * c, px = L + b.r * .8 - Math.abs(lx), pz = W + b.r * .8 - Math.abs(lz); if (px <= 0 || pz <= 0) return 0;
+  const dx = b.x - v.x, dz = b.z - v.z, al = L + W + b.r; if (dx > al || dx < -al || dz > al || dz < -al || b.y - b.alt > (v.y || 0) + 1.7 || (v.y || 0) > b.y + b.alt + .2) return 0; const c = Math.cos(v.h), s = Math.sin(v.h), lx = dx * c + dz * s, lz = -dx * s + dz * c, px = L + b.r * .8 - Math.abs(lx), pz = W + b.r * .8 - Math.abs(lz); if (px <= 0 || pz <= 0) return 0;
   const vx = c * v.vel + (v.dx || 0), vz = s * v.vel + (v.dz || 0); let nx, nz; if (px < pz || Math.abs(lx) > L * .8) { nx = c * Math.sign(lx || 1); nz = s * Math.sign(lx || 1); b.x += nx * px; b.z += nz * px; } else { nx = -s * Math.sign(lz || 1); nz = c * Math.sign(lz || 1); b.x += nx * pz; b.z += nz * pz; }
   const vn = (vx - b.vx) * nx + (vz - b.vz) * nz; if (vn <= .1) return 0; const lev = lim(1.25 - b.T.m / 120, .8, 1.25); b.vx += nx * vn * lev + vx * .12; b.vz += nz * vn * lev + vz * .12; b.vy = Math.max(b.vy, Math.min(9, 1 + vn * (b.T.r ? .3 : .22))); const g = vn * .55 / Math.max(.5, b.alt, b.r); b.wx += nz * g; b.wz += -nx * g; b.wy += (lz > 0 ? 1 : -1) * vn * .18; b.dorme = 0; b.t = 0; b.solto = 1; return vn * Math.min(1, b.T.m / 40); }
 /* uma pessoa encosta no objeto: bola sai chutada, coisa leve é empurrada, coisa pesada segura a pessoa. Devolve o empurrão na pessoa ou null */
@@ -38,18 +38,18 @@ const arruma = b => { b.x = b.x0; b.y = b.y0; b.z = b.z0; b.q = b.q0.slice(); b.
 
 // ---------- água: mar que vai ficando fundo e piscinas ----------
 function agua(CD, x, z) { // { nivel, prof, tipo } ou null
-  if (CD.praia) { const m = x - (CD.FIM + 100); if (m > 0) return { nivel: .25, prof: .25 + Math.min(5, m * .075), tipo: 'mar' }; }
+  if (CD.praia) { const m = x - (CD.FIM + 100); if (m > 0 && !(CD.pisos && CD.pisos.some(p => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1))) return { nivel: .25, prof: .25 + Math.min(5, m * .075), tipo: 'mar' }; }
   for (const p of CD.piscinas || []) { const ax = Math.abs(x - p.x) - p.w / 2, az = Math.abs(z - p.z) - p.d / 2; if (ax < 0 && az < 0) return { nivel: p.y || .34, prof: Math.min(2.3, 1.15 + Math.min(-ax, -az) * .7), tipo: 'piscina' }; } return null; }
 const NADA = 1.45; // a partir desta profundidade o boneco nada
 
 // ---------- polícia ----------
-const LIMITE = 80, limiteEm = (CD, x, z) => Math.abs(x) < CD.FIM && Math.abs(z) < CD.FIM ? LIMITE : 140; // km/h na cidade e na via expressa
+const LIMITE = 60, AVENIDA = 80, limiteEm = (CD, x, z) => { if (Math.abs(x) >= CD.FIM || Math.abs(z) >= CD.FIM) return 140; const m = CD.INI + (CD.N >> 1) * CD.CELL + CD.RUA / 2, u = CD.INI + CD.N * CD.CELL + CD.RUA / 2; return Math.abs(x - m) < 9 || Math.abs(x - u) < 9 ? AVENIDA : LIMITE; }; // km/h na cidade e na via expressa
 function multa(kmh, limite, base, fuga) { const ex = Math.max(0, kmh - limite); return { k: (ex < 20 ? .004 : ex < 45 ? .009 : .02) * (fuga ? 2.5 : 1), nivel: fuga ? 'Fuga da blitz' : ex < 20 ? 'Excesso leve' : ex < 45 ? 'Excesso grave' : 'Excesso gravíssimo', valor: Math.max(.05, (ex < 20 ? .004 : ex < 45 ? .009 : .02) * (fuga ? 2.5 : 1) * base) }; }
 function rota(CD, n, alvo) { // para onde a viatura deve apontar: direto quando está perto, senão pelas ruas, de esquina em esquina
   const dx = alvo.x - n.x, dz = alvo.z - n.z, d = Math.hypot(dx, dz), livre = () => { const k = Math.ceil(d / 3); for (let i = 1; i < k; i++) if (MA.bate(CD, n.x + dx * i / k, n.z + dz * i / k, 1.4)) return false; return true; }; if (d < 70 && livre()) return { x: alvo.x, z: alvo.z, reto: 1 };
   const meio = v => lim(Math.round((v - MA.rc(0)) / CD.CELL), 0, CD.N), i = meio(n.x), j = meio(n.z), cx = MA.rc(i), cz = MA.rc(j), I = meio(alvo.x), J = meio(alvo.z); if (Math.hypot(n.x - cx, n.z - cz) > 9) { const nx = Math.abs(n.x - cx) < 7.5, nz = Math.abs(n.z - cz) < 7.5; if (nx || nz) { const s = nx ? Math.sign((Math.abs(alvo.x - n.x) < 8 ? alvo.z : MA.rc(J)) - n.z) : Math.sign((Math.abs(alvo.z - n.z) < 8 ? alvo.x : MA.rc(I)) - n.x), a = nx ? { x: cx, z: MA.rc(lim(Math.floor((n.z - MA.rc(0)) / CD.CELL) + (s > 0 ? 1 : 0), 0, CD.N)) } : { x: MA.rc(lim(Math.floor((n.x - MA.rc(0)) / CD.CELL) + (s > 0 ? 1 : 0), 0, CD.N)), z: cz }; if (Math.hypot(a.x - n.x, a.z - n.z) > 6) return a; } return { x: cx, z: cz }; }
   const di = I - i, dj = J - j; if (!di && !dj) return { x: alvo.x, z: alvo.z }; return Math.abs(di) >= Math.abs(dj) ? { x: MA.rc(i + Math.sign(di)), z: cz } : { x: cx, z: MA.rc(j + Math.sign(dj)) }; }
 
-WF.Fisica = { TIPOS, corpo, passo, atropela, encosta, arruma, gira, agua, NADA, LIMITE, limiteEm, multa, rota };
+WF.Fisica = { TIPOS, corpo, passo, atropela, encosta, arruma, gira, agua, NADA, LIMITE, AVENIDA, limiteEm, multa, rota };
 if (typeof module !== 'undefined' && module.exports) module.exports = WF.Fisica;
 })(typeof window !== 'undefined' ? window : globalThis);

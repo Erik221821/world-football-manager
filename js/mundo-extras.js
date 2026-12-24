@@ -25,24 +25,26 @@ function porRuas(nos) { // circuito fechado por esquinas [i, j]: um portal logo 
 }
 function porPontos(linha) { return { linha, pts: linha.map((p, i) => { const a = linha[Math.max(0, i - 1)], b = linha[Math.min(linha.length - 1, i + 1)]; return [p[0], p[1], Math.atan2(b[1] - a[1], b[0] - a[0])]; }) }; }
 function noDosParques(CD) { // volta que passa por cinco parques da cidade, em ordem, sempre pelas ruas
-  const q = CD.quadras.filter(k => k.tipo === 'parque').map(k => [Math.round((k.x - MA().bc(0)) / CD.CELL), Math.round((k.z - MA().bc(0)) / CD.CELL)]), esc = [];
-  for (let f = 0; f < 5; f++) { const alvo = -Math.PI + (f + .5) / 5 * Math.PI * 2; let m = null, md = 1e9; for (const p of q) { const a = Math.atan2(p[1] - 5, p[0] - 5), r = hyp(p[0] - 5, p[1] - 5); if (r < 1.5) continue; const d = Math.abs(giro(a - alvo)) + Math.abs(r - 3.5) * .15; if (d < md) { md = d; m = p; } } if (m && md < .75) esc.push([m[0] + (m[0] < 5 ? 0 : 1), m[1] + (m[1] < 5 ? 0 : 1)]); }
+  const m = Math.floor((CD.N - 1) / 2), o = m - 5, padrao = [[2 + o, 2 + o], [9 + o, 2 + o], [9 + o, 9 + o], [2 + o, 9 + o]].map(p => p.map(v => Math.max(0, Math.min(CD.N, v))));
+  const m0 = m, q = CD.quadras.filter(k => k.tipo === 'parque').map(k => [Math.round((k.x - MA().bc(0)) / CD.CELL), Math.round((k.z - MA().bc(0)) / CD.CELL)]), esc = [];
+  for (let f = 0; f < 5; f++) { const alvo = -Math.PI + (f + .5) / 5 * Math.PI * 2; let m = null, md = 1e9; for (const p of q) { const a = Math.atan2(p[1] - m0, p[0] - m0), r = hyp(p[0] - m0, p[1] - m0); if (r < 1.5) continue; const d = Math.abs(giro(a - alvo)) + Math.abs(r - 3.5) * .15; if (d < md) { md = d; m = p; } } if (m && md < .75) esc.push([m[0] + (m[0] < m0 ? 0 : 1), m[1] + (m[1] < m0 ? 0 : 1)]); }
   const nos = []; const poe = p => { const u = nos[nos.length - 1]; if (!u || u[0] !== p[0] || u[1] !== p[1]) nos.push(p); };
-  if (esc.length < 4) return [[2, 2], [9, 2], [9, 9], [2, 9]];
-  esc.forEach((p, k) => { poe(p); const n = esc[(k + 1) % esc.length]; if (p[0] !== n[0] && p[1] !== n[1]) { const o = [[n[0], p[1]], [p[0], n[1]]].sort((a, b) => hyp(b[0] - 5.5, b[1] - 5.5) - hyp(a[0] - 5.5, a[1] - 5.5)); poe(o[0]); } }); // a esquina de fora
+  if (esc.length < 4) return padrao;
+  esc.forEach((p, k) => { poe(p); const n = esc[(k + 1) % esc.length]; if (p[0] !== n[0] && p[1] !== n[1]) { const o = [[n[0], p[1]], [p[0], n[1]]].sort((a, b) => hyp(b[0] - m0 - .5, b[1] - m0 - .5) - hyp(a[0] - m0 - .5, a[1] - m0 - .5)); poe(o[0]); } }); // a esquina de fora
   if (nos.length > 1 && nos[0][0] === nos[nos.length - 1][0] && nos[0][1] === nos[nos.length - 1][1]) nos.pop();
   for (let volta = 0; volta < 9; volta++) { let mudou = 0; for (let k = 0; k < nos.length && nos.length > 4; k++) { const a = nos[(k + nos.length - 1) % nos.length], b = nos[k], c = nos[(k + 1) % nos.length]; if (a[0] === b[0] && b[0] === c[0] || a[1] === b[1] && b[1] === c[1]) { nos.splice(k, 1); mudou = 1; break; } if (a[0] === c[0] && a[1] === c[1]) { nos.splice(k, 1); mudou = 1; break; } } if (!mudou) break; } // tira meia-volta e esquina no meio da reta
-  return nos.length >= 4 ? nos : [[2, 2], [9, 2], [9, 9], [2, 9]];
+  return nos.length >= 4 ? nos : padrao;
 }
 function percursos(CD) {
-  const A = MA(), R = CD.rodovia, x = A.rc(A.N), F = CD.FIM, I = CD.INI, V = A.VEICULOS, lista = [];
-  { const linha = [[x, 0], [x, I + 6]], pts = [[x, 0, -Math.PI / 2], [x, -180, -Math.PI / 2], [x, -324, -Math.PI / 2]], n = 11; // sobe a avenida, dá a volta inteira na via expressa e volta pela avenida
-    for (let s = 12; s < R.len - 6; s += 6) linha.push(A.noRodo(R, s).slice(0, 2)); for (let k = 0; k < n; k++) pts.push(A.noRodo(R, 110 + (R.len - 220) * k / (n - 1))); linha.push([x, F - 6], [x, 0]); pts.push([x, 324, -Math.PI / 2], [x, 180, -Math.PI / 2], [x, 0, -Math.PI / 2]);
+  const A = MA(), R = CD.rodovia, x = CD.FIM - 8, F = CD.FIM, I = CD.INI, V = A.VEICULOS, lista = [], N = CD.N, o = (N - 11) / 2;
+  { const linha = [[x, 0], [x, I + 6]], pts = [[x, 0, -Math.PI / 2], [x, -180, -Math.PI / 2], [x, I + 80, -Math.PI / 2]], n = 11; // sobe a avenida, dá a volta inteira na via expressa e volta pela avenida
+    for (let s = 12; s < R.len - 6; s += 6) linha.push(A.noRodo(R, s).slice(0, 2)); for (let k = 0; k < n; k++) pts.push(A.noRodo(R, 110 + (R.len - 220) * k / (n - 1))); linha.push([x, F - 6], [x, 0]); pts.push([x, F - 80, -Math.PI / 2], [x, 180, -Math.PI / 2], [x, 0, -Math.PI / 2]);
     lista.push({ id: 'via', ico: '🛣️', nome: 'Volta da via expressa', txt: 'Retas longas para acelerar tudo', linha, pts }); }
-  lista.push({ id: 'centro', ico: '🏙️', nome: 'Circuito do centro', txt: 'Curvas fechadas entre os prédios', ...porRuas([[3, 3], [7, 3], [7, 5], [9, 5], [9, 8], [5, 8], [5, 6], [3, 6]]) });
-  lista.push(CD.praia ? { id: 'orla', ico: '🏖️', nome: 'Volta da orla', txt: 'A avenida da praia e as ruas de trás', ...porRuas([[11, 2], [11, 9], [9, 9], [9, 6], [10, 6], [10, 2]]) } : { id: 'orla', ico: '🌳', nome: 'Volta dos parques', txt: 'Um passeio rápido pelos parques da cidade', ...porRuas(noDosParques(CD)) });
-  const cm = CD.comunidade; // trilha: sai do bosque, passa por trás do morro da comunidade e termina no gramado do outro lado
-  lista.push({ id: 'trilha', ico: '🏍️', nome: 'Trilha do morro', txt: 'Só para motos, pelo mato e em volta do morro', moto: 1, ...porPontos([[-432, 236], [-478, 300], [-430, 362], [-486, 424], [-432, 486], [-364, 440], [-300, 500], [-232, 446], [-176, 500], [cm.x - 104, cm.z + 30], [cm.x - 74, cm.z + 78], [cm.x, cm.z + 104], [cm.x + 74, cm.z + 78], [cm.x + 104, cm.z + 30], [116, 500], [176, 560], [232, 492], [290, 556], [330, 480]]) });
+  lista.push({ id: 'centro', ico: '🏙️', nome: 'Circuito do centro', txt: 'Curvas fechadas entre os prédios', ...porRuas([[3, 3], [7, 3], [7, 5], [9, 5], [9, 8], [5, 8], [5, 6], [3, 6]].map(p => p.map(v => v + o))) });
+  lista.push(CD.praia ? { id: 'orla', ico: '🏖️', nome: 'Volta da orla', txt: 'A avenida da praia e as ruas de trás', ...porRuas([[N, 2 + o], [N, 9 + o], [N - 2, 9 + o], [N - 2, 6 + o], [N - 1, 6 + o], [N - 1, 2 + o]]) } : { id: 'orla', ico: '🌳', nome: 'Volta dos parques', txt: 'Um passeio rápido pelos parques da cidade', ...porRuas(noDosParques(CD)) });
+  const cm = CD.comunidade, volta = CD.cid ? [[I + 114, F + 40], [I + 180, F + 80], [cm.x - 104, cm.z + 30], [cm.x - 74, cm.z + 78], [cm.x, cm.z + 104], [cm.x + 74, cm.z + 78], [cm.x + 104, cm.z + 30], [100, F + 90], [122, F + 40], [160, F + 62], [226, F + 40]] // trilha: sai do bosque, passa por trás do morro da comunidade (na capital, dá a volta no complexo inteiro) e termina no gramado do outro lado
+    : [[I + 114, F + 40], [-300, F + 80], [-284, F + 160], [-262, F + 235], [-276, F + 300], [-262, F + 370], [-250, F + 442], [-196, F + 452], [-130, F + 442], [-60, F + 454], [4, F + 442], [70, F + 453], [150, F + 446], [226, F + 454], [248, F + 400], [264, F + 340], [244, F + 280], [252, F + 200], [240, F + 130], [262, F + 70], [300, F + 45], [388, F + 62], [402, F + 130]];
+  lista.push({ id: 'trilha', ico: '🏍️', nome: 'Trilha do morro', txt: 'Só para motos, pelo mato e em volta do morro', moto: 1, ...porPontos([[I - 16, 226], ...(CD.cid ? [] : [[I - 40, 290], [I - 16, 350]]), [I - 40, F - 66], [I - 16, F - 12], [I + 20, F + 44], [I + 62, F + 72], ...volta]) });
   for (const p of lista) { let len = 0; for (let i = 1; i < p.linha.length; i++) len += hyp(p.linha[i][0] - p.linha[i - 1][0], p.linha[i][1] - p.linha[i - 1][1]); p.len = len; p.bx = p.pts[0][0]; p.bz = p.pts[0][1]; const t = tempoIdeal(p.linha, V.moto); p.tempos = [1.95, 1.55, 1.25].map(k => Math.round(t * k)); } // bronze, prata e ouro, medidos com a Moto 300
   return lista;
 }
@@ -53,11 +55,11 @@ const naAgua = (CD, x) => !!CD.praia && x > CD.FIM + 84;
 function colecionaveis(CD, seed) { // 20 bolas douradas: uma em cada pedaço da cidade e quatro nos arredores
   const A = MA(), out = [], F = CD.FIM, lado = F * 2 / 4, zonas = []; for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) zonas.push([CD.INI + a * lado, CD.INI + a * lado + lado, CD.INI + b * lado, CD.INI + b * lado + lado, 0]);
   zonas.push([CD.INI - 140, CD.INI - 25, -380, -110, 1], [CD.INI - 140, CD.INI - 25, 120, 380, 1], [CD.praia ? F + 24 : F + 10, F + 76, -330, 330, 1], [-300, -165, F + 20, F + 200, 1]);
-  zonas.forEach(([x0, x1, z0, z1, fora], id) => { const r = M.criarRng(M.hash(seed || 7, CD.pid, 'bola', id)); let bom = null;
+  zonas.forEach(([x0, x1, z0, z1, fora], id) => { const r = M.criarRng(M.hash(seed || 7, CD.pid + (CD.cid || ''), 'bola', id)); let bom = null;
     for (let k = 0; k < 600; k++) { const x = r.entre(x0, x1), z = r.entre(z0, z1), folga = k < 400 ? 2 : 1.3; if (A.bate(CD, x, z, folga) || naAgua(CD, x) || out.some(o => hyp(o.x - x, o.z - z) < 40) || CD.lugares.some(l => hyp(l.bx - x, l.bz - z) < 9)) continue;
       if (fora) { if (A.noAsfalto(CD, x, z, 3)) continue; } else { const u = (x - CD.INI) % CD.CELL, w = (z - CD.INI) % CD.CELL; if (k < 400 && (u < CD.RUA || w < CD.RUA)) continue; } // de preferência fora da rua
       bom = [x, z]; break; }
-    if (!bom) bom = [A.rc(1 + id % 10), A.rc(1 + (id * 3) % 10)]; out.push({ id, x: bom[0], z: bom[1], y: A.alturaMorro(CD, bom[0], bom[1]) }); }); return out;
+    if (!bom) bom = [A.rc(1 + id % (CD.N - 1)), A.rc(1 + (id * 3) % (CD.N - 1))]; out.push({ id, x: bom[0], z: bom[1], y: A.alturaMorro(CD, bom[0], bom[1]) }); }); return out;
 }
 const murosPosto = p => [[p.x - 4.6, p.x + 4.6, p.z - .7, p.z + .7], [p.x - 6.9, p.x - 5.9, p.z - .5, p.z + .5], [p.x + 5.9, p.x + 6.9, p.z - .5, p.z + .5], [p.x - 5, p.x + 5, p.z - 11, p.z - 7]];
 function postos(CD) { // três postos em terrenos livres: um no meio da cidade (num parque) e dois nos arredores
@@ -65,13 +67,13 @@ function postos(CD) { // três postos em terrenos livres: um no meio da cidade (
     if (CD.arvores.some(t => t[0] > x - 9 - marg && t[0] < x + 9 + marg && t[1] > z - 12 - marg && t[1] < z + 7 + marg) || CD.postes.some(t => Math.abs(t[0] - x) < 9 && t[1] > z - 12 && t[1] < z + 7) || CD.lugares.some(l => hyp(l.bx - x, l.bz - z) < 18)) return false; return !(A.noAsfalto(CD, x, z - 3, 13)); };
   const parques = CD.quadras.filter(q => q.tipo === 'parque').sort((a, b) => hyp(a.x, a.z) - hyp(b.x, b.z)); let meio = null;
   for (const marg of [3, 1.5, 0]) { for (const q of parques) { for (let a = -16; a <= 16 && !meio; a += 2) for (let b = 19; b >= -13 && !meio; b -= 2) if (livre(q.x + a, q.z + b, marg)) meio = [q.x + a, q.z + b]; if (meio) break; } if (meio) break; }
-  for (let v = I + 30; v <= F - 30; v += 12) { for (const z of [I - 14, I - 22]) if (livre(v, z, 1)) cand.push([v, z]); for (const z of [F + 18, F + 26]) if (Math.abs(v + 40) > 100 && livre(v, z, 1)) cand.push([v, z]); for (const x of [I - 18]) if (livre(x, v, 1)) cand.push([x, v]); if (!CD.praia && livre(F + 18, v, 1)) cand.push([F + 18, v]); }
+  for (let v = I + 30; v <= F - 30; v += 12) { for (const z of [I - 14, I - 22]) if (livre(v, z, 1)) cand.push([v, z]); for (const z of [F + 18, F + 26]) if (Math.abs(v + 40) > 100 && livre(v, z, 1)) cand.push([v, z]); for (const x of [I - 18]) if (v < 190 && livre(x, v, 1)) cand.push([x, v]); if (!CD.praia && livre(F + 18, v, 1)) cand.push([F + 18, v]); }
   const esc = [meio || cand[0]]; while (esc.length < 3 && cand.length) { let m = null, md = -1; for (const c of cand) { const d = Math.min(...esc.map(e => hyp(e[0] - c[0], e[1] - c[1]))); if (d > md) { md = d; m = c; } } esc.push(m); }
   return esc.map(([x, z], i) => ({ id: 'posto' + i, nome: ['Posto do Parque', 'Posto da Estrada', 'Posto Boa Viagem'][i], x, z, bx: x, bz: z + 4 }));
 }
 function vago(CD, lista, raio, longe) { for (const f of [longe || 0, 0]) for (const [x, z] of lista) if (!MA().bate(CD, x, z, raio) && !CD.lugares.some(l => hyp(l.bx - x, l.bz - z) < f)) return [x, z]; return lista[0]; }
 function calcada(CD, r, x, z, de, ate) { // um ponto de calçada a uma certa distância de (x, z)
-  const A = MA(); let m = null; for (let k = 0; k < 90; k++) { const i = r.int(CD.N), j = r.int(CD.N), px = A.bc(i) + r.entre(-20, 20), pz = A.bc(j) + CD.BLK / 2 - 1.2, d = Math.abs(px - x) + Math.abs(pz - z); if (A.bate(CD, px, pz, .9)) continue; if (d >= de && d <= ate) return [px, pz]; if (!m) m = [px, pz]; } return m || [A.rc(5), A.rc(5)];
+  const A = MA(); let m = null; for (let k = 0; k < 90; k++) { const i = r.int(CD.N), j = r.int(CD.N), px = A.bc(i) + r.entre(-20, 20), pz = A.bc(j) + CD.BLK / 2 - 1.2, d = Math.abs(px - x) + Math.abs(pz - z); if (A.bate(CD, px, pz, .9)) continue; if (d >= de && d <= ate) return [px, pz]; if (!m) m = [px, pz]; } return m || [A.rc(CD.N >> 1), A.rc(CD.N >> 1)];
 }
 
 // ---------- trabalho de motorista ----------
@@ -148,7 +150,7 @@ function atlas(T) { const c = document.createElement('canvas'); c.width = 1024; 
   g.fillStyle = '#e8423a'; g.fillRect(0, 352, 1024, 160); g.fillStyle = '#fff'; g.font = '900 104px Arial'; g.fillText('POSTO  E  LAVAGEM', 512, 438, 960); const t = new T.CanvasTexture(c); if (T.SRGBColorSpace) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; }
 
 function criar(api) {
-  const { E, C, CD, T, cena, g } = api, A = MA(), X = padrao(E), som = api.som || {}, pid = CD.pid, seed = E.seed || 7;
+  const { E, C, CD, T, cena, g } = api, A = MA(), X = padrao(E), som = api.som || {}, pid = CD.pid + (CD.cid || ''), seed = E.seed || 7;
   const PC = percursos(CD), PS = postos(CD), BO = colecionaveis(CD, seed), pegas = () => Array.isArray(X.bolas[pid]) ? X.bolas[pid] : (X.bolas[pid] = []);
   for (const p of PS) for (const m of murosPosto(p)) CD.muros.push(m);
   const B = () => Math.max(1, api.base()), toca = (k, ...a) => { try { if (som[k]) som[k](...a); } catch (e) { /* sem som */ } };
@@ -265,7 +267,7 @@ function criar(api) {
         if (ativ.t < -o.tempo * .5) return void fimDeCurso(o.tipo === 'lanche' ? '🍔 O lanche esfriou e o cliente desistiu.' : '⏱️ Demorou demais. O passageiro foi a pé.'); if ((!v || vel < 2) && hyp(o.dest.bx - j.x, o.dest.bz - j.z) < (v ? 9.5 : 4)) return entregar(); } }
     // torcedores: só quando você está a pé e sem nada para fazer
     if (faSt) { faSt.t -= dt; const dx = j.x - faSt.x, dz = j.z - faSt.z, d = hyp(dx, dz); if (faSt.t < 0 || v || ativ || d > 45) sumirFa(); else { faSt.dir = Math.atan2(dz, dx); faSt.anda = d > 2.2; if (faSt.anda) { const s = Math.min(d - 2, 5.4 * dt), nx = faSt.x + dx / d * s, nz = faSt.z + dz / d * s, b = A.bate(CD, nx, nz, .5); faSt.x = nx + (b ? b.x : 0); faSt.z = nz + (b ? b.z : 0); } else if (!faSt.disse) { faSt.disse = 1; falar(`${PEDIDOS[faSt.k][0]} “${PEDIDOS[faSt.k][1]}” Aperte E (ou Usar).`); } fa.bx = faSt.x; fa.bz = faSt.z; } }
-    else if (!v && !ativ && (tFa -= dt) < 0) chamarFa(j);
+    else if (!v && !ativ && (tFa -= dt) < 0) { if (api.ocupado && api.ocupado()) tFa = 6; else chamarFa(j); }
   };
   let kmDia = 0, metros = 0, marcas = null; // se a tela já desenhou o círculo e o ícone dos lugares novos, não desenha de novo
   const desenhar = (dt, j) => { let n = 0; if (marcas === null) marcas = !cena.children.some(o => o.isGroup && Math.abs(o.position.x - central.bx) < .01 && Math.abs(o.position.z - central.bz) < .01); const longe = 260, pg = pegas();

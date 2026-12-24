@@ -179,7 +179,7 @@ G.mundo = function (o) {
   const firmar = () => { const tx = LADO / sol.shadow.mapSize.x; vz.copy(sol.position).sub(sol.target.position).normalize(); vx.set(0, 1, 0).cross(vz).normalize(); vy.copy(vz).cross(vx); const a = sol.target.position.dot(vx), b = sol.target.position.dot(vy); off.copy(vx).multiplyScalar(Math.round(a / tx) * tx - a).addScaledVector(vy, Math.round(b / tx) * tx - b); sol.position.add(off); sol.target.position.add(off); };
   let ult = 0;
   const eu = { get nivel() { return nivel; }, tela, estado: () => ({ nivel: NOMES[nivel], auto, escala, passo, tela: comTela, fps: Math.round(fps), placa }), escolher,
-    desenhar(dt, lz) { // no lugar do r.render: as cores e a posição da luz deste quadro já foram definidas pela cidade
+    desenhar(dt, lz, alto) { // no lugar do r.render: as cores e a posição da luz deste quadro já foram definidas pela cidade
       const ag = performance.now(); if (ult) medir(ag - ult); ult = ag; tempo += dt; quadro++; const hora = E.hora, por = lz > 0 && lz < 1 ? 1 - Math.abs(lz - .5) * 2 : 0, ch = Ch.andar(dt, hora, E.seed);
       U.uT.value += dt; U.uDia.value = lz * (1 - .55 * ch); U.uMolha.value = cl(U.uMolha.value + cl(Math.min(1, ch * 1.6) - U.uMolha.value, -dt * .03, dt * .15), 0, 1); U.uFogD.value.set(mix(s.fog.near, 60, ch), mix(s.fog.far, 900, ch));
       if (lz > 0) U.uSol.value.copy(disco.position).sub(cam.position).normalize(); else U.uSol.value.copy(sol.position).sub(sol.target.position).normalize(); disco.visible = false; if (nuvens) nuvens.visible = false;
@@ -194,7 +194,7 @@ G.mundo = function (o) {
       const u = ceuM.uniforms; u.nCima.value.setRGB(.045, .06, .12).lerp(tmp.setRGB(1.05, 1.06, 1.08), lz).lerp(tmp.setRGB(1.15, .66, .44), our * .75); u.nBaixo.value.setRGB(.02, .028, .06).lerp(tmp.setRGB(.5, .58, .7), lz).lerp(tmp.setRGB(.44, .27, .36), our * .75); if (ch) { u.nCima.value.lerp(tmp.copy(cinza).multiplyScalar(1.3), ch); u.nBaixo.value.lerp(tmp.copy(cinza).multiplyScalar(.75), ch); } u.nuv.value = .75 + .25 * lz; u.halo.value = comTela ? 1 : .4; // no desenho direto o brilho do sol soma mais forte
       r.toneMappingExposure = mix(1.02, .86, lz) + .1 * ch;
       const chove = ch > .01; chuva.visible = chove; if (chove) { const c = chuva.material.uniforms; c.uCam.value.copy(cam.position); c.uQ.value = (U.uT.value * 24) % 7800; c.uOp.value = .16 + .22 * ch; c.uLuz.value = .16 + .84 * lz; chuva.geometry.setDrawRange(0, Math.floor(chuva.userData.n * (nivel ? 1 : .5) * ch) * 2); }
-      firmar(); r.shadowMap.needsUpdate = nivel >= 2 || quadro % (nivel ? 2 : 3) === 0 || quadro < 3;
+      firmar(); r.shadowMap.needsUpdate = alto > 30 ? quadro % 4 === 0 || quadro < 3 : nivel >= 2 || quadro % (nivel ? 2 : 3) === 0 || quadro < 3;
       if (comTela && tela.ok) { // carros refletindo o céu desta hora
         if (ag - tEsp > 4000) { tEsp = ag; acharEspelhos(); } refletir(hora + ch * 3); r.setRenderTarget(null); const v = espelhos.map(m => [m, m.envMap, m.reflectivity]); for (const m of espelhos) { m.envMap = cubo.texture; m.reflectivity = Math.min(.6, (m.userData.r || .15) * 1.5); }
         tela.forca = mix(1.1, .55, lz) + our * .25; tela.corte = mix(.75, 1.15, lz); tela.vinheta = .13; const ok = tela.desenhar(); for (const [m, e, k] of v) { m.envMap = e; m.reflectivity = k; } if (ok) return; comTela = false; }
