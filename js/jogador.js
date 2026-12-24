@@ -101,7 +101,7 @@ Object.assign(K, {
     const c = C.taticas[t.id], vagas = M.FORMACOES[c.formacao].filter(s => s[0] === j.pos).length, n = y => M.geral(y) * (.75 + .25 * y.cond / 100), eu = n(j) + (e.conf - 48) * .17 + (j.forma - 50) * .06 + (x.sel ? 1.5 : 0), r = M.criarRng(M.hash(C.seed, jogo.id, 'escala'));
     const lugar = t.jogadores.filter(y => y !== j && y.pos === j.pos && M.disponivel(y)).map(y => n(y) + r.entre(-1.2, 1.2)).filter(v => v > eu).length;
     if (vagas && lugar < vagas) return R('titular', lugar === 0 ? 'Você é peça certa no time.' : 'O técnico confia em você para começar.');
-    if (lugar < vagas + 3 || e.conf >= 30 || x.sel) return R('banco', vagas ? 'Você começa no banco e deve entrar no segundo tempo.' : `O time joga no ${c.formacao}, sem a sua posição. Você fica no banco.`);
+    if (lugar < vagas + 3 || e.conf >= 30 || x.sel) return R('banco', vagas ? 'Você começa no banco e deve entrar no segundo tempo.' : `O time joga no ${M.nomeFormacao(c.formacao)}, sem a sua posição. Você fica no banco.`);
     return R('fora', 'O técnico deixou você fora da lista. Treine e ganhe confiança.');
   },
   config(C, jogo, op) {

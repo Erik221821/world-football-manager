@@ -95,7 +95,7 @@ Object.assign(K, {
     const rival = jogo ? this.time(C, jogo.casa === t.id ? jogo.fora : jogo.casa) : null, A = this.auxiliar(C, h, rival);
     if (jogo && rival && this.dicasRival) { const d = this.dicasRival(C, h, jogo); add('rival', '🧠', `Como jogar contra o ${rival.nome}`, `O forte deles é ${d.forte}; o ponto fraco é ${d.fraco}. ${d.plano}.`, { tipo: 'tatica', dados: d.tatica }, 'Aplicar o plano'); }
     else if (A.plano) add('plano', '🧠', 'Plano para o próximo jogo', A.plano, { tipo: 'tatica', dados: A.tatica }, 'Aplicar a tática');
-    if (A.troca) add('formacao', '📐', `Mudar para o ${A.formacao}`, A.txtFormacao, { tipo: 'formacao', formacao: A.formacao }, `Usar o ${A.formacao}`);
+    if (A.troca) add('formacao', '📐', `Mudar para o ${M.nomeFormacao(A.formacao)}`, A.txtFormacao, { tipo: 'formacao', formacao: A.formacao }, `Usar o ${M.nomeFormacao(A.formacao)}`);
     const tit = conf.titulares ? conf.titulares.map(id => t.jogadores.find(j => j.id === id)).filter(Boolean) : [], fora = tit.filter(j => !M.disponivel(j));
     if (fora.length) add('desfalque', '🚑', 'Desfalque na escalação', `${fora.map(j => `${j.nome} (${j.lesao > 0 ? 'machucado' : 'suspenso'})`).join(', ')} não pode${fora.length > 1 ? 'm' : ''} jogar.`, { tipo: 'escalar' }, 'Escalar o melhor time');
     const can = this.cansados ? this.cansados(C, t) : []; if (can.length) add('cansaco', '🔋', 'Risco de lesão por cansaço', `${can.slice(0, 3).map(j => `${j.nome} (${Math.round(j.cond)}%)`).join(', ')} ${can.length > 1 ? 'estão' : 'está'} sem fôlego. Cansado se machuca mais.`, { tipo: 'poupar' }, 'Poupar e pôr reservas');
@@ -109,7 +109,7 @@ Object.assign(K, {
   aplicarConselho(C, h, c) { // devolve { msg } ou { abrir: id } (a tela abre a negociação)
     const t = this.time(C, h.clube), conf = C.taticas[t.id], a = c.acao || {}, j = a.j && this.jogador(C, a.j);
     if (a.tipo === 'tatica') { Object.assign(conf.tatica, a.dados); return { msg: 'Plano da comissão aplicado na sua tática.' }; }
-    if (a.tipo === 'formacao') { conf.formacao = a.formacao; conf.titulares = null; return { msg: `Formação trocada para ${a.formacao}, com o melhor time escalado.` }; }
+    if (a.tipo === 'formacao') { conf.formacao = a.formacao; conf.titulares = null; return { msg: `Formação trocada para ${M.nomeFormacao(a.formacao)}, com o melhor time escalado.` }; }
     if (a.tipo === 'escalar') { conf.titulares = null; return { msg: 'Pronto: o melhor time disponível está escalado.' }; }
     if (a.tipo === 'poupar') { const k = this.poupar(C, t); return { msg: k ? `${k} titular${k > 1 ? 'es descansam' : ' descansa'} no próximo jogo.` : 'Não há reservas descansados nessas posições.' }; }
     if (a.tipo === 'conversa' && j) { j.moral = M.clamp(Math.round(j.moral + 8), 0, 100); j.papo = C.temporada + '.' + C.data; return { msg: `Boa conversa: ${j.nome} ficou mais animado.` }; }

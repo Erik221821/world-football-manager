@@ -58,7 +58,7 @@ const r1 = v => Math.round(v * 10) / 10;
 const cubo = v => v * v * v;
 
 // ---------- Formações: [posição, u, v] (u = distância do próprio gol) ----------
-const FORMACOES = {
+const FIXAS = {
   '4-3-3':   [['GOL',4,34],['LAT',25,8],['ZAG',19,25],['ZAG',19,43],['LAT',25,60],['MEI',38,34],['MEI',47,18],['MEI',47,50],['ATA',66,12],['ATA',71,34],['ATA',66,56]],
   '4-4-2':   [['GOL',4,34],['LAT',25,8],['ZAG',19,25],['ZAG',19,43],['LAT',25,60],['MEI',46,10],['MEI',41,27],['MEI',41,41],['MEI',46,58],['ATA',68,26],['ATA',68,42]],
   '4-2-3-1': [['GOL',4,34],['LAT',25,8],['ZAG',19,25],['ZAG',19,43],['LAT',25,60],['MEI',36,26],['MEI',36,42],['MEI',55,12],['MEI',54,34],['MEI',55,56],['ATA',71,34]],
@@ -74,6 +74,26 @@ const FORMACOES = {
   '5-4-1':   [['GOL',4,34],['LAT',27,7],['ZAG',19,20],['ZAG',17,34],['ZAG',19,48],['LAT',27,61],['MEI',46,11],['MEI',40,26],['MEI',40,42],['MEI',46,57],['ATA',68,34]],
   '5-2-3':   [['GOL',4,34],['LAT',27,7],['ZAG',19,20],['ZAG',17,34],['ZAG',19,48],['LAT',27,61],['MEI',41,25],['MEI',41,43],['ATA',65,13],['ATA',70,34],['ATA',65,55]]
 };
+/* Desenho livre: "4-3-3~1:4520a7:3010-" é o 4-3-3 com a vaga 1 em (45, 20) na função "a" e a vaga 7 em (30, 10) sem função.
+   Fica tudo no nome da formação, então vale igual no save, na partida ao vivo, no jogo controlado, na repetição e online. */
+const zona = (x, y) => { const lado = y < 15 || y > 53; return x < 31 ? (lado ? 'LAT' : 'ZAG') : x < 36 && lado ? 'LAT' : x < 62 ? 'MEI' : 'ATA'; };
+const lidas = new Map();
+function lerLivre(nome) {
+  if (nome.length > 90) return undefined; if (lidas.has(nome)) return lidas.get(nome); const m = /^([^~]+)~((?:[1-9a]:\d{4}[a-z-])+)$/.exec(nome), b = m && Object.prototype.hasOwnProperty.call(FIXAS, m[1]) && FIXAS[m[1]]; let r;
+  if (b) {
+    r = b.map(s => s.slice()); for (const q of m[2].match(/.{7}/g)) { const i = parseInt(q[0], 16), x = clamp(+q.slice(2, 4), 12, 78), y = clamp(+q.slice(4, 6), 3, 65); r[i] = [zona(x, y), x, y]; if (q[6] !== '-') r[i].push(q[6]); }
+    const n = p => r.filter(s => p.includes(s[0])).length; if (n(['ZAG', 'LAT']) < 2 || !n(['MEI']) || !n(['ATA'])) r = undefined; // time sem defesa, sem meio ou sem ataque não vale
+  }
+  if (lidas.size > 300) lidas.clear(); lidas.set(nome, r); return r;
+}
+const FORMACOES = new Proxy(FIXAS, { get: (o, k) => typeof k === 'string' && k.includes('~') ? lerLivre(k) : o[k] });
+/* monta o nome a partir das vagas (só anota as que mudaram); devolve null quando o desenho não vale */
+function montarLivre(base, vagas) {
+  base = String(base).split('~')[0]; const b = FIXAS[base], d = n => String(Math.round(n)).padStart(2, '0'); let t = ''; if (!b) return null; vagas.forEach((s, i) => { if (i && (s[1] !== b[i][1] || s[2] !== b[i][2] || s[3])) t += `${i.toString(16)}:${d(clamp(s[1], 12, 78))}${d(clamp(s[2], 3, 65))}${s[3] || '-'}`; }); const n = t ? base + '~' + t : base; return FORMACOES[n] ? n : null;
+}
+function nomeFormacao(f) { // o que a pessoa lê na tela
+  f = String(f || ''); if (!f.includes('~')) return f; const S = FORMACOES[f], base = f.split('~')[0]; if (!S) return base; const mudou = S.some((s, i) => s[1] !== FIXAS[base][i][1] || s[2] !== FIXAS[base][i][2]), n = (...p) => S.filter(s => p.includes(s[0])).length; return mudou ? `${n('ZAG', 'LAT')}-${n('MEI')}-${n('ATA')} livre` : base;
+}
 const COMPAT = {
   GOL: { GOL: 1, ZAG: .35, LAT: .35, MEI: .35, ATA: .35 },
   ZAG: { ZAG: 1, LAT: .93, MEI: .88, ATA: .75, GOL: .4 },
@@ -95,7 +115,7 @@ const setorDe = pos => pos === 'ZAG' || pos === 'LAT' ? 'DEF' : pos;
 function geral(j) { return Math.round(SETOR[setorDe(j.pos)](j.attr)); }
 function fator(p) { // p = {j, slot, cond, moral}
   return (0.72 + 0.28 * p.cond / 100) * (1 + (p.moral - 70) * 0.0009) *
-    (1 + ((p.j.forma === undefined ? 50 : p.j.forma) - 50) * 0.0006) * (p.j.nervo ? 1 - .07 * p.j.nervo : 1) * compat(p.j, p.slot[0]);
+    (1 + ((p.j.forma === undefined ? 50 : p.j.forma) - 50) * 0.0006) * (p.j.nervo ? 1 - .07 * p.j.nervo : 1) * compat(p.j, p.slot[0]) * (api.encaixe ? api.encaixe(p.j, p.slot) : 1); // funcoes.js: posição exata e função
 }
 
 // Escolhe os jogadores para os espaços da formação (determinístico)
@@ -138,6 +158,8 @@ function forcaTime(time, formacao, titulares) {
   return { ataque: m(s.ATA), meio: m(s.MEI), defesa: m(s.DEF), goleiro: m(s.GOL) };
 }
 
+const naFuncao = s => s[3] && api.vagaDaFuncao ? api.vagaDaFuncao(s) : s; // a função mexe um pouco no lugar em que ele joga
+const est = (j, uso) => api.estilo ? api.estilo(j, uso) : 0; // habilidades: 0, 1 ou 2 (dourada)
 // Posição tática esperada: usada pelo motor para os eventos e pelos leitores para desenhar
 function posTatica(slot, bu, bv, comPosse) {
   if (slot[0] === 'GOL') return [clamp(4 + (bu - 40) * 0.13, 2.5, 13), 34 + (bv - 34) * 0.14];
@@ -212,7 +234,7 @@ function simular(cfg, comandos) {
       lado, formacao, ia: !!c.ia, tat: Object.assign({}, TATICA_PADRAO, c.tatica), subs: 0, maxSubs: regras.maxSubs || 5,
       mom: 0, calma: 1, campo: [], foraDeCampo: {}
     };
-    FORMACOES[formacao].forEach((s, i) => { if (tit[i]) T.campo.push(noCampo(porId[tit[i]], s)); });
+    FORMACOES[formacao].forEach((s, i) => { if (tit[i]) T.campo.push(noCampo(porId[tit[i]], naFuncao(s))); });
     T.banco = c.time.jogadores.filter(j => disponivel(j) && !tit.includes(j.id));
     return T;
   }
@@ -263,9 +285,11 @@ function simular(cfg, comandos) {
   // ----- escolhas de jogadores -----
   const linhaDe = T => T.campo.filter(p => p.slot[0] !== 'GOL');
   const goleiro = T => T.campo.find(p => p.slot[0] === 'GOL') || T.campo[0];
+  const papel = (p, uso) => uso && p.slot[3] && api.pesoFuncao ? api.pesoFuncao(p.slot[3], uso) : 1;
   function sorteia(T, pesos, fn, exceto) {
     const v = linhaDe(T).filter(p => p !== exceto);
-    return rng.peso(v, p => (pesos[p.slot[0]] || 0.01) * (fn ? fn(p) : 1));
+    const uso = pesos === PCHUTE ? 'ch' : pesos === PCAB ? 'cab' : pesos === PDEF ? 'def' : pesos === PPASSE ? 'pas' : '';
+    return rng.peso(v, p => (pesos[p.slot[0]] || 0.01) * (fn ? fn(p) : 1) * papel(p, uso));
   }
   const PCHUTE = { ATA: 6, MEI: 2.6, LAT: .7, ZAG: .25 }, PCAB = { ATA: 5, ZAG: 3, MEI: 1.6, LAT: .5 };
   const PPASSE = { MEI: 5, LAT: 3, ZAG: 2.2, ATA: 2 }, PDEF = { ZAG: 4, LAT: 3, MEI: 3, ATA: .6 };
@@ -363,8 +387,8 @@ function simular(cfg, comandos) {
     let xg = 0.385 / (1 + (d / 9) * (d / 9)) * (0.35 + 0.65 * dx / d) * (o.cabeca ? 0.8 : 1);
     xg *= rng.entre(0.72, 1.22) * (1 + 0.05 * D.tat.linha) * (o.falta ? 1.15 : 1); // pressão do defensor
     xg = clamp(xg, 0.015, 0.85);
-    const at = (o.cabeca ? p.j.attr.cab : p.j.attr.fin) * fator(p) * (p.j.pers === 'Decisivo' ? 1.03 : 1);
-    const pGol = clamp(xg * at / D.f.gol * PAR.gol, 0.01, 0.95), r = rng();
+    const at = (o.cabeca ? p.j.attr.cab : p.j.attr.fin) * fator(p) * (p.j.pers === 'Decisivo' ? 1.03 : 1) * (1 + .02 * est(p.j, o.falta ? 'falta' : o.cabeca ? 'cab' : 'ch'));
+    const pGol = clamp(xg * at / (D.f.gol * (1 + .02 * est(g.j, 'gol'))) * PAR.gol, 0.01, 0.95), r = rng();
     let res, fim, v = 34 + rng.entre(-3.2, 3.2);
     if (r < pGol) res = 'GOL';
     else { const q = rng(); res = q < 0.34 ? 'DEFENDIDO' : q < 0.375 ? 'TRAVE' : q < 0.64 ? 'BLOQUEADO' : 'FORA'; }
@@ -484,9 +508,9 @@ function simular(cfg, comandos) {
   function acaoOfensiva(T) {
     const D = outro(T), chuva = { chuva: 1, neve: 1, vento: .7 }[cfg.clima] || 0;
     tomarBola(T);
-    const arm = sorteia(T, { MEI: 6, LAT: 1.5, ATA: 1 }, p => p.j.attr.vis * p.j.attr.pas, donoAtual(T));
+    const arm = sorteia(T, { MEI: 6, LAT: 1.5, ATA: 1 }, p => p.j.attr.vis * p.j.attr.pas * papel(p, 'pas'), donoAtual(T));
     passe(T, arm, 'PASSE', rng.entre(paraT(T)[0] < 45 ? 50 : 58, 72), 34 + rng.entre(-20, 20));
-    const perda = PAR.perda * (1 + .12 * chuva + .03 * (3 - gramado) + .06 * T.tat.ritmo) * 2 * D.f.def / (T.f.ata + D.f.def);
+    const perda = PAR.perda * (1 + .12 * chuva + .03 * (3 - gramado) + .06 * T.tat.ritmo) * 2 * D.f.def / (T.f.ata + D.f.def) * (1 - .035 * est(arm.j, 'pas'));
     let r = rng();
     if (r < perda) {
       if (rng.chance(.4)) ev('DRIBLE', T, arm, { resultado: 'PERDEU', dur: 3, pausa: 0, rel: 3 });
@@ -519,9 +543,9 @@ function simular(cfg, comandos) {
       S.posse = D.lado; S.dono = null; donoAtual(D); return trocaPasses(D, 45);
     } r -= imp;
     if (r < PAR.cruzamento) {
-      const al = sorteia(T, { LAT: 4, MEI: 2.5, ATA: 2 }, p => p.j.attr.cru * (Math.abs(p.slot[2] - 34) > 14 ? 3 : .5), arm);
+      const al = sorteia(T, { LAT: 4, MEI: 2.5, ATA: 2 }, p => p.j.attr.cru * (Math.abs(p.slot[2] - 34) > 14 ? 3 : .5) * papel(p, 'cru'), arm);
       passe(T, al, 'PASSE', rng.entre(84, 97), al.slot[2] > 34 ? rng.entre(56, 65) : rng.entre(3, 12));
-      return bolaNaArea(T, al, .40 + (al.j.attr.cru - 70) * .003);
+      return bolaNaArea(T, al, .40 + (al.j.attr.cru - 70) * .003 + .012 * est(al.j, 'cru'));
     }
     // jogada por dentro e finalização
     const fin = sorteia(T, PCHUTE, p => p.j.attr.fin * p.j.attr.fin), q = localChute(false);
@@ -530,7 +554,7 @@ function simular(cfg, comandos) {
       passe(T, fin, 'PASSE', clamp(q[0] - rng.entre(0, 5), 60, 99), clamp(q[1] + rng.entre(-3, 3), 5, 63));
       if (rng.chance(.82)) assist = arm.j.id;
     }
-    const st = api.finta ? api.finta(fin.j) : 3; if (rng.chance(.18 + fin.j.attr.dri / 500 + (st - 3) * .035 - .06 * chuva))
+    const st = api.finta ? api.finta(fin.j) : 3; if (rng.chance(.18 + fin.j.attr.dri / 500 + (st - 3) * .035 + .03 * est(fin.j, 'dri') - .06 * chuva))
       ev('DRIBLE', T, fin, { alvo: sorteia(D, PDEF).j.id, para: abs(T, q[0], q[1]), dur: 3.5, pausa: .5, resultado: 'CERTO', rel: 5 + st * 1.6, extra: api.tipoFinta ? { finta: api.tipoFinta(fin.j, S.eventos ? S.eventos.length : 0) } : undefined });
     bola(T, q[0], q[1]);
     finalizar(T, fin, { assist });
@@ -564,7 +588,7 @@ function simular(cfg, comandos) {
       if (d.formacao && FORMACOES[d.formacao] && d.formacao !== T.formacao) {
         T.formacao = d.formacao; mudou.formacao = d.formacao;
         const v = distribuir(T.campo.map(p => p.j), d.formacao);
-        FORMACOES[d.formacao].forEach((s, i) => { if (v[i]) T.campo.find(p => p.j === v[i]).slot = s; });
+        FORMACOES[d.formacao].forEach((s, i) => { if (v[i]) T.campo.find(p => p.j === v[i]).slot = naFuncao(s); });
         quadro();
       }
       for (const k in TATICA_PADRAO) if (k in d && T.tat[k] !== d[k]) { T.tat[k] = d[k]; mudou[k] = d[k]; }
@@ -598,7 +622,7 @@ function simular(cfg, comandos) {
   }
   function desgaste(T) {
     const k = (1 + .22 * T.tat.pressao) * (1 + .12 * T.tat.ritmo) * ({ chuva: 1.08, neve: 1.1, calor: 1.15 }[cfg.clima] || 1);
-    for (const p of T.campo) p.cond = Math.max(20, p.cond - (p.slot[0] === 'GOL' ? .07 : .46 - p.j.attr.res * .0026) * k);
+    for (const p of T.campo) p.cond = Math.max(20, p.cond - (p.slot[0] === 'GOL' ? .07 : .46 - p.j.attr.res * .0026) * k * (1 - .1 * est(p.j, 'res')));
     T.mom *= .93;
   }
   function lesoes() {
@@ -735,7 +759,7 @@ function melhoresMomentos(partida, duracao) {
   return fixos.concat(resto).sort((a, b) => a.id - b.id);
 }
 
-const api = { PAR, FORMACOES, TATICA_PADRAO, COMPAT, criarRng, hash, clamp, geral, forcaTime, escalar, distribuir, completar, improvisa, disponivel, posTatica,
+const api = { PAR, FORMACOES, zona, montarLivre, nomeFormacao, naFuncao, TATICA_PADRAO, COMPAT, criarRng, hash, clamp, geral, forcaTime, escalar, distribuir, completar, improvisa, disponivel, posTatica,
   nervosismo, chancesPenalti, cobrarPenalti, escolhaCobradorIA, escolhaGoleiroIA, simular, resumo, melhoresMomentos };
 raiz.WFM = raiz.WFM || {}; raiz.WFM.Motor = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;

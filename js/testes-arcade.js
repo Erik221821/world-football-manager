@@ -90,7 +90,7 @@ T.LISTA.push(
   ['AR10', 'Interceptação: parte dos passes é cortada, nem pouco nem demais', () => {
     if (!WF.Arcade) return 'Sem o modo no controle'; let c = 0, e = 0, i2 = 0; for (let s = 0; s < 3; s++) { const J = novo(60 + s * 7, { humanos: {} }); rodar(J, 130); for (const x of J.eventos) { if (x.tipo === 'PASSE') c++; if (x.tipo === 'PASSE_ERRADO') { e++; if (x.corte) i2++; } } }
     const p = e / (c + e); ok(c > 80, 'poucos passes para medir'); ok(p > .09 && p < .3 && i2 > 5, `passes cortados fora do esperado: ${Math.round(p * 100)}% (${i2} interceptações)`);
-    const J = novo(3), a = J.T.CASA.campo[2], bom = { ...a, x: 50, y: 34, j: { ...a.j, attr: { ...a.j.attr, des: 85 } } }, ruim = { ...bom, j: { ...a.j, attr: { ...a.j.attr, des: 40 } } }; Object.assign(J.bola, { x: 50.3, y: 34, z: 0 }); ok(J.lerPasse(bom, 12) > J.lerPasse(ruim, 12) + .15 && J.lerPasse(bom, 25) < J.lerPasse(bom, 8), 'bom desarme e bola devagar deviam ajudar a cortar');
+    const J = novo(3), a = J.T.CASA.campo[2], bom = { ...a, x: 50, y: 34, at: { ...a.j.attr, des: 85 } }, ruim = { ...bom, at: { ...a.j.attr, des: 40 } }; Object.assign(J.bola, { x: 50.3, y: 34, z: 0 }); ok(J.lerPasse(bom, 12) > J.lerPasse(ruim, 12) + .15 && J.lerPasse(bom, 25) < J.lerPasse(bom, 8), 'bom desarme e bola devagar deviam ajudar a cortar');
     return `${Math.round(p * 100)}% dos passes cortados, ${i2} interceptações em ${c + e} passes`;
   }],
   ['AR11', 'Ir para o resultado: a partida termina na hora no modo treinador e no modo jogador, em qualquer momento', () => {

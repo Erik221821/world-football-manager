@@ -6,6 +6,12 @@ Para levar a outro computador, copie a pasta inteira.
 
 ## O que dá para fazer
 
+- **Escalação com o dedo:** em **Meu time**, arraste cada jogador para onde quiser. Em cima de outro, os dois trocam. Toque em um jogador e o auxiliar diz quem pode entrar, onde ele rende mais e qual função combina com ele.
+- **Posições, funções e habilidades:** cada carta mostra até quatro posições, as funções (++ é a ideal) e as habilidades, que valem de verdade na partida.
+- **Espiões:** em **Meu time > Espiões**, mande alguém observar o adversário. Quanto mais ousado o plano, mais segredos e mais risco de ser pego.
+- **Especulações:** em **Notícias > Especulações**, veja quem querem levar do seu time e responda à imprensa.
+- **Data FIFA:** uma cena mostra os convocados do clube e os jogos das seleções quando a parada começa.
+- **Joias da base:** de vez em quando aparece uma promessa rara, e às vezes um fenômeno.
 - **Jogar no controle:** você controla os jogadores em tempo real, com teclado, controle de videogame ou toque. Dá para jogar em dupla no mesmo aparelho.
 
   **Três botões, J, K e L** (já vêm ligados, no estilo dos jogos de celular). Mova com as setas, a alavanca ou o analógico:
@@ -222,6 +228,10 @@ No menu, abra **Testes do jogo**. Quem tem Node pode rodar `node testes/rodar.js
 | `js/futsal.js`, `js/futsal-liga.js`, `js/futsal-tela.js` | Futsal: regras e jogo, campeonatos, ginásio em 3D |
 | `js/futsal-nomes.js` | Nomes conhecidos dos clubes e seleções de futsal (apague para usar nomes inventados) |
 | `js/mundo-aberto.js`, `js/mundo-aberto-tela.js` | Mundo aberto: cidades dos países, carros, academia, várzea, convites |
+| `js/funcoes.js` | Posições, funções, habilidades e o palpite do auxiliar |
+| `js/prancheta.js` | Campo da escalação com arrastar |
+| `js/bastidores.js` | Espiões, especulações, promessas raras e Data FIFA (regras) |
+| `js/salas3d.js`, `js/salas-tela.js` | Cenário 3D de cada seção e as telas de espiões e especulações |
 | `js/auxiliar-jogo.js` | O auxiliar durante o jogo (trocas e postura) e o campinho da formação |
 | `js/tv-graficos.js` | Grafismo de TV da partida: abertura, tarjas e painel de números |
 | `js/controle-pad.js` | Controle de videogame: botões configuráveis e navegação dos menus |

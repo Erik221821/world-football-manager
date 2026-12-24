@@ -188,5 +188,5 @@ function obra(o) {
   try { c.passo = Math.min(c.passo, 50); c.fazer({ t: o.t, hora: 'dia', pinos: [] }); c.cv = null; c.construir(o, { fase(x, f) { $('.cid-obra-pe strong').textContent = x; $('.cid-obra-barra i').style.width = lim(f * 100, 0, 100) + '%'; }, pronta() { el.classList.add('fim'); $('.cid-obra-pe strong').textContent = o.pronta ? 'Pronto!' : 'Vai ficar assim'; $('.cid-obra-pe p').textContent = o.sub || o.efeito || ''; $('.cid-obra-barra i').style.width = '100%'; $('button').textContent = 'Continuar'; if (WF.Som && WF.Som.gol && o.som) WF.Som.uuh(); } }, () => { setTimeout(sair, 900); }); } catch (e) { console.warn('A cena da obra parou:', e); return sair(); }
   $('button').onclick = sair; $('button').focus({ preventScroll: true }); document.addEventListener('keydown', tecla, true);
 }
-WF.Cidade = { montar, obra, focar: k => atual && atual.focar(k && ONDE(k)), ONDE, get atual() { return atual; } };
+WF.Cidade = { juntar, montar, obra, focar: k => atual && atual.focar(k && ONDE(k)), ONDE, get atual() { return atual; } };
 })(window);
