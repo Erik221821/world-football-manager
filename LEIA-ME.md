@@ -260,6 +260,8 @@ No menu, abra **Testes do jogo**. Quem tem Node pode rodar `node testes/rodar.js
 | `js/mundo-cidades.js`, `js/mundo-cidades3d.js` | As 5 cidades de cada país, a estrada com pedágio e túnel, a viagem entre elas, o GPS pelas ruas e o mapa |
 | `js/autoescola.js`, `js/mundo-autoescola.js` | Habilitação: exame de vista, aulas, provas teórica e prática, categorias, pontos e a carteira no celular |
 | `js/fisica-mundo.js`, `js/mundo-vivo3d.js` | Física dos objetos, água (mar e piscina), polícia e ônibus: regras e desenho |
+| `js/veiculos-regras.js`, `js/mundo-veiculos.js`, `js/testes-veiculos.js` | Veículos: roubar e dirigir de tudo (carro, moto, caminhão, ônibus, helicóptero, avião, lancha, jet ski), oficina, desmanche, rádio e nitro; testes VC1 a VC9 |
+| `js/testes-autoescola.js`, `js/testes-casas.js`, `js/testes-cidades.js`, `js/testes-missoes.js` | Testes das partes do mundo aberto: AE (autoescola), CA (casas), CI (cidades) e MI (missões) |
 | `js/combate.js`, `js/gangues.js`, `js/mundo-armas.js`, `js/mundo-gangues.js`, `js/testes-gangues.js` | Ruas perigosas: armas, golpes e hospital; turmas, territórios, milícia e ladrões; briga, tiros e reação do povo na tela; testes GA1 a GA7 |
 | `js/procurado.js`, `js/mundo-policia.js`, `js/testes-procurado.js` | Polícia: regras de procurado, radares e direção das viaturas; perseguição, blitz, prisão e delegacia; testes PO1 a PO6 |
 | `js/desgaste.js` | O que se compra gasta com o uso, tem conserto e revenda, e a loja libera itens conforme a fama e o clube |
