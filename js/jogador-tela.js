@@ -60,7 +60,7 @@ function safraEu(C, t) { // os garotos que chegaram à base do clube (js/safra.j
   $('#versafra').onclick = () => { const x = K.safraDe(C); if (x && WF.SafraTela) WF.SafraTela.mostrar({ C, s: x, opcoes: U().op }); };
 }
 function momentos(C) { // marcos da vida, um de cada vez
-  const e = C.eu, j = K.eu(C); if (document.querySelector('.intro') || !document.getElementById('modal').hidden) return;
+  const e = C.eu, j = K.eu(C); if (document.querySelector('.intro,.assina') || !document.getElementById('modal').hidden) return;
   if (e.convoc && !(WF.CenasTela && !(WF.Rede && WF.Rede.ativa) && (K.listaPendente(C) || {}).dentro)) { const s = K.time(C, e.convoc.sel); e.convoc = null; U().salvar(); if (s) return WF.TV.plantao({ time: s, chapeu: 'CONVOCADO', tom: 'bom', titulo: `${j.nome} na seleção!`, sub: s.nome, figura: R.svg(j, s.cor, s.cor2), figura2: V.escudo(s, 100), tarja: `Lista da seleção: ${s.nome}`, letreiro: U().letreiro(`${j.nome} é chamado pela seleção`), espera: true, botao: 'Vestir a camisa do país', frases: [`O técnico ${K.tecnico(C, s.id)} leu a lista, e o seu nome estava lá.`, 'Sua família viu tudo pela TV e não para de chorar.'], aoFim: () => hub() }); }
   if (e.marco) { const m = e.marco; e.marco = null; U().salvar(); return U().perguntar(m.tit, `<div class="marco"><span aria-hidden="true">${m.ico}</span>${R.carta(j, K.meuClube(C))}<p>${esc(m.txt)}</p></div>`, [['Continuar', () => setTimeout(() => momentos(C), 50), 'ouro']]); }
   WF.Extra.fila(() => momentos(C));

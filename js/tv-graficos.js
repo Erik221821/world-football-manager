@@ -57,7 +57,7 @@ function TVG(palco, o) {
     tS = entrar(painel, `${EM && !curto ? `<div class="ts-em">${EM.logo(20)}</div>` : ''}<header><span style="background:${esc(cor('CASA'))}"></span><b>${esc(o.A.sigla || o.A.nome)}</b><em>${esc(titulo)}</em><b>${esc(o.B.sigla || o.B.nome)}</b><span style="background:${esc(cor('FORA'))}"></span></header>${barras}${pe}`, seg || 6);
   }
   function abertura() {
-    const inf = [o.estadio && '🏟️ ' + o.estadio, o.clima && '🌤️ ' + o.clima, o.cfg && o.cfg.arbitro && o.cfg.arbitro.nome && '🟨 Árbitro: ' + o.cfg.arbitro.nome].filter(Boolean);
+    const inf = [o.estadio && '🏟️ ' + o.estadio, o.clima && (/^\p{L}/u.test(o.clima) ? '🌤️ ' : '') + o.clima, o.cfg && o.cfg.arbitro && o.cfg.arbitro.nome && '🟨 Árbitro: ' + o.cfg.arbitro.nome].filter(Boolean);
     const mostra = () => { if (!vivo || tE > 0) return; tA = entrar(abre, `${EM ? `<div class="ta-em">${EM.logo(24)}<span>${esc(EM.slogan)}</span></div>` : ''}${o.comp ? `<div class="ta-comp">${esc(o.comp)}</div>` : ''}<div class="ta-times"><div>${E(o.A, 46)}<b>${esc(o.A.nome)}</b><small>${esc((o.form || {}).CASA || '')}</small></div><span>x</span><div>${E(o.B, 46)}<b>${esc(o.B.nome)}</b><small>${esc((o.form || {}).FORA || '')}</small></div></div>${inf.length ? `<div class="ta-inf">${inf.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}`, 5.5); };
     const d = EM ? vinheta(EM.vinheta) : 0; if (d) setTimeout(mostra, d); else mostra();
   }

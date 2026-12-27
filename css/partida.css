@@ -13,3 +13,20 @@
 @media(max-width:700px){.arcade .faixa.alta{top:28%;width:max-content;max-width:92vw;white-space:normal;text-align:center}.arc-placa{top:25%}.arc-placa b{font-size:2.6rem}.arc-mosca b{font-size:1.25rem}}
 .rg-on .arc-ponto,.rg-on .arc-mosca,.rg-on .arc-placa,.rg-on .arc-tenso,.lc-on .arc-ponto,.lc-on .arc-mosca,.lc-on .arc-tenso{visibility:hidden}
 @media(prefers-reduced-motion:reduce){.arc-mosca b,.arc-emb .on i,.tv-placar.tenso time{animation:none}.tv-placar.tenso time{background:#c22a20;color:#fff}.arc-placa{transition:none}}
+/* topo da partida arrumado: nada por cima do placar, e só um cartão de cada vez em cada canto */
+.arcade:has(.tvg-stats.on) .arc-metas{visibility:hidden}
+.arc-vaia:not(.on){opacity:0}
+.tg-sig{white-space:nowrap}
+.campo{max-width:100%;min-width:0}.campo select{max-width:100%}
+.proximo.pre .tag{max-width:100%;box-sizing:border-box;white-space:normal}
+.arcade.rp-on .botoes,.arcade.rp-on .manche{opacity:0!important}
+@media(max-width:600px){
+.arcade .arc-imp{top:3.6rem;right:auto;left:11.4rem;font-size:.78rem;padding:.35rem .5rem}
+.arcade .tvg-vivo{display:none}
+.arcade:has(.tvg-stats.on) .radar{visibility:hidden}
+.arcade .tvg .tvg-stats,#arc .arcade .tvem .tvg-stats{top:6.4rem}
+.arcade .arc-vaia{top:14rem}
+.arcade:has(.arc-vaia.on) .legenda{visibility:hidden}
+.arcade .legenda{top:13.9rem;font-size:.85rem;padding:.25rem .7rem}
+.arcade .tvg-terco{bottom:39%;max-width:96%}.arcade .tg-txt{min-width:0;padding:.35rem .7rem}.arcade .grito{bottom:39%}
+}

@@ -112,7 +112,7 @@ function tv(fecha, fim) {
   WF.TV.mercado({ time: t, fecha, titulo: fecha ? 'Dia do fechamento' : `Contratações de ${K.nomeData(C, Math.max(0, C.data - 1))}`, lista: v.map(x => { const p = K.time(C, x.para), d = x.de && K.time(C, x.de); return { nome: x.nome, para: p ? p.nome : '', escudo: p ? V.escudo(p, 40) : '', valorTxt: x.valor ? K.dinheiro(x.valor) : 'De graça', sub: `${d ? 'do ' + d.nome : 'estava livre'} ➜ ${p ? p.nome : ''}` }; }), letreiro: u.letreiro ? u.letreiro('Mercado da bola') : ['Mercado da bola'], aoFim: fim });
 }
 function conferirTV() { // chamado ao voltar ao painel: mostra o quadro da TV uma vez no dia do fechamento e na abertura da janela
-  const u = U(), C = u.C; if (!C || !C.tvMercado || C.tvMercado.visto || !u.op.plantao) return false; if (document.querySelector('.intro') || !u.modal.hidden) return false;
+  const u = U(), C = u.C; if (!C || !C.tvMercado || C.tvMercado.visto || !u.op.plantao) return false; if (document.querySelector('.intro,.assina,.dfifa,.cid-obra') || !u.modal.hidden) return false;
   const f = C.tvMercado; f.visto = 1; u.salvar(); tv(!!f.fecha, () => WF.Ligacoes && WF.Ligacoes.conferir()); return true;
 }
 

@@ -119,7 +119,7 @@ function conferir() { // chamado no fim do painel (técnico e jogador); se houve
   clearTimeout(espera); const u = U(), C = u && u.C; if (!C || C.soCopa || (WF.Rede && WF.Rede.ativa)) return;
   const l = K.ligacaoPendente(C), meu = l && (l.tipo === 'jogador' ? !!C.eu : !C.eu && u.H().nome === l.h), tv = C.tvMercado && !C.tvMercado.visto && u.op.plantao;
   if (!(meu && l.tocou !== C.data + '.' + C.temporada) && !tv) return;
-  if (!document.querySelector('#app .topo .abas') || document.querySelector('.intro') || !u.modal.hidden) { espera = setTimeout(conferir, 1500); return; }
+  if (!document.querySelector('#app .topo .abas') || document.querySelector('.intro,.assina,.dfifa,.cid-obra') || !u.modal.hidden) { espera = setTimeout(conferir, 1500); return; }
   if (WF.MercadoTela && WF.MercadoTela.conferirTV()) return;
   if (!meu) return; l.tocou = C.data + '.' + C.temporada; u.salvar(); chamada(l);
 }
