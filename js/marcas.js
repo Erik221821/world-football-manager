@@ -1,23 +1,24 @@
-/* MARCAS CONHECIDAS (uso pessoal): só o nome em texto, sem logotipo. Nenhuma delas patrocina ou aprova este jogo.
-   Para publicar ou vender o jogo é preciso ter licença. Apagando este arquivo, entram as marcas inventadas.
-   A faixa vai de 1 (clube pequeno) a 5 (gigante mundial); clube e seleção só atraem marcas da sua faixa. */
+/* MARCAS DOS PATROCÍNIOS: todas INVENTADAS para o jogo (o jogo é público na internet: nada de nome de empresa real).
+   A faixa vai de 1 (clube pequeno) a 5 (gigante mundial); clube e seleção só atraem marcas da sua faixa.
+   Nomes com até 16 letras, para caberem na camisa. Contrato de save antigo com marca fora desta lista troca sozinho (instituicao.js). */
 (function (raiz) {
 'use strict';
-raiz.WFM.MARCAS_REAIS = {
+raiz.WFM.MARCAS = {
   camisa: {
-    5: ['Emirates', 'Qatar Airways', 'Etihad', 'Spotify', 'Mastercard', 'Visa', 'Samsung', 'Coca-Cola', 'Jeep', 'T-Mobile'],
-    4: ['Itaú', 'Santander', 'Banco do Brasil', 'Mercado Livre', 'Vivo', 'Claro', 'Amazon', 'Nubank', 'Toyota', 'Chevrolet'],
-    3: ['Magazine Luiza', 'Casas Bahia', 'Assaí', 'Havan', 'Guaraná Antarctica', 'TIM', 'Cimed', 'Sadia', 'Perdigão', 'Bauducco'],
-    2: ['Sicredi', 'Sicoob', 'Unimed', 'Piracanjuba', 'Ultrafarma', 'Tigre', 'Havaianas', 'Dolly', 'Itambé', 'Ypê'],
-    1: []
+    5: ['Aero Escanteio', 'Aéreas Voleio', 'Banco Camisa Dez', 'Cartão Craque', 'Som da Galera', 'Fone Drible', 'Refri Golaço', 'Motor Arrancada', 'Eletro Replay', 'Nuvem Artilheira'],
+    4: ['Banco Meio-Campo', 'Banco Tabelinha', 'Loja Contragolpe', 'Fone Cobertura', 'Fone Passe Longo', 'Auto Ponteiro', 'Compra Num Toque', 'Conta Goleada', 'Picape Zagueiro', 'Frete Rapidinho'],
+    3: ['Casas da Torcida', 'Bola Cheia Lojas', 'Atacado Apito', 'Lojas Trivela', 'Guaraná Bicuda', 'Fone Bandeirinha', 'Pílula do Fôlego', 'Carnes Boi Bom', 'Massas Nonna Gol', 'Bolos Intervalo'],
+    2: ['Crédito Várzea', 'Coop Gramado', 'Saúde Titular', 'Leite Vaca Boa', 'Farma Massagista', 'Tubos Chapéu', 'Chinelo Moleque', 'Refri do Bairro', 'Queijo Caneta', 'Sabão Jogo Limpo'],
+    1: ['Banco Pitanga', 'Seguros Muralha', 'Café da Várzea', 'Guaraná do Craque', 'Mercado Boa Praça', 'Tintas Cor da Vila', 'Rede Vaga-lume', 'Móveis Jatobá', 'Viação Estrela do Vale', 'Biscoitos Dona Zefa']
   },
   estadio: {
-    5: ['Allianz', 'Emirates', 'Spotify', 'Etihad', 'Mercedes-Benz'], 4: ['Mercado Livre', 'Santander', 'Itaú', 'Vivo', 'Claro'],
-    3: ['MRV', 'Neo Química', 'Magazine Luiza', 'Assaí', 'TIM'], 2: ['Sicredi', 'Sicoob', 'Unimed', 'Tigre', 'Havan'], 1: []
+    5: ['Seguro Travessão', 'Aero Escanteio', 'Som da Galera', 'Aéreas Voleio', 'Motor Arrancada'], 4: ['Loja Contragolpe', 'Banco Tabelinha', 'Banco Meio-Campo', 'Fone Cobertura', 'Fone Passe Longo'],
+    3: ['Obras Alambrado', 'Pílula do Fôlego', 'Casas da Torcida', 'Atacado Apito', 'Fone Bandeirinha'], 2: ['Crédito Várzea', 'Coop Gramado', 'Saúde Titular', 'Tubos Chapéu', 'Lojas Trivela'],
+    1: ['Construtora Arco Forte', 'Cimento Rochedo', 'Energia Girassol', 'Banco Pitanga', 'Rede Vaga-lume', 'Chuteiras Raio', 'Seguros Muralha', 'Água Serra Clara']
   },
   selecao: {
-    5: ['Nike', 'Adidas', 'Coca-Cola', 'Visa', 'Mastercard', 'Emirates'], 4: ['Puma', 'Itaú', 'Vivo', 'Guaraná Antarctica', 'Samsung', 'Qatar Airways'],
-    3: ['Puma', 'Pepsi', 'Claro', 'Toyota', 'Hyundai'], 2: ['Kappa', 'Umbro', 'Pepsi', 'Hyundai'], 1: ['Umbro', 'Kappa', 'Joma']
+    5: ['Raio Sports', 'Titã', 'Refri Golaço', 'Cartão Craque', 'Banco Camisa Dez', 'Aero Escanteio'], 4: ['Onça Preta', 'Banco Meio-Campo', 'Fone Cobertura', 'Guaraná Bicuda', 'Eletro Replay', 'Aéreas Voleio'],
+    3: ['Onça Preta', 'Refri do Bairro', 'Fone Passe Longo', 'Auto Ponteiro', 'Picape Zagueiro'], 2: ['Norte Sul', 'Pulso', 'Refri do Bairro', 'Picape Zagueiro'], 1: ['Pulso', 'Norte Sul', 'Veloz']
   }
 };
 })(typeof window !== 'undefined' ? window : globalThis);

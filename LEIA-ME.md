@@ -198,13 +198,13 @@ Os títulos da sala de troféus ficam em `js/trofeus.js` e vêm de listas públi
 
 Os nomes dos técnicos ficam em `js/mundo-tecnicos.js` e os clubes das segundas divisões em `js/mundo-divisoes.js`. São aproximados: alguns já podem ter mudado de clube.
 
-As marcas dos patrocinadores e os nomes das emissoras de TV ficam em `js/marcas.js` e são só nomes, sem logotipo. Também servem apenas para uso pessoal. Apagando o arquivo e a linha dele no `index.html`, voltam as marcas inventadas.
+As marcas dos patrocinadores e os nomes das emissoras de TV ficam em `js/marcas.js`. São todos inventados para o jogo.
 
 Hinos, cantos, narradores e nomes das torcidas organizadas foram criados para este jogo e não são os reais. As músicas conhecidas que vêm no jogo são de domínio público, tocadas por ele mesmo.
 
 Os clubes de futsal ficam em `js/futsal-nomes.js`, com cores aproximadas e jogadores inventados. Apagando o arquivo e a linha dele no `index.html`, entram clubes inventados.
 
-Apagar `js/mundo.js`, `js/mundo-divisoes.js`, `js/mundo-tecnicos.js`, `js/selecoes.js`, `js/selecoes-mundo.js`, `js/marcas.js` e `js/trofeus.js` devolve os 80 clubes fictícios, sem as ligas de fora nem a Copa do Mundo. Faça isso antes de começar uma carreira nova.
+Apagar `js/mundo.js`, `js/mundo-divisoes.js`, `js/mundo-tecnicos.js`, `js/selecoes.js`, `js/selecoes-mundo.js` e `js/trofeus.js` devolve os 80 clubes fictícios, sem as ligas de fora nem a Copa do Mundo. Faça isso antes de começar uma carreira nova.
 
 ## Logos oficiais
 
@@ -302,7 +302,7 @@ No menu, abra **Testes do jogo**. Quem tem Node pode rodar `node testes/rodar.js
 | `js/torcida3d.js`, `js/fogos3d.js`, `js/cerimonia3d.js` | Torcida, fogos, túnel e tapete |
 | `js/escudos.js`, `js/tacas.js`, `js/taca-cena.js` | Logos da pessoa, desenho das taças e cena do título |
 | `js/identidade.js` | Mascotes, cantos, bandeirões e hinos |
-| `js/marcas.js` | Marcas conhecidas dos patrocínios |
+| `js/marcas.js` | Marcas (inventadas) dos patrocínios e canais de TV |
 | `js/festas.js`, `js/tv.js` | Apresentações, festa de cada título e anúncios na TV |
 | `js/entrada.js` | Aquecimento, entrada em campo e hino |
 | `js/musica.js`, `js/som.js` | Músicas, hinos, cantos e sons |

@@ -2,8 +2,8 @@
    companheiro que convence reforço, marcas conhecidas e convocação da seleção. Completa a Carreira; sem tela. */
 (function (raiz) {
 'use strict';
-const { Motor: M, Dados: D, Carreira: K, Identidade: I } = raiz.WFM, E = raiz.WFM.ECONOMIA, NV = D.NIVEL_DIV, REAIS = raiz.WFM.MARCAS_REAIS || null;
-const antes = {}; for (const k of ['custoObra', 'nomeObra', 'financas', 'registrar', 'vidaDaData', 'antesDoJogo', 'publico', 'config', 'ofertasPatro', 'patrosDe', 'querVir', 'oferecer', 'pedido', 'safra', 'limparVida', 'assumir', 'assumirSelecao', 'demitir']) antes[k] = K[k];
+const { Motor: M, Dados: D, Carreira: K, Identidade: I } = raiz.WFM, E = raiz.WFM.ECONOMIA, NV = D.NIVEL_DIV, MARCAS = raiz.WFM.MARCAS || null;
+const antes = {}; for (const k of ['custoObra', 'nomeObra', 'financas', 'registrar', 'vidaDaData', 'antesDoJogo', 'publico', 'config', 'ofertasPatro', 'contrato', 'patrosDe', 'querVir', 'oferecer', 'pedido', 'safra', 'limparVida', 'assumir', 'assumirSelecao', 'demitir']) antes[k] = K[k];
 const ultimo = n => n.replace(/ (Filho|Júnior|Neto)$/, '').split(' ').pop(), nvl = (t, k) => t.infra[k] || 1, arr = v => Math.max(1, Math.round(v));
 const AREAS = { medico: ['Departamento médico', 'Lesões duram menos e o time se recupera mais rápido'], observa: ['Centro de observação', 'Mais talento na várzea e nas peneiras, com notas mais certas'], loja: ['Loja e marketing', 'Vende camisa e lembrança em toda data'], socio: ['Sócio-torcedor', 'Renda fixa e mais gente no estádio'], museu: ['Museu do clube', 'Visitas pagas: rende mais com a sala de troféus cheia'], imprensa: ['Sala de imprensa', 'Patrocinadores pagam mais pelo espaço'] };
 const NOME_OBRA = { medico: 'departamento médico ampliado', observa: 'centro de observação ampliado', loja: 'loja do clube ampliada', socio: 'plano de sócio-torcedor ampliado', museu: 'museu do clube ampliado', imprensa: 'sala de imprensa ampliada' };
@@ -59,8 +59,11 @@ Object.assign(K, {
   },
   // ---------- marcas ----------
   faixaMarca(t) { const n = this.nivel(t); return t.selecao ? (n >= 84 ? 5 : n >= 79 ? 4 : n >= 75 ? 3 : n >= 71 ? 2 : 1) : n >= 79 ? 5 : n >= 73 ? 4 : n >= 67 ? 3 : n >= 60 ? 2 : 1; },
-  marcaSelecao(t) { const v = REAIS && REAIS.selecao[this.faixaMarca(t)]; return v && v.length ? v[M.hash(t.id, 'marca') % v.length] : 'Banco Pitanga'; },
-  marcasDe(t, k) { const f = this.faixaMarca(t); return REAIS ? REAIS[k][f].slice() : []; },
+  marcaSelecao(t) { const v = MARCAS && MARCAS.selecao[this.faixaMarca(t)]; return v && v.length ? v[M.hash(t.id, 'marca') % v.length] : 'Banco Pitanga'; },
+  marcasDe(t, k) { const f = this.faixaMarca(t); return MARCAS ? MARCAS[k][f].slice() : []; },
+  contrato(C, t, k) { // save antigo: a marca que saiu do jogo dá lugar a outra da mesma faixa, com os mesmos valores
+    const p = antes.contrato.call(this, C, t, k); if (p && MARCAS && !Object.values(MARCAS[k]).some(v => v.includes(p.marca))) { const v = this.marcasDe(t, k); p.marca = v[M.hash(t.id, k) % v.length]; } return p;
+  },
   ofertasPatro(C, h, k) {
     const o = antes.ofertasPatro.call(this, C, h, k), t = this.time(C, h.clube), v = this.marcasDe(t, k), r = this.rng(C, 'marca', k, t.id), q = 1 + .05 * (nvl(t, 'imprensa') - 1); for (const x of o) { if (v.length) x.marca = v.splice(r.int(v.length), 1)[0]; for (const c of ['fixo', 'vitoria', 'meta']) x[c] = Math.round(x[c] * q); } return o;
   },
