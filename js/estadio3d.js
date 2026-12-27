@@ -80,7 +80,7 @@ L3.estadio = function () {
 const formas0 = L3.formas; // as peças novas usam as formas e o material dos bonecos (this.G, this.mCorpo), criados logo depois do estádio
 L3.formas = function () { const r = formas0.call(this); if (this.melhorEstadio && !this.feitoPlus) { this.feitoPlus = true; const n0 = this.s.children.length; try { this.estadioPlus(); } catch (e) { console.error('estadio3d', e); } this.pecasPlus = this.s.children.slice(n0); } return r; };
 L3.estadioPlus = function () {
-  const s = this.s, cap = this.cfg.casa.time.capacidade || 42000, M = medidas(cap), nivel = WF.Graficos ? WF.Graficos.inicial() : 2, cas = new T.Color(this.kit.CASA.camisa), perto = [];
+  const s = this.s, cap = this.cfg.casa.time.capacidade || 42000, M = medidas(cap), nivel = WF.Graficos ? WF.Graficos.inicial() : 2, cas = new T.Color(WF.Uniforme ? WF.Uniforme.cadeiras(this.cfg.casa.time, this.kit.CASA.camisa) : this.kit.CASA.camisa), perto = [];
   const esconder = teste => s.traverse(o => { if (o.isMesh && o.geometry && o.geometry.type === 'BoxGeometry' && teste(o.geometry.parameters, o)) o.visible = false; });
   const aco = this.material(0x8d98a3), acoEsc = this.material(0x4a535c), lamp = this.guardar(new T.MeshBasicMaterial({ color: 0xfff6e2, toneMapped: false }));
   // ===== placas de LED: brilho próprio, como tela de verdade =====

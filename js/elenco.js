@@ -18,7 +18,7 @@ const FALAS = {
   posicao: { ico: '🔁', ops: ['Treinar na nova posição', 'Preciso de você onde está'], cria: (C, t, j, x) => `Acho que rendo mais como ${D.POS_NOME[x].toLowerCase()}. Posso mudar de posição?`,
     faz: [(C, h, t, j, rng, x) => { K.iniciarTreino(j, x); moral(j, 8); return `${j.nome} começou a treinar como ${D.POS_NOME[x].toLowerCase()}. Leva ${j.treino.falta} datas.`; }, (C, h, t, j) => { moral(j, -4); return `${j.nome} entendeu, mas queria tentar.`; }] },
   jogar: { ico: '⏱️', ops: ['Prometer uma chance', 'Pedir mais empenho no treino', 'Pôr você à venda'], cria: () => 'Treino bem todo dia e não jogo. Quero mais minutos em campo.',
-    faz: [(C, h, t, j) => { j.promessa = C.data + 5; moral(j, 9); return `Promessa feita: ${j.nome} espera jogar nas próximas 5 datas.`; }, (C, h, t, j, rng) => { if (rng.chance(.5)) { j.xp = (j.xp || 0) + 30; return `${j.nome} aceitou o desafio e está treinando mais forte.`; } moral(j, -5); return `${j.nome} não gostou da resposta.`; }, (C, h, t, j) => { j.venda = Math.max(1, Math.round(K.valor(j) * 1.05)); return `${j.nome} está à venda por ${K.dinheiro(j.venda)}.`; }] },
+    faz: [(C, h, t, j) => { j.promessa = C.data + 5; moral(j, 9); return `Promessa feita: ${j.nome} espera jogar nas próximas 5 datas.`; }, (C, h, t, j, rng) => { if (rng.chance(.5)) { K.somarXp(C, h, j, 30, true); return `${j.nome} aceitou o desafio e está treinando mais forte.`; } moral(j, -5); return `${j.nome} não gostou da resposta.`; }, (C, h, t, j) => { j.venda = Math.max(1, Math.round(K.valor(j) * 1.05)); return `${j.nome} está à venda por ${K.dinheiro(j.venda)}.`; }] },
   lado: { ico: '🙋', ops: ['Vou te colocar lá', 'O time precisa de você aí'], cria: (C, t, j) => `Prefiro jogar de ${LADOS[j.pos][K.prefere(j)]}. É onde eu rendo mais.`,
     faz: [(C, h, t, j) => { const ok = K.porNoLado(C, t, j); moral(j, ok ? 8 : 3); return ok ? `Pronto: ${j.nome} foi para o lado que prefere.` : `Esta formação não tem esse lugar. Troque a formação para atender ${j.nome}.`; }, (C, h, t, j) => { moral(j, -3); return `${j.nome} aceitou jogar pelo time.`; }] }
 };
@@ -36,8 +36,8 @@ Object.assign(K, {
     const novo = !jogo.res, r = antes.registrar.call(this, C, jogo, partida, disputa); if (!novo) return r;
     for (const L of ['CASA', 'FORA']) {
       const id = jogo[L.toLowerCase()], h = this.humano(C, id), t = this.time(C, id); if (!h || t.selecao) continue;
-      const R = M.resumo(partida).jogadores, q = partida.quadros && partida.quadros[0] && partida.quadros[0][L]; if (q) q.forEach(p => { const j = t.jogadores.find(x => x.id === p.id); if (j && p.slot) moral(j, this.gosta(j, p.slot) ? 1 : p.slot[0] !== j.pos ? -2 : 0); });
-      for (const j of t.jogadores) { if (!partida.estado[j.id]) { if (!j.lesao && !j.suspenso) j.semJogar = (j.semJogar || 0) + 1; continue; } j.semJogar = 0; if (j.promessa) { delete j.promessa; moral(j, 5); } this.ganharXp(C, h, j, R[j.id] ? R[j.id].nota : 6.3, t); }
+      const R = M.resumo(partida).jogadores, q = partida.quadros && partida.quadros[0] && partida.quadros[0][L], tit = q && q.length ? new Set(q.map(p => p.id)) : null; if (q) q.forEach(p => { const j = t.jogadores.find(x => x.id === p.id); if (j && p.slot) moral(j, this.gosta(j, p.slot) ? 1 : p.slot[0] !== j.pos ? -2 : 0); });
+      for (const j of t.jogadores) { if (!partida.estado[j.id]) { if (!j.lesao && !j.suspenso) j.semJogar = (j.semJogar || 0) + 1; this.jogoDaAposta(C, h, j, false); continue; } j.semJogar = 0; if (j.promessa) { delete j.promessa; moral(j, 5); } this.ganharXp(C, h, j, R[j.id] ? R[j.id].nota : 6.3, t, !tit || tit.has(j.id) ? 1 : .55); this.jogoDaAposta(C, h, j, true); }
       if (jogo.comp === 'pre') this.lancar(t, 'Amistosos', E.tv[t.div] * this.porte(t) * ({ gigante: .012, parelho: .006, leve: .003 })[h.estiloPre || 'parelho']);
     } return r;
   },
@@ -46,12 +46,7 @@ Object.assign(K, {
     if (g < j.pot && i <= 29) return Math.max(1, (i <= 19 ? 9 : i <= 21 ? 8 : i <= 23 ? 6.5 : i <= 25 ? 5 : 2.5) * (1 + (nt - 6.4) * .45) * ct * f);
     return nt >= 7.3 && i <= 31 && (j.extra || 0) < 2 ? 4 * f : 0; // fase iluminada: passa do potencial
   },
-  ganharXp(C, h, j, nt, t) { j.xp = Math.round(((j.xp || 0) + this.xpDoJogo(C, j, nt, t)) * 10) / 10; while (j.xp >= 100) { j.xp = Math.round((j.xp - 100) * 10) / 10; this.subirNivel(C, h, j); } },
-  subirNivel(C, h, j) {
-    const g = M.geral(j); if (g >= j.pot) { if ((j.extra || 0) >= 2 || j.pot >= 95) return; j.extra = (j.extra || 0) + 1; j.pot++; }
-    for (const a of D.PRINCIPAIS[j.pos]) j.attr[a] = Math.min(95, j.attr[a] + 1); const n = M.geral(j); if (n <= g) return;
-    h.evol = [{ j: j.id, nome: j.nome, de: g, para: n }].concat(h.evol || []).slice(0, 12); if (j.idade <= 20 || n % 5 === 0) this.noticia(C, '📈', `${j.nome}, ${j.idade} anos, evoluiu: agora tem geral ${n}.`, 'clube');
-  },
+  // ganharXp, somarXp e subirNivel (a experiência que vira qualidade) estão em evolucao.js
   // ---------- mudança de posição ----------
   iniciarTreino(j, p) { j.treino = { p, falta: j.idade <= 23 ? 4 : 6 }; },
   pedirTreino(C, t, j, p) { // o técnico pede, o jogador responde
@@ -115,7 +110,7 @@ Object.assign(K, {
   escolherPre(C, h, foco, giro) { if (!this.FOCOS[foco] || !this.GIROS[giro] || !C.pre) return false; h.foco = foco; h.preOk = true; if (giro !== h.estiloPre) this.sortearAmistosos(C, h, giro); return true; },
   fimDaPre(C) {
     C.preFim = true; C.humanos.forEach(h => { if (!h.clube) return; const t = this.time(C, h.clube), f = h.foco || 'fisico', quem = { ataque: j => j.pos === 'ATA' || j.pos === 'MEI', defesa: j => j.pos !== 'ATA' && j.pos !== 'MEI', jovens: j => j.idade <= 21 }[f];
-      t.jogadores.forEach(j => { j.suspenso = 0; j.amarelos = 0; j.cond = 100; if (f === 'fisico') j.attr.res = Math.min(90, j.attr.res + (j.attr.res < 80 ? 2 : 1)); else if (f === 'grupo') moral(j, 12); else if (quem(j) && M.geral(j) < j.pot) { j.xp = (j.xp || 0) + (f === 'jovens' ? 55 : 35); while (j.xp >= 100) { j.xp -= 100; this.subirNivel(C, h, j); } } });
+      t.jogadores.forEach(j => { j.suspenso = 0; j.amarelos = 0; j.cond = 100; if (f === 'fisico') j.attr.res = Math.min(90, j.attr.res + (j.attr.res < 80 ? 2 : 1)); else if (f === 'grupo') moral(j, 12); else if (quem(j) && M.geral(j) < j.pot) this.somarXp(C, h, j, f === 'jovens' ? 90 : 60); });
       this.noticia(C, '🏋️', `Fim da pré-temporada do ${t.nome}. Foco do trabalho: ${this.FOCOS[f][0].toLowerCase()}. Agora começa para valer.`, 'clube'); });
   },
   // ---------- auxiliar ----------

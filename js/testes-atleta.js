@@ -53,8 +53,9 @@ T.LISTA.push(
     const j1 = CA.jogar(c1, 0, 0).p, j2 = CA.jogar(c2, 0, 0).p; ok(j1.placar.CASA === j2.placar.CASA && j1.placar.FORA === j2.placar.FORA, 'o mesmo jogo deu placar diferente');
     let voltas = 0; while (!c1.fim && voltas++ < 5) { const pend = CA.rodar(c1, true), f = c1.fases.length - 1; for (const i of pend) { const d = CA.disputa(CA.jogar(c1, f, i).p); ok(d && d.proximo(), 'sem disputa de pênaltis'); while (!d.vencedor) { const ia = d.ia(); d.cobrar(ia.esc, ia.def); } CA.penaltis(c1, f, i, [d.placar.CASA, d.placar.FORA]); } CA.avancar(c1); }
     ok(c1.fim && c1.campeao && c1.fases.length === 2, 'a Copa não terminou');
+    let r0 = null; try { r0 = raiz.localStorage.getItem('wfm_ranking_amigos'); } catch (e) { /* node */ } // guarda o ranking de verdade de quem abre a tela de testes
     CA.zerarRanking(); ok(CA.anotar('t|1', 'Ana', 'Beto', 2, 1) && !CA.anotar('t|1', 'Ana', 'Beto', 2, 1), 'jogo contado duas vezes'); CA.anotar('t|2', 'Beto', 'Ana', 1, 1, { pen: 1, venceu: 'Beto' }); CA.campeao('t|c', 'Ana');
-    const R = CA.ranking(); ok(R[0].nome === 'Ana' && R[0].pts === 14 && R[1].pts === 2, 'pontos do ranking errados: ' + JSON.stringify(R)); CA.zerarRanking();
+    const R = CA.ranking(); ok(R[0].nome === 'Ana' && R[0].pts === 14 && R[1].pts === 2, 'pontos do ranking errados: ' + JSON.stringify(R)); CA.zerarRanking(); try { if (r0) raiz.localStorage.setItem('wfm_ranking_amigos', r0); } catch (e) { /* node */ }
     return `campeão: ${c1.campeao.k ? c1.campeao.nome : 'computador'} (${CA.time(c1.campeao.time).nome}); ranking ok`;
   }]
 );

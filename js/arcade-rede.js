@@ -6,7 +6,8 @@ const A = raiz.WFM.Arcade, MODS = ['vel', 'chute', 'passe', 'drible', 'folego', 
 function foto(J, t) {
   const id = a => a ? a.id : null, pd = J.pd, T = J.T;
   return { t: Math.round(t), f: J.fase, pe: J.periodo, mi: r2(J.min), pl: [J.placar.CASA, J.placar.FORA], b: ['x', 'y', 'z', 'vx', 'vy', 'vz'].map(k => r2(J.bola[k])), po: J.posse, co: id(J.com), pa: J.passe ? J.passe.de.lado : null, pen: J.chute && J.chute.pen ? J.chute.time : null, ev: J.evento, dp: J.defPen === undefined ? null : J.defPen, gd: J.golDe || null, ag: id(J.autorGol), tf: [T.CASA.formacao, T.FORA.formacao, T.CASA.tatica.mentalidade, T.FORA.tatica.mentalidade, T.CASA.subs, T.FORA.subs],
-    pd: J.fase === 'parada' && pd ? { tipo: pd.tipo, time: pd.time, quem: id(pd.quem), mira: { y: r2(pd.mira.y), z: r2(pd.mira.z) }, modo: pd.modo || null, alvo: pd.alvo ? { x: r2(pd.alvo.x), y: r2(pd.alvo.y) } : null, carga: r2(pd.carga || 0), curva: r2(pd.curva || 0), ideal: r2(pd.ideal || 0), baixo: !!pd.baixo, falta: pd.falta || 0, t: r2(pd.t), pronto: pd.pronto } : null, // a cobrança inteira: alvo, força e efeito aparecem também no aparelho do amigo ct: Object.fromEntries(J.todos.map(k => [k, [id(J.ctl[k]), r2(J.carga[k] || 0)]])),
+    pd: J.fase === 'parada' && pd ? { tipo: pd.tipo, time: pd.time, quem: id(pd.quem), mira: { y: r2(pd.mira.y), z: r2(pd.mira.z) }, modo: pd.modo || null, alvo: pd.alvo ? { x: r2(pd.alvo.x), y: r2(pd.alvo.y) } : null, carga: r2(pd.carga || 0), curva: r2(pd.curva || 0), ideal: r2(pd.ideal || 0), baixo: !!pd.baixo, falta: pd.falta || 0, t: r2(pd.t), pronto: pd.pronto } : null, // a cobrança inteira: alvo, força e efeito aparecem também no aparelho do amigo
+    ct: Object.fromEntries(J.todos.map(k => [k, [id(J.ctl[k]), r2(J.carga[k] || 0)]])), // quem cada pessoa controla e a barra de força (antes ficava preso no comentário e o amigo não via o próprio jogador)
     P: [...J.P.values()].map(a => [a.id, a.lado === 'CASA' ? 0 : 1, a.slot, r2(a.x), r2(a.y), r2(a.vel), r2(a.dir), r2(a.passo), a.acao, r2(a.ta), a.lado_m, a.salto || null, r2(a.forca), a.ginga || null, r2(a.tg), a.gs === undefined ? null : a.gs, Math.round(a.cond), a.am, a.marca, r2(a.queda), a.pede || null, r2(a.zDom || 0), a.pulo === undefined ? null : r2(a.pulo)]),
     im: (J.ativos ? J.ativos() : []).map(x => [x.L, x.id, x.icone, x.nome, r2(x.fim - J.relogio), x.dur, x.n]) }; // impulsos valendo: o amigo vê o ícone e o tempo no placar
 }
@@ -32,10 +33,17 @@ A.prototype.largarPiloto = function (k) { // e sai: o computador ou outro amigo 
   this.todos = [...this.pil.CASA, ...this.pil.FORA]; if (this.vez[L] === k) this.vez[L] = this.pil[L][0];
 };
 // ---------- quem desenha de longe e manda comandos ----------
-const ATRASO = 85; // milésimos guardados para o movimento sair liso mesmo com o Wi-Fi oscilando
+/* Folga: milésimos guardados para o movimento sair liso. Acompanha a conexão: perto do mínimo quando as fotos chegam no ritmo (jogo mais
+   vivo), e cresce na hora em que o Wi-Fi oscila (sem engasgar), voltando aos poucos. */
+const FOLGA = { min: 42, max: 240, ini: 85 };
+function medidor() {
+  let base = null, jit = 0, ritmo = 33, ut = null; const v = []; const q = { folga: FOLGA.ini, n: 0, chegou(t, agora) { const d = agora - t; if (base === null || d < base) base = d; else base += Math.min(.25, (d - base) * .002); if (ut !== null && t > ut && t - ut < 400) ritmo += (t - ut - ritmo) * .1; ut = t; const a = d - base; v[q.n++ % 120] = a; if (q.n % 6 === 0) jit = v.slice().sort((x, y) => x - y)[Math.floor(v.length * .93)]; /* as últimas 120 fotos, uns 4 s: um engasgo só não segura o jogo atrasado */ if (q.n > 12) q.folga = Math.max(FOLGA.min, Math.min(FOLGA.max, ritmo + 8 + jit * 1.15)); return q.folga; } }; return q;
+}
+const relogio = () => typeof performance !== 'undefined' ? performance.now() : Date.now();
 function remoto(cfg, o) {
-  const J = new A(cfg, o); let fila = [], ev = [], rt = null, resumo = null, txtEv = '', pronto = false; J.eventos = []; J.ctl = {}; J.travas = {}; if (o.preso) { J.trava = { ...o.preso, nt: { v: o.preso.v || 6, n: {}, lances: [] } }; J.nt = J.trava.nt; J.notou = m => { J.nt.v = m.v; if (m.l) J.nt.lances.push(m.l); if (J.aoNota) J.aoNota(m.d, m.x, J.trava); }; }
-  J.receber = f => { fila.push(f); if (fila.length > 90) fila.splice(0, fila.length - 90); if (rt === null) { rt = f.t - ATRASO; por(f, f, 0); } };
+  const atraso = () => o.atraso || md.folga;
+  const J = new A(cfg, o); const md = medidor(); let fila = [], ev = [], rt = null, resumo = null, txtEv = '', pronto = false; J.eventos = []; J.ctl = {}; J.travas = {}; if (o.preso) { J.trava = { ...o.preso, nt: { v: o.preso.v || 6, n: {}, lances: [] } }; J.nt = J.trava.nt; J.notou = m => { J.nt.v = m.v; if (m.l) J.nt.lances.push(m.l); if (J.aoNota) J.aoNota(m.d, m.x, J.trava); }; }
+  J.medidor = md; J.receber = f => { J.recebeu = 1; if (fila.length && f.t <= fila[fila.length - 1].t) return; md.chegou(f.t, o.agora ? o.agora() : relogio()); fila.push(f); if (fila.length > 90) fila.splice(0, fila.length - 90); if (rt === null) { rt = f.t - atraso(); por(f, f, 0); } }; // foto que chega fora de ordem já não serve
   J.lance = (t, e) => ev.push([t, e]); J.ruido = (t, s) => ev.push([t, null, s]); J.sumula = p => { if (p) resumo = p; }; J.limpar = () => { fila = []; rt = null; };
   J.partida = () => resumo ? { ...resumo, cfg } : A.prototype.partida.call(J); J.segundoTempo = () => {}; J.modo = () => {}; // quem abriu a partida decide os comandos
   J.trocar = (L, sai, entra) => { const T = J.T[L]; if (!sai || !entra || T.subs >= T.maxSubs) return false; o.pedir({ t: 'troca', L, sai, entra }); return true; };
@@ -56,13 +64,13 @@ function remoto(cfg, o) {
     J.fase = a.f; if (a.f === 'gol' && antes !== 'gol') J.replay = J.fitas.slice(-130);
   }
   J.atualizar = dt => {
-    if (!fila.length) return; const ult = fila[fila.length - 1].t, alvo = ult - ATRASO; if (rt === null || Math.abs(alvo - rt) > 400) rt = alvo; else { rt += dt * 1000; rt = Math.min(ult, rt + (alvo - rt) * Math.min(1, dt * 1.5)); }
+    if (!fila.length) return; const ult = fila[fila.length - 1].t, alvo = ult - atraso(); if (rt === null || Math.abs(alvo - rt) > 400) rt = alvo; else { rt += dt * 1000; rt = Math.min(ult, rt + (alvo - rt) * Math.min(1, dt * 1.5)); }
     while (fila.length > 2 && fila[1].t <= rt) fila.shift(); const a = fila[0], b = fila[1] || a; por(a, b, b.t <= a.t ? 0 : Math.max(0, Math.min(1, (rt - a.t) / (b.t - a.t))));
     while (ev.length && ev[0][0] <= rt + 5) { const [, e, s] = ev.shift(); if (e) { J.eventos.push(e); J.aoEvento(e); } else J.aoSom(s); } J.relogio += dt; J.filmar(dt);
   };
   return J;
 }
 const impulso = v => { if (!Array.isArray(v) || !Number.isFinite(v[0])) return null; const mods = {}; MODS.forEach((k, i) => { mods[k] = Math.max(1, Math.min(1.3, +v[4 + i] || 1)); }); return { n: v[0], nome: String(v[1] || 'Impulso').slice(0, 40), icone: String(v[2] || '⚡').slice(0, 4), dur: Math.max(5, Math.min(600, +v[3] || 60)), mods }; };
-raiz.WFM.ArcadeRede = { foto, remoto, Entradas, comando };
+raiz.WFM.ArcadeRede = { foto, remoto, Entradas, comando, medidor, FOLGA };
 if (typeof module !== 'undefined' && module.exports) module.exports = raiz.WFM.ArcadeRede;
 })(typeof window !== 'undefined' ? window : globalThis);

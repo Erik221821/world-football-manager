@@ -142,7 +142,7 @@ Object.assign(K, {
     u.mvp = Object.entries(R.jogadores).every(([id, v]) => id === j.id || v.nota <= q.nota) ? 1 : 0; const n = q.nota - 6.4;
     e.conf = r1(lim(e.conf + (n * 4.2 + u.gols * 1.6 + ads) * peso + (q.vermelho ? -6 : 0), 0, 100)); e.torcida = r1(lim(e.torcida + (n * 2.6 + u.gols * 2.2 + ads * 1.2 + venc * .5) * peso, 0, 100));
     const palco = x.sel ? 1.5 : lim((NV[x.t.div] - 52) / 24, .25, 1.4); e.fama = r1(lim(e.fama + (u.gols * .4 + ads * .22 + u.mvp * .35 + Math.max(0, n) * .22) * palco * peso * (e.compras.imagem ? 1.4 : 1) * (1 - e.fama / 115), 0, 100));
-    this.xpEu(C, (14 + Math.max(0, n + 1) * 17 + u.gols * 9 + ads * 7) * peso * this.ritmoEu(C));
+    this.xpEu(C, (14 + Math.max(0, n + 1) * 17 + u.gols * 9 + ads * 7) * peso * this.ganhoEu(C));
     if (x.sel) { e.sel.jogos++; e.sel.gols += u.gols; if (meu) { meu.cond = Math.min(meu.cond, j.cond); if (j.lesao > 0) meu.lesao = Math.max(meu.lesao || 0, j.lesao); } }
     if (meu && q.nota < 6 && e.compras.psico) meu.forma = Math.max(meu.forma, 42); const c = e.carreira, gAntes = c.gols; c.jogos++; c.gols += u.gols; c.assist += ads; c.mvp += u.mvp;
     const passou = [50, 100, 200, 300, 500, 800].find(m => c.gols >= m && gAntes < m);
@@ -165,7 +165,7 @@ Object.assign(K, {
     if (j.lesao > 0 && k !== 'descanso') return { ok: false, msg: 'Machucado não treina. Descanse.' }; if (T.cansa > 0 && j.cond < 45) return { ok: false, msg: 'Você está cansado demais. Descanse hoje.' };
     e.treinou = d; e.foco = k; j.cond = Math.round(lim(j.cond - T.cansa * (e.compras.nutri && T.cansa > 0 ? .6 : 1), 30, 100)); if (k === 'descanso') return { ok: true, msg: 'Corpo descansado. Seu fôlego voltou.' };
     const r = this.rng(C, 'treinoEu', C.data, ...ex(C)), nota = r.entre(.7, 1.35), idade = j.idade <= 21 ? 1.2 : j.idade <= 27 ? 1 : j.idade <= 31 ? .75 : .45, sobe = []; e.conf = r1(lim(e.conf + (nota - .9) * 2.2, 0, 100));
-    T.a.forEach((a, i) => { const v = j.attr[a]; let p = (e.prog[a] || 0) + 34 * nota * idade * (e.compras.personal ? 1.3 : 1) * (i ? .8 : 1.25) / this.custoAttr(v) * this.ritmoEu(C); if (p >= 100 && v < 97) { p -= 100; j.attr[a]++; sobe.push(D.ATTR_NOME[a]); } e.prog[a] = r1(Math.min(p, 99)); });
+    T.a.forEach((a, i) => { const v = j.attr[a]; let p = (e.prog[a] || 0) + 34 * nota * idade * (e.compras.personal ? 1.3 : 1) * (i ? .8 : 1.25) / this.custoAttr(v) * this.ganhoEu(C); if (p >= 100 && v < 97) { p -= 100; j.attr[a]++; sobe.push(D.ATTR_NOME[a]); } e.prog[a] = r1(Math.min(p, 99)); });
     return { ok: true, nota, sobe, msg: sobe.length ? `${sobe.join(' e ')} subiu!` : nota > 1.15 ? 'Ótimo treino. O técnico gostou.' : nota > .9 ? 'Bom treino.' : 'Treino fraco hoje.' };
   },
   pedirChance(C) {

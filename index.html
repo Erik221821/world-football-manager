@@ -17,7 +17,12 @@
 <link rel="stylesheet" href="css/carreira-fifa.css">
 <link rel="stylesheet" href="css/vida-jogador.css">
 <link rel="stylesheet" href="css/transmissao.css">
+<link rel="stylesheet" href="css/partida.css">
 <link rel="stylesheet" href="css/mercado.css">
+<link rel="stylesheet" href="css/cenas.css">
+<link rel="stylesheet" href="css/evolucao.css">
+<link rel="stylesheet" href="css/tema.css">
+<link rel="stylesheet" href="css/amigos.css">
 </head>
 <body>
 <div id="app"></div>
@@ -66,18 +71,24 @@
 <script defer src="js/desgaste.js"></script>
 <script defer src="js/vida-extras.js"></script>
 <script defer src="js/aparencia.js"></script>
+<script defer src="js/uniforme.js"></script>
 <script defer src="js/metas-partida.js"></script>
 <script defer src="js/arvore-estilo.js"></script>
 <script defer src="js/aposentadoria.js"></script>
 <script defer src="js/rede-social.js"></script>
 <script defer src="js/copa-amigos.js"></script>
+<script defer src="js/amigos.js"></script>
 <script defer src="js/leilao.js"></script>
 <script defer src="js/mercado.js"></script>
 <script defer src="js/revelacoes.js"></script>
 <script defer src="js/bastidores.js"></script>
 <script defer src="js/safra.js"></script>
+<script defer src="js/rivalidade-textos.js"></script>
+<script defer src="js/rivalidade.js"></script>
+<script defer src="js/evolucao.js"></script>
 <script defer src="js/cidades.js"></script>
 <script defer src="js/ligacoes.js"></script>
+<script defer src="js/cenas.js"></script>
 <script defer src="js/goleiro.js"></script>
 <script defer src="js/goleiro-anim.js"></script>
 <script defer src="js/futsal.js"></script>
@@ -99,6 +110,7 @@
 <script defer src="js/gangues.js"></script>
 <script defer src="js/missoes-textos.js"></script>
 <script defer src="js/missoes.js"></script>
+<script defer src="js/lance-vivo.js"></script>
 <script defer src="js/arcade.js"></script>
 <script defer src="js/lances.js"></script>
 <script defer src="js/plantas.js"></script>
@@ -117,6 +129,7 @@
 <script defer src="js/testes-mercado.js"></script>
 <script defer src="js/testes-atleta.js"></script>
 <script defer src="js/testes-arcade.js"></script>
+<script defer src="js/testes-partida.js"></script>
 <script defer src="js/testes-escala.js"></script>
 <script defer src="js/testes-extras-mundo.js"></script>
 <script defer src="js/testes-noite.js"></script>
@@ -127,13 +140,19 @@
 <script defer src="js/testes-gangues.js"></script>
 <script defer src="js/testes-procurado.js"></script>
 <script defer src="js/testes-desgaste.js"></script>
+<script defer src="js/testes-personalizacao.js"></script>
 <script defer src="js/testes-amizades.js"></script>
+<script defer src="js/testes-amigos.js"></script>
 <script defer src="js/testes-safra.js"></script>
+<script defer src="js/testes-cenas.js"></script>
+<script defer src="js/testes-evolucao.js"></script>
 <script defer src="js/testes-autoescola.js"></script>
 <script defer src="js/testes-missoes.js"></script>
 <script defer src="js/testes-casas.js"></script>
+<script defer src="js/testes-rivalidade.js"></script>
 <!-- telas -->
 <script defer src="js/visual.js"></script>
+<script defer src="js/tema.js"></script>
 <script defer src="js/escudos.js"></script>
 <script defer src="js/retrato.js"></script>
 <script defer src="js/carreira-fifa.js"></script>
@@ -155,6 +174,7 @@
 <script defer src="js/penaltis-tela.js"></script>
 <!-- 3D opcional (carregado depois do menu, ver js/carregador.js): apagar as linhas de three.min.js e leitor3d.js desliga o 3D sem afetar o resto -->
 <script type="text/x-depois" src="lib/three.min.js"></script>
+<script type="text/x-depois" src="js/liso3d.js"></script>
 <script type="text/x-depois" src="js/placas3d.js"></script>
 <script type="text/x-depois" src="js/leitor3d.js"></script>
 <script type="text/x-depois" src="lib/modelos-dados.js"></script>
@@ -163,6 +183,7 @@
 <script type="text/x-depois" src="lib/atletas-dados.js"></script>
 <script type="text/x-depois" src="lib/animacoes-dados.js"></script>
 <script type="text/x-depois" src="js/corpo3d.js"></script>
+<script type="text/x-depois" src="js/personaliza3d.js"></script>
 <script type="text/x-depois" src="js/bola3d.js"></script>
 <script type="text/x-depois" src="js/torcida3d.js"></script>
 <script type="text/x-depois" src="lib/texturas-dados.js"></script>
@@ -182,6 +203,8 @@
 <script type="text/x-depois" src="js/casa3d.js"></script>
 <script type="text/x-depois" src="js/lugares3d.js"></script>
 <script type="text/x-depois" src="js/safra-tela.js"></script>
+<script type="text/x-depois" src="js/direcao3d.js"></script>
+<script type="text/x-depois" src="js/cenas-tela.js"></script>
 <script type="text/x-depois" src="js/planta3d.js"></script>
 <script type="text/x-depois" src="js/vitrine3d.js"></script>
 <script defer src="js/arcade-tela.js"></script>
@@ -197,11 +220,13 @@
 <script defer src="js/taca-cena.js"></script>
 <script defer src="js/telas-extra.js"></script>
 <script defer src="js/jogador-tela.js"></script>
+<script defer src="js/evolucao-tela.js"></script>
 <script defer src="js/craque-tela.js"></script>
 <script defer src="js/vida-jogador-tela.js"></script>
 <script defer src="js/amizades-mundo.js"></script>
 <script defer src="js/extras-tela.js"></script>
 <script defer src="js/atleta-tela.js"></script>
+<script defer src="js/rivalidade-tela.js"></script>
 <script defer src="js/leilao-tela.js"></script>
 <script defer src="js/mercado-tela.js"></script>
 <script defer src="js/controles.js"></script>
@@ -227,10 +252,14 @@
 <script defer src="lib/peerjs.min.js"></script>
 <script defer src="js/rede.js"></script>
 <script defer src="js/rede-copa.js"></script>
+<script defer src="js/amigos-provas.js"></script>
+<script defer src="js/amigos-tela.js"></script>
+<script defer src="js/rede-x1.js"></script>
 <script defer src="js/prancheta.js"></script>
 <script defer src="js/salas-tela.js"></script>
 <script defer src="js/minha-casa-tela.js"></script>
 <script defer src="js/aparencia-tela.js"></script>
+<script defer src="js/uniforme-tela.js"></script>
 <script defer src="js/loja-tela.js"></script>
 <script defer src="js/app.js"></script>
 <script defer src="js/carregador.js"></script>

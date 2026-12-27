@@ -230,7 +230,7 @@ Object.assign(K, {
   },
   coletivaEu(C) { // perguntas antes do próximo jogo
     const e = C.eu, v = prep(e); if (!e || C.fim) return null; const jg = this.jogosDaData(C).find(x => !x.res && this.euNoJogo(C, x)); if (!jg || v.colJ === jg.id) return null; const s = this.statusEu(C, jg); if (!s || s.s === 'fora') return null;
-    const meu = s.t, r = this.time(C, jg.casa === meu.id ? jg.fora : jg.casa), k = s.sel ? 'selecao' : s.s === 'banco' ? 'banco' : meu.rival === r.id ? 'classico' : jg.comp !== 'liga' && !jg.rodada ? 'decisao' : 'normal', [p, ops] = COL[k];
+    const meu = s.t, r = this.time(C, jg.casa === meu.id ? jg.fora : jg.casa), k = s.sel ? 'selecao' : s.s === 'banco' ? 'banco' : (this.ehClassico ? this.ehClassico(C, meu, r) : meu.rival === r.id) ? 'classico' : jg.comp !== 'liga' && !jg.rodada ? 'decisao' : 'normal', [p, ops] = COL[k];
     return { jogo: jg.id, rival: r, tema: k, p: BT.um(C, 'coletiva.' + k, p.replace('{r}', r.nome), { r: r.nome }, BT.hash(String(jg.id)) % 9973), ops };
   },
   responderColetiva(C, i) {

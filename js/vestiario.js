@@ -136,7 +136,7 @@ Object.assign(K, {
   demitir(C, h, motivo) { antes.demitir.call(this, C, h, motivo); h.queixa = null; h.capas = []; },
   // ---------- peso do jogo e nervosismo ----------
   importancia(C, jogo) { // de 0 (amistoso) a 1 (final)
-    const R = KC[jogo.comp]; if (R.amistoso) return 0; const a = this.time(C, jogo.casa), b = this.time(C, jogo.fora); let v = rivais(a, b) ? .6 : .1;
+    const R = KC[jogo.comp]; if (R.amistoso) return 0; const a = this.time(C, jogo.casa), b = this.time(C, jogo.fora); let v = this.pesoRivalidade ? this.pesoRivalidade(C, a, b) : rivais(a, b) ? .6 : .1; // rivalidade.js
     if (jogo.comp === 'liga') {
       const n = C.ligas[jogo.div].length; if (jogo.rodada <= n - 5 || n < 9) return v; if (!this._tab || this._tab.c !== C || this._tab.d !== C.temporada * 1000 + C.data) this._tab = { c: C, d: C.temporada * 1000 + C.data, v: {} };
       const T = this._tab.v[jogo.div] || (this._tab.v[jogo.div] = this.tabela(C, jogo.div).map(l => l.id)); if ([a.id, b.id].some(id => { const x = T.indexOf(id) + 1; return x <= 4 || x >= T.length - 5; })) v = Math.max(v, jogo.rodada === n ? .75 : .55); return v;

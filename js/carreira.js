@@ -98,10 +98,10 @@ const K = {
     const meus = new Set(C.humanos.map(h => h.clube)); C.times.forEach(t => {
       const ct = 1 + (t.infra.ct - 1) * .12;
       for (const j of t.jogadores) {
-        const g = M.geral(j), joga = (.5 + Math.min(1, j.jogos / (total * .5)) * .8) * (meus.has(t.id) ? .35 : 1); // nos times dos técnicos, a maior parte da evolução vem dos jogos
-        if (j.idade <= 25 && g < j.pot) muda(j, Math.min(j.pot - g, (1.2 + rng() * 3) * joga * ct * f)); else if (j.idade >= 31) muda(j, -(.4 + rng() * 1.6 + Math.max(0, j.idade - 33) * .5) * f / ct);
+        const g = M.geral(j), joga = (.5 + Math.min(1, j.jogos / (total * .5)) * .8) ; // nos times dos técnicos, quem cresce cresce a cada data e a cada jogo (evolucao.js): aqui só cai quem já passou da idade
+        if (j.idade <= 25 && g < j.pot && !meus.has(t.id)) muda(j, Math.min(j.pot - g, (1.2 + rng() * 3) * joga * ct * f)); else if (j.idade >= 31) muda(j, -(.4 + rng() * 1.6 + Math.max(0, j.idade - 33) * .5) * f / ct * (meus.has(t.id) && j.plano && j.plano.k === 'corpo' ? .45 : 1));
       }
-      for (const j of t.base) { const g = M.geral(j); if (g < j.pot) muda(j, Math.min(j.pot - g, (1.5 + rng() * 3) * (1 + t.infra.base * .1) * f)); }
+      if (!meus.has(t.id)) for (const j of t.base) { const g = M.geral(j); if (g < j.pot) muda(j, Math.min(j.pot - g, (1.5 + rng() * 3) * (1 + t.infra.base * .1) * f)); }
     });
   },
   reposicao(C, t, pos, nivel, rng) { const j = D.criarJogador(this.novoId(C), pos, Math.round(nivel + rng.entre(-2, 2)), 19 + rng.int(8), rng, t.pais); this.numerar(t, j); return j; },
@@ -423,7 +423,7 @@ const K = {
 
   // ---------- saves ----------
   compactar(C) { // no navegador, cada jogador vira uma lista curta: o save fica com menos da metade do tamanho
-    const A = Object.keys(D.ATTR_NOME), p = j => { const { attr, ...x } = j; return [CAMPOS.map(k => { const v = x[k]; delete x[k]; return v === undefined ? null : v; }), A.map(a => attr[a]), Object.keys(x).length ? x : 0]; };
+    const A = Object.keys(D.ATTR_NOME), curtos = new Set(CAMPOS), p = j => { let x = 0; for (const k in j) if (k !== 'attr' && !curtos.has(k)) (x = x || {})[k] = j[k]; const t = j.attr; return [CAMPOS.map(k => j[k] === undefined ? null : j[k]), A.map(a => t[a]), x]; }; // (sem apagar campo por campo: ficou várias vezes mais rápido)
     const ix = new Map(C.times.map((t, i) => [t.id, i])), jg = g => g.res ? [ix.get(g.casa), ix.get(g.fora), g.res.placar.CASA, g.res.placar.FORA, g.res.publico || 0] : [ix.get(g.casa), ix.get(g.fora)];
     return { ...C, ligas: C.ligas.map(l => l.map(r => r.map(jg))), ligasCurtas: 1, selecoes: C.selecoes ? C.selecoes.map(t => ({ ...t, jogadores: t.jogadores.map(p) })) : null, compacto: 1, times: C.times.map(t => ({ ...t, jogadores: t.jogadores.map(p), base: t.base.map(p) })), livres: C.livres.map(p) };
   },

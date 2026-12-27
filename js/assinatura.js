@@ -100,7 +100,7 @@ function mostrar(o) { // { j, t, de, valor, base, aux, emp, presidente, opcoes, 
     for (const a of [casual, dir, craque, ...foto]) a.ta += dt; if (i !== 1) casual.alt = dir.alt = 0;
     flash = Math.max(0, flash - dt * 5); $('.as-flash').style.opacity = (flash * .5).toFixed(3); E.cena(P, dt);
   }
-  requestAnimationFrame(function laco(agora) { if (!vivo) return; const dt = M.clamp((agora - ult) / 1000 || 0, 0, .1); ult = agora; try { quadro(dt); } catch (e) { console.warn('Assinatura em 3D parou:', e); return sair(); } if (t0 >= TOTAL) return sair(); requestAnimationFrame(laco); });
+  requestAnimationFrame(function laco(agora) { if (!vivo) return; let dt = M.clamp((agora - ult) / 1000 || 0, 0, .1); ult = agora; if (WF.Liso) dt = WF.Liso.dt(E && E.r, dt); try { quadro(dt); } catch (e) { console.warn('Assinatura em 3D parou:', e); return sair(); } if (t0 >= TOTAL) return sair(); requestAnimationFrame(laco); });
   b.onclick = () => sair(); b.focus({ preventScroll: true }); document.addEventListener('keydown', tecla, true); if (Som && Som.uuh && (o.opcoes || {}).som !== false && (o.forte || M.geral(j) >= 78)) Som.uuh();
   aberta = { sair, el, ir: v => { t0 = v; }, estado: () => ({ t: t0, passo: k, E }), pausa: v => { ult = performance.now(); if (v !== undefined) t0 = v; } }; mostrar.atual = aberta;
 }

@@ -34,7 +34,8 @@ const PEDE = {
   polemica: { ico: '🔥', txt: 'Um lance seu virou polêmica e todo mundo está pedindo uma explicação.', quem: 'imprensa', ops: [['Pedir desculpas', '“Errei e peço desculpas. Não vai se repetir.”', { img: 3, moral: -1, conf: 1, seg: 1000 }], ['Dizer que faria de novo', '“Futebol é contato. Faria tudo de novo.”', { fama: 3, img: -4, conf: -2, seg: 7000 }], ['Ficar calado', '', { img: -1 }]] },
   elogio: { ico: '🌟', txt: 'Uma lenda do clube elogiou você nas redes.', quem: 'imprensa', ops: [['Agradecer com humildade', '“Obrigado, ídolo! Aprendi vendo você jogar.”', { torcida: 3, img: 2, moral: 3, seg: 3000 }], ['Dizer que vai superá-lo', '“Vou passar o seu recorde, pode anotar.”', { fama: 4, torcida: -1, img: -1, seg: 8000 }]] },
   derrota: { ico: '💬', txt: 'Depois da derrota, a torcida quer ouvir você.', quem: 'torcida', ops: [['Assumir a culpa junto', '“A culpa é de todos nós. Vamos dar a volta por cima.”', { torcida: 3, conf: 1, moral: 1, seg: 1500 }], ['Culpar a arbitragem', '“Fomos prejudicados de novo.”', { fama: 2, img: -2, conf: -1, seg: 3500 }], ['Não postar nada hoje', '', {}]] },
-  fofoca: { ico: '📰', txt: 'Uma manchete sobre você está bombando.', quem: 'imprensa', ops: [['Desmentir com bom humor', '“Inventaram de novo 😂 Foco total no próximo jogo.”', { img: 2, fama: 1, seg: 3000 }], ['Postar uma indireta', '“Tem gente que adora falar da vida dos outros…”', { fama: 3, img: -2, seg: 6000 }], ['Ignorar', '', {}]] }
+  fofoca: { ico: '📰', txt: 'Uma manchete sobre você está bombando.', quem: 'imprensa', ops: [['Desmentir com bom humor', '“Inventaram de novo 😂 Foco total no próximo jogo.”', { img: 2, fama: 1, seg: 3000 }], ['Postar uma indireta', '“Tem gente que adora falar da vida dos outros…”', { fama: 3, img: -2, seg: 6000 }], ['Ignorar', '', {}]] },
+  janela: { ico: '⏳', txt: 'Dizem que o maior rival quer contratar você.', quem: 'imprensa', ops: [['Desmentir na hora', '“Nem de férias eu passo naquela rua.”', { torcida: 4, conf: 1, seg: 2000 }], ['Postar uma ampulheta ⏳', '⏳', { fama: 3, torcida: -5, seg: 12000 }, 'propostas'], ['Fingir que não viu', '', { torcida: -1 }]] }
 };
 const ROT = { conf: 'Técnico', torcida: 'Torcida', fama: 'Fama', img: 'Imagem', moral: 'Ânimo', seg: 'Seguidores' };
 function rs(e) { const a = K.atlEu(e), r = a.rs = a.rs || {}; r.posts = r.posts || []; if (typeof r.n !== 'number') r.n = 0; if (typeof r.vistos !== 'number') r.vistos = 0; return r; }
@@ -45,7 +46,7 @@ function aplicar(C, x) {
 }
 const troca = (s, C, ri) => { const j = K.eu(C), t = K.meuClube(C); return s.replace(/\{n\}/g, j ? j.nome.split(' ')[0] : 'craque').replace(/\{t\}/g, t ? t.nome : 'time').replace(/\{r\}/g, ri ? ri.nome : 'rival'); };
 Object.assign(K, {
-  PEDIDOS_REDE: PEDE, ROT_REDE: ROT,
+  PEDIDOS_REDE: PEDE, ROT_REDE: ROT, efeitoRede: aplicar,
   redeSocialEu(C) { return rs(C.eu); },
   efeitosRedeTxt(x) { return Object.entries(x || {}).filter(([k, d]) => ROT[k] && d).map(([k, d]) => ({ k, d, txt: `${ROT[k]} ${d > 0 ? '▲' : '▼'}` })); },
   postRede(C, p) { // põe um post no topo do feed
@@ -55,13 +56,13 @@ Object.assign(K, {
   pendenteRede(C) { return rs(C.eu).posts.find(p => p.pede && p.resp === undefined) || null; },
   vistoRede(C) { rs(C.eu).posts.forEach(p => { delete p.nova; }); },
   responderRede(C, id, i) { // responde ao comentário que pede resposta
-    const p = rs(C.eu).posts.find(x => x.id === id), P = p && PEDE[p.pede], o = P && P.ops[i]; if (!o || p.resp !== undefined) return null; p.resp = i; aplicar(C, o[2]);
+    const p = rs(C.eu).posts.find(x => x.id === id), P = p && PEDE[p.pede], o = P && P.ops[i]; if (!o || p.resp !== undefined) return null; p.resp = i; aplicar(C, o[2]); if (o[3] === 'propostas' && this.gerarPropostas && this.janela(C)) this.gerarPropostas(C); // a ampulheta acorda os empresários
     if (o[1]) { p.coms.push({ eu: 1, txt: o[1] }); const mais = o[2].img < 0 ? BT.lista('rede.respostaRuim', ['Que mancada 🤦', 'Respeita o torcedor!', 'KKKK polêmico']) : BT.lista('rede.respostaBoa', ['Esse é o cara! 👏', 'Que classe', 'Respeito total']); p.coms.push({ quem: TORC[(rs(C.eu).n + i) % TORC.length], txt: mais[(rs(C.eu).n + i) % mais.length], h: o[2].img < 0 ? -1 : 1 }); }
     if (o[2].img <= -3 && this.fofoca) this.fofoca(C, '📱', 'Resposta nas redes', `${this.eu(C).nome} respondeu: ${o[1]}`, -1); return o;
   },
   gerarPostJogo(C, jogo, u, x) { // o post de depois do jogo e os comentários de quem viu
     if (!u || !C.eu) return null; const r = this.rng(C, 'rede', jogo.id, ...(C.eu.id && C.eu.id !== 'eu_1' ? [C.eu.id] : [])), meu = x.L, ri = this.time(C, meu === 'CASA' ? jogo.fora : jogo.casa), t = x.t;
-    const g = u.pl[meu === 'CASA' ? 0 : 1], s = u.pl[meu === 'CASA' ? 1 : 0], venc = g > s, perd = g < s, classico = !!(t && ri && (t.rival === ri.id || ri.rival === t.id)), verm = !!(u.verm);
+    const g = u.pl[meu === 'CASA' ? 0 : 1], s = u.pl[meu === 'CASA' ? 1 : 0], venc = g > s, perd = g < s, classico = !!(t && ri && (this.ehClassico ? this.ehClassico(C, t, ri) : t.rival === ri.id || ri.rival === t.id)), verm = !!(u.verm);
     let txt, ico, fama = this.eu(C) ? C.eu.fama : 0; const nome = ri ? ri.nome : 'adversário';
     if (!u.jogou) { if (!r.chance(.35)) return null; ico = '🙌'; txt = venc ? `Vitória do grupo contra o ${nome}! Seguimos juntos. 💪` : perd ? 'Dia difícil. Vamos trabalhar para a próxima.' : 'Ponto fora de casa também conta. Bora!'; }
     else if (u.gols >= 2) { ico = '⚽'; txt = `${u.gols} gols ${venc ? 'e vitória' : ''} contra o ${nome}! Obrigado, torcida! 🔥`; }

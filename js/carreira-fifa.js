@@ -56,13 +56,13 @@
   const faixa = v => v >= 80 ? 'f4' : v >= 65 ? 'f3' : v >= 50 ? 'f2' : 'f1';
   const barra = (n, v) => `<div class="fut-at"><span>${esc(n)}</span><i class="fut-b"><i class="${faixa(v)}" style="width:${Math.max(4, Math.min(100, v))}%"></i></i><b class="${faixa(v)}">${v}</b></div>`;
   const est = (n, t) => R.estrelas ? R.estrelas(n, t) : '★'.repeat(n);
-  const nivelNome = g => ({ elite: 'Especial', ouro: 'Ouro', prata: 'Prata', bronze: 'Bronze' })[R.classe(g)];
+  const nivelNome = g => g >= 91 ? 'Lenda' : ({ elite: 'Especial', ouro: 'Ouro', prata: 'Prata', bronze: 'Bronze' })[R.classe(g)];
 
   // ---------- carta: põe a bandeira (o desenho continua o do retrato.js) ----------
   if (R && R.carta && !R.carta.fut) {
     const orig = R.carta, nova = function (j, t, extra) {
       t = t || clube(j); let h = orig.call(this, j, t, extra);
-      try { const p = nac(j, t); h = h.replace('<div class="carta-lado">', `<div class="carta-lado"><i class="carta-flag" role="img" aria-label="${esc(p)}" title="${esc(p)}">${bandeira(p)}</i>`).replace('<div class="carta ', `<div data-nivel="${nivelNome(M.geral(j))}" class="carta `); } catch (e) { /* fica a carta normal */ }
+      try { const p = nac(j, t); h = h.replace('<div class="carta-lado">', `<div class="carta-lado"><i class="carta-flag" role="img" aria-label="${esc(p)}" title="${esc(p)}">${bandeira(p)}</i>`).replace('<div class="carta ', `<div data-nivel="${nivelNome(M.geral(j))}" class="carta ${M.geral(j) >= 91 ? 'lenda ' : ''}`); } catch (e) { /* fica a carta normal */ }
       return h;
     }; nova.fut = true; R.carta = nova;
   }
@@ -79,7 +79,7 @@
     const tm = id => c && c.times ? c.times.find(x => x.id === id) : null;
     const grupos = (j.pos === 'GOL' ? [['Goleiro', ['ref', 'aer', 'pos', 'pen']], ['Físico', ['vel', 'res', 'for']], ['Com a bola', ['pas', 'vis', 'fri', 'agr']]] : [['Ritmo', ['vel', 'res']], ['Ataque', ['fin', 'fri', 'cab']], ['Passe', ['pas', 'vis', 'cru']], ['Drible', ['dri', 'agr']], ['Defesa', ['des', 'pos']], ['Físico', ['for', 'res', 'agr']]]);
     return `<div class="fut-perfil">
-<div class="fut-pf-esq"><div class="fut-grande">${R.carta(j, t)}</div><p class="fut-nivel ${R.classe(g)}">Carta ${nivelNome(g)}</p>
+<div class="fut-pf-esq"><div class="fut-grande">${R.carta(j, t)}</div><p class="fut-nivel ${R.classe(g)}${g >= 91 ? ' lenda' : ''}">Carta ${nivelNome(g)}</p>
 <dl class="fut-bio"><div><dt>Nacionalidade</dt><dd>${bandeira(p)} ${esc(p)}</dd></div><div><dt>Clube</dt><dd>${t ? `${V.escudo(t, 18)} ${esc(t.nome)}` : 'Sem clube'}</dd></div><div><dt>Idade</dt><dd>${+j.idade} anos</dd></div><div><dt>Altura</dt><dd>${altura(j)} cm</dd></div><div><dt>Peso</dt><dd>${peso(j)} kg</dd></div><div><dt>Pé bom</dt><dd>${pe(j)}</dd></div><div><dt>Pé fraco</dt><dd>${est(M.pernaRuim(j), 'Pé fraco')}</dd></div><div><dt>Dribles</dt><dd>${est(M.finta(j), 'Dribles')}</dd></div>${j.num ? `<div><dt>Camisa</dt><dd>${+j.num}</dd></div>` : ''}<div><dt>Personalidade</dt><dd>${esc(j.pers || '—')}</dd></div></dl></div>
 <div class="fut-pf-dir">
 <div class="fut-chaves">${chave('Geral', g, 'grande ' + faixa(g))}${chave('Potencial', pot > g ? `${Math.max(g, pot - 3)}–${Math.min(99, pot + 3)}` : g, 'grande')}${chave('Valor', K.dinheiro(valor))}${chave('Salário', K.dinheiro(sal) + '<small>/temp.</small>')}${chave('Contrato', meu || contrato !== '—' ? 'até ' + contrato : contrato)}${chave('Moral', humor(+j.moral || 50))}${chave('Forma', fForma(forma) + (nt ? ` <small>${nt.toFixed(1)}</small>` : ''))}${chave('Condição', (+j.cond || 0) + '%')}</div>

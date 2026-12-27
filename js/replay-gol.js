@@ -32,11 +32,12 @@ function entre(q, n, f) { // quadro no meio de dois (câmera lenta sem trancos)
 }
 
 /* Onde ficam as câmeras (metros, meio do campo = 0): presas em tripé e acima da altura dos jogadores, para nada tapar a bola.
+   A do gol fica baixa, atrás da rede: a bola vem na direção da tela e estufa o pano.
    Todas partem do ponto do chute; só o giro e o zoom acompanham a bola. */
 function tripes(F, r, id) {
   const q = F[r.chute], s = r.lado, bx = q.bola.x - 52.5, bz = q.bola.y - 34, perto = v => v.slice().sort((a, b) => Math.hypot(a.x - q.bola.x, a.y - q.bola.y) - Math.hypot(b.x - q.bola.x, b.y - q.bola.y))[0], a = q.P.find(p => p.id === id && Math.hypot(p.x - q.bola.x, p.y - q.bola.y) < 3) || perto(q.P), ax = a ? a.x - 52.5 : bx, az = a ? a.y - 34 : bz;
   const gx = s * 52.5, dx = gx - ax, dz = -az, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, v = az > 0 ? -1 : 1, longe = Math.min(17, 11 + d * .3);
-  return { lado: [(ax + gx) / 2 - s * 1.5, 5.4 + d * .06, Math.min(36, Math.max(az, 0) + longe)], artilheiro: [ax - ux * 6.4 - uz * 2.5 * v, 3.5, az - uz * 6.4 + ux * 2.5 * v], gol: [s * 58.6, 6.3, Math.max(-9, Math.min(9, az * .35))], chute: [ax, az], autor: a ? a.id : null };
+  return { lado: [(ax + gx) / 2 - s * 1.5, 5.4 + d * .06, Math.min(36, Math.max(az, 0) + longe)], artilheiro: [ax - ux * 6.4 - uz * 2.5 * v, 3.5, az - uz * 6.4 + ux * 2.5 * v], gol: [s * 57.6, 2.5, Math.max(-3, Math.min(3, az * .2))], chute: [ax, az], autor: a ? a.id : null };
 }
 function zoom(de, para, pontos, asp, min, max) { // abertura da lente que deixa todos os pontos no quadro, com folga
   const h = Math.atan2(para[2] - de[2], para[0] - de[0]), e = Math.atan2(para[1] - de[1], Math.hypot(para[0] - de[0], para[2] - de[2])); let v = 0;

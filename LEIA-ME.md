@@ -158,7 +158,11 @@ Para levar a outro computador, copie a pasta inteira.
 
 ## Jogar com amigos
 
-Todos jogam a mesma carreira ao mesmo tempo, no celular ou no computador: no mesmo time ou em times diferentes. Vale para a carreira de técnico e para a de jogador. Os aparelhos precisam estar no mesmo Wi-Fi, e um computador fica ligado como sala.
+**No mesmo aparelho:** em **Jogar com amigos > Jogar aqui mesmo**. Partida de dois (teclado ou dois controles), pênaltis e provas por turnos: faltas, embaixadinha e corrida contra o fantasma do melhor. O **Campeonato da noite** junta de 2 a 6 pessoas, com tabela, final e campeão. O placar de cada dupla fica guardado no aparelho, a revanche sai com um toque e o resultado vira um cartão em imagem. O equilíbrio é opcional: times iguais ou ajuda para quem vem perdendo.
+
+**Partida na hora, cada um no seu aparelho:** com a sala aberta, toque em **Desafiar**. Não precisa de carreira. Empate vai para os pênaltis, cobrados pelos dois. Se alguém cair, o jogo para e a pessoa volta sozinha para o mesmo lado. Na Copa entre amigos, os jogos entre duas pessoas também são jogados de verdade.
+
+**A mesma carreira em vários aparelhos:** todos jogam a mesma carreira ao mesmo tempo, no celular ou no computador: no mesmo time ou em times diferentes. Vale para a carreira de técnico e para a de jogador. Os aparelhos precisam estar no mesmo Wi-Fi, e um computador fica ligado como sala.
 
 1. No computador, dê dois cliques em `JOGAR-COM-AMIGOS.bat`. Precisa do Node.js, que é gratuito.
 2. Se o Windows perguntar sobre o firewall, permita só em **redes privadas**.
@@ -174,7 +178,7 @@ Como funciona:
 - A data avança quando todos estiverem prontos. Quem abriu a sala pode avançar sem esperar.
 - A carreira fica salva no computador da sala. Se um celular cair, é só entrar de novo.
 - O save da sala é separado do `index.html`. Para levar uma carreira que você já tem, exporte em **Mais > Salvar e amigos** e use **Abrir um save** na sala.
-- A Copa avulsa ainda é só para um aparelho. Pênaltis depois do empate entre dois amigos em aparelhos diferentes são simulados.
+- A Copa avulsa ainda é só para um aparelho. Na carreira, pênaltis depois do empate entre dois amigos em aparelhos diferentes são simulados.
 
 Use a rede de casa. Quem tem o código da sala pode mexer na carreira.
 
@@ -248,7 +252,11 @@ No menu, abra **Testes do jogo**. Quem tem Node pode rodar `node testes/rodar.js
 | `js/transito.js` | Trânsito, cruzamentos, batidas e o que o acidente custa para a carreira |
 | `js/veiculos3d.js`, `js/multidao3d.js`, `js/mundo-extras.js` | Carros e motos arredondados e o trânsito; a multidão nas calçadas; corridas, passageiros, figurinhas, posto e desafios da cidade |
 | `js/amizades.js`, `js/amizades-mundo.js` | Jogadores de outros times passeando na cidade: conversa, desafios, camisas, contato, rivalidade e o efeito das amizades na carreira |
+| `js/rivalidade.js`, `js/rivalidade-textos.js`, `js/rivalidade-tela.js` | Rivalidades entre clubes, técnicos e o rival pessoal, semana de clássico, polêmica do vídeo, chapéu na janela e assuntos do momento |
 | `js/safra.js`, `js/safra-tela.js` | Safra nova da base na virada da temporada: raridades, chances e as cenas |
+| `js/cenas.js`, `js/cenas-tela.js` | Cenas de suspense (sorteio, último dia da janela, lista da seleção, véspera de final, exame e envelope): regras e 3D |
+| `js/direcao3d.js`, `css/cenas.css` | Direção de cena: planos de câmera, luz, trilha, barras de cinema e escolhas, usada pelas cenas |
+| `js/evolucao.js`, `js/evolucao-tela.js`, `css/evolucao.css` | Evolução dos jogadores a cada data e a cada jogo: plano individual (foco e carga), apostas em jovens, resumo do mês, barra até o próximo ponto e gasto rápido no modo jogador. Os times do computador seguem na regra de `carreira.js` (`evoluir`) |
 | `js/mundo-noite.js`, `js/mundo-noite3d.js` | Noite na cidade: casas noturnas, luau, festas nas comunidades, orla, lua e postes |
 | `js/mundo-fachadas3d.js` | Bairros ricos e populares: fachadas, vegetação, placas, semáforos e piscinas |
 | `js/mundo-nucleo.js` | O encaixe do mundo aberto: cada assunto (polícia, gangues, missões...) se registra em `WFM.MundoModulos`; vida, acontecimentos, radar, dicas e botões |
@@ -275,6 +283,8 @@ No menu, abra **Testes do jogo**. Quem tem Node pode rodar `node testes/rodar.js
 | `js/controles.js` | Teclado, controle e toque do mundo aberto e do futsal |
 | `js/gravacoes.js` | Narração e sons que você coloca |
 | `servidor/servidor.js`, `js/rede.js`, `js/rede-dados.js`, `js/arcade-rede.js` | Sala local, carreira dividida e partida em vários aparelhos |
+| `js/amigos.js`, `js/amigos-tela.js`, `js/amigos-provas.js` | Entre amigos no mesmo aparelho: placar das duplas, equilíbrio, campeonato da noite, provas por turnos e cartão do resultado |
+| `js/rede-x1.js`, `js/rede-copa.js`, `js/copa-amigos.js` | Na sala: desafio e revanche sem carreira, Copa entre amigos, frases rápidas e sinal da conexão |
 | `js/ordenar.js`, `js/vaia.js` | Ordem das tabelas e vaias |
 | `js/retrato.js`, `js/cofre.js` | Cartinhas, rostos e fotos, e o lugar onde as carreiras são salvas |
 | `js/telas-extra.js`, `css/novo.css` | Telas de diretoria, técnicos e prêmios, e o visual novo |
@@ -283,6 +293,7 @@ No menu, abra **Testes do jogo**. Quem tem Node pode rodar `node testes/rodar.js
 | `js/corpo3d.js` | Bonecos, movimentos e arbitragem em 3D |
 | `lib/animacoes-dados.js`, `lib/conv-animacoes.js` | Animações reais dos bonecos (CC0) e o conversor que as gera |
 | `lib/atletas-dados.js`, `lib/atletas-blender.py`, `lib/conv-atletas.js` | Jogadores "Realistas" (MakeHuman, CC0; Opções → Jogadores) e o roteiro do Blender e o conversor que os geram |
+| `js/liso3d.js` | Sem congelar: o 3D não para o jogo enquanto a placa de vídeo monta os materiais; a cena aparece quando está inteira |
 | `js/graficos3d.js`, `js/graficos-mundo.js` | Qualidade dos gráficos: céu, grama e clima da partida; na cidade, luz, água, reflexos, chuva e os efeitos de tela |
 | `js/bola3d.js` | Curva da bola nos chutes colocados, giro, sombra e respingo na grama molhada |
 | `js/coreografia.js` | Posições de jogadores e bola nos jogos simulados e melhores momentos |
@@ -298,15 +309,19 @@ No menu, abra **Testes do jogo**. Quem tem Node pode rodar `node testes/rodar.js
 | `js/goleiro.js`, `js/penaltis-tela.js` | Pulo do goleiro e disputa de pênaltis |
 | `js/trofeus.js` | Títulos conhecidos de cada clube |
 | `js/arcade.js`, `js/arcade-tela.js` | Jogo no controle: regras e tela |
+| `js/lance-vivo.js`, `css/partida.css` | Sensação da partida no controle: gramado por clima, trave, chute na mosca (soltar no verde), embalo, acréscimos e tensão |
 | `js/carreira.js` | Temporada, mercado, finanças, diretoria e saves |
 | `js/leitor2d.js`, `js/leitor3d.js` | Desenho do jogo |
 | `js/app.js` | Menus e telas |
 | `js/lances.js` | Só os meus lances e a conversa do intervalo (regras) |
 | `js/minha-casa.js`, `js/minha-casa-tela.js`, `js/casa3d.js` | Minha casa, entrevista e vestiário em 3D |
 | `js/aparencia.js`, `js/aparencia-tela.js` | Visual montado do zero |
+| `js/uniforme.js`, `js/uniforme-tela.js` | Uniformes, escudo e cores da torcida desenhados pela pessoa |
+| `js/personaliza3d.js` | Tatuagens, cabelos, comemorações e entrada em campo do seu boneco |
 | `js/plantas.js`, `js/planta3d.js` | As plantas das casas (cômodos e quintal) e o desenho da casa em miniatura |
 | `js/loja-tela.js`, `js/vitrine3d.js` | Loja e as imagens 3D dos produtos |
 | `js/lugares3d.js` | O cenário de cada aba |
+| `css/tema.css`, `js/tema.js` | Tema dos menus: cores, letras, espaços e movimentos em variáveis, classes prontas `wf-*` para telas novas (exemplos no começo do CSS), troca de tela, números que sobem (`data-sobe`), marca do toque e cartão de recompensa (`WFM.Tema.premio`) |
 | `js/carreira-fifa.js`, `css/carreira-fifa.css` | Painéis das carreiras no estilo modo carreira: hub com próximo jogo e blocos, barra do clube, cartas com bandeira, perfil completo e negociação lado a lado |
 
 **Painéis das carreiras:** o hub do técnico mostra o próximo jogo em destaque (Jogar/Simular) e blocos para elenco, táticas, transferências, base, olheiros, calendário, classificação, caixa de entrada, finanças, clube e diretoria. Elenco, mercado, base, olheiros e convocação têm o botão **Cartas / Tabela**. Tocar no ⓘ ou na carta abre o perfil completo (atributos por grupo, potencial, altura, pé, estrelas, valor, contrato e histórico). Nacionalidade, altura e peso que o save não guarda são calculados pelo nome, sem mudar a simulação.

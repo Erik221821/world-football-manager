@@ -28,13 +28,16 @@ function cfg(copa, f, i) { // o jogo i da fase f: igual em todos os aparelhos
 function jogar(copa, f, i) { const c = cfg(copa, f, i), p = M.simular(c, []); return { p, cfg: c }; }
 function disputa(p) { return W.Disputa ? W.Disputa.daPartida(p, p.cfg.regras.serie || 5) : null; }
 /* simula a fase atual. Devolve a lista de jogos que precisam de pênaltis entre humanos (o resto se resolve aqui) */
-function rodar(copa, penHumano) {
+function rodar(copa, penHumano, pula) { // pula(x) = jogo entre dois amigos que vai ser jogado de verdade
   const f = copa.fases.length - 1, fase = copa.fases[f], pend = [];
-  fase.forEach((x, i) => { if (x.res) return; const { p } = jogar(copa, f, i); x.res = { pl: [p.placar.CASA, p.placar.FORA], gols: p.eventos.filter(e => e.tipo === 'GOL').map(e => [e.time === 'CASA' ? 0 : 1, Math.floor((e.tl || 0) / 60)]) };
+  fase.forEach((x, i) => { if (x.res) return; delete x.vivo; if (pula && x.a.k && x.b.k && pula(x)) { x.vivo = 1; return; } const { p } = jogar(copa, f, i); x.res = { pl: [p.placar.CASA, p.placar.FORA], gols: p.eventos.filter(e => e.tipo === 'GOL').map(e => [e.time === 'CASA' ? 0 : 1, Math.floor((e.tl || 0) / 60)]) };
     if (!p.precisaPenaltis) x.res.v = p.placar.CASA > p.placar.FORA ? 0 : 1;
     else if (penHumano && (x.a.k || x.b.k)) { x.res.pen = { pend: 1 }; pend.push(i); }
     else { const d = disputa(p).simularAteFim(); x.res.pen = { pl: [d.placar.CASA, d.placar.FORA] }; x.res.v = d.vencedor === 'CASA' ? 0 : 1; } });
   return pend;
+}
+function resultado(copa, f, i, pl) { // placar de uma partida jogada de verdade; empate vai para os pênaltis dos dois
+  const x = copa.fases[f] && copa.fases[f][i]; if (!x || x.res || !x.vivo) return false; const n = v => Math.max(0, Math.min(99, Math.round(+v) || 0)); x.res = { pl: [n(pl[0]), n(pl[1])], gols: [], real: 1 }; delete x.vivo; if (x.res.pl[0] === x.res.pl[1]) x.res.pen = { pend: 1 }; else x.res.v = x.res.pl[0] > x.res.pl[1] ? 0 : 1; return true;
 }
 function penaltis(copa, f, i, pl) { const x = copa.fases[f][i]; x.res.pen = { pl }; x.res.v = pl[0] > pl[1] ? 0 : 1; }
 function avancar(copa) { // todos decididos: monta a próxima fase ou acaba
@@ -47,12 +50,13 @@ const CH = 'wfm_ranking_amigos', ler = () => { let o = null; try { o = JSON.pars
 const gravar = o => { mem = JSON.stringify(o); try { raiz.localStorage.setItem(CH, mem); } catch (e) { /* sem espaço: fica na memória */ } };
 function anotar(chave, a, b, ga, gb, extra) { // a e b = nomes; anota só uma vez por chave
   const o = ler(); if (o.vistos.includes(chave)) return false; o.vistos = [chave].concat(o.vistos).slice(0, 300); const L = n => o.t[n] = o.t[n] || { j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, copas: 0, pen: 0 };
+  if (extra && extra.prova) { if (extra.venceu) { const x = L(extra.venceu), k = extra.pen ? 'pen' : 'des'; x[k] = (x[k] || 0) + 1; } gravar(o); return true; } // prova rápida (pênaltis, faltas...): vale 1 ponto para quem vence e não conta como jogo
   for (const [n, gp, gc] of [[a, ga, gb], [b, gb, ga]]) { if (!n) continue; const x = L(n); x.j++; x.gp += gp; x.gc += gc; if (gp > gc) x.v++; else if (gp < gc) x.d++; else x.e++; }
   if (extra && extra.pen && extra.venceu) L(extra.venceu).pen++; gravar(o); return true;
 }
 function campeao(chave, nome) { const o = ler(); if (o.vistos.includes(chave)) return false; o.vistos = [chave].concat(o.vistos).slice(0, 300); (o.t[nome] = o.t[nome] || { j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, copas: 0, pen: 0 }).copas++; gravar(o); return true; }
-function ranking() { const o = ler(); return Object.entries(o.t).map(([nome, x]) => ({ nome, ...x, pts: x.copas * 10 + x.v * 3 + x.e + x.pen })).sort((a, b) => b.pts - a.pts || (b.gp - b.gc) - (a.gp - a.gc) || b.gp - a.gp); }
+function ranking() { const o = ler(); return Object.entries(o.t).map(([nome, x]) => ({ nome, ...x, des: x.des || 0, pts: x.copas * 10 + x.v * 3 + x.e + x.pen + (x.des || 0) })).sort((a, b) => b.pts - a.pts || (b.gp - b.gc) - (a.gp - a.gc) || b.gp - a.gp); }
 function zerarRanking() { gravar({ t: {}, vistos: [] }); }
-W.CopaAmigos = { clubes, time, nova, cfg, jogar, disputa, rodar, penaltis, avancar, nomeFase, anotar, campeao, ranking, zerarRanking };
+W.CopaAmigos = { clubes, time, nova, cfg, jogar, disputa, rodar, resultado, penaltis, avancar, nomeFase, anotar, campeao, ranking, zerarRanking };
 if (typeof module !== 'undefined' && module.exports) module.exports = W.CopaAmigos;
 })(typeof window !== 'undefined' ? window : globalThis);

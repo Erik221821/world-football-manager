@@ -8,7 +8,7 @@ const WF = W.WFM, { Motor: M } = WF, U = () => WF.UI, V = () => WF.Visual, CA = 
 const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const FRASES = ['⚽ Golaço!', '🍀 Que sorte!', '🤝 GG', '😂 Kkkkk', '👏 Boa!', '🔥 Tá pegando fogo!', '😱 Não acredito!', '⏳ Já volto'];
 const ZONAS = ['↖ Alto esquerda', '⬆ Alto meio', '↗ Alto direita', '↙ Baixo esquerda', '⬇ Baixo meio', '↘ Baixo direita'], LADOS = ['⬅ Esquerda', '⏺ Meio', '➡ Direita'];
-let copa = null, naTela = false, pen = null, lat = {}, ultPong = 0, ultEmo = 0, aberto = false, novidade = false, duelo = null;
+let copa = null, naTela = false, pen = null, lat = {}, ultPong = 0, ultPulso = 0, ultEmo = 0, aberto = false, novidade = false, duelo = null;
 const paraMestre = o => { const a = A(); if (a.mestre) a.envia(a.eu, o); else a.envia('m', o); };
 const espalha = () => { const a = A(); if (!a || !a.mestre || !copa) return; for (const g of a.gente) a.envia(g.id, { t: 'cpEstado', copa }); if (!a.gente.some(g => g.id === a.eu)) a.envia(a.eu, { t: 'cpEstado', copa }); };
 
@@ -27,7 +27,7 @@ function balao(quem, txt) { const b = document.createElement('div'); b.className
 let tp = 0;
 function pulso() { // a cada 2,5 s: mede o tempo de ida e volta e confere se a conexão não ficou muda
   const a = A(); widget(); if (!a || !a.conectado) { ultPong = 0; return; } const q = Math.round(performance.now());
-  if (a.mestre) { for (const g of a.gente) if (g.id !== a.eu) a.envia(g.id, { t: 'ping', q }); } else { a.envia('m', { t: 'ping', q }); if (!ultPong) ultPong = Date.now(); if (Date.now() - ultPong > 20000 && a.ws) { ultPong = Date.now(); a.reconectar('A conexão ficou muda. Reconectando...'); } }
+  if (a.mestre) { for (const g of a.gente) if (g.id !== a.eu) a.envia(g.id, { t: 'ping', q }); } else { a.envia('m', { t: 'ping', q }); const ag = Date.now(), J = a.partida && a.partida.J; if (!ultPong || ag - ultPulso > 6000) ultPong = ag; ultPulso = ag; ultPong = Math.max(ultPong, a.ouviu || 0); /* qualquer recado é sinal de vida; aparelho que travou montando o estádio não é queda */ if (ag - ultPong > (J && J.recebeu ? 15000 : 45000) && a.ws) { ultPong = Date.now(); a.reconectar('A conexão ficou muda. Reconectando...'); } }
   if (pen && pen.outro && !pen.fim) pen.checar();
 }
 function ligarRecados() {
@@ -39,6 +39,7 @@ function ligarRecados() {
   a.ouvir('cpEntrar', (de, o) => { if (!a.mestre || !copa || copa.fase !== 'insc' || !o.k) return; copa.insc = copa.insc.filter(x => x.k !== o.k); if (o.time && CA().time(o.time) && !copa.insc.some(x => x.time === o.time)) copa.insc.push({ k: String(o.k), nome: String(o.nome || a.nomeDe(de)).slice(0, 20), time: o.time }); espalha(); });
   a.ouvir('cpPen', (de, o) => { if (!a.mestre || !copa || copa.fase !== 'jogo') return; const f = +o.f, i = +o.i, x = copa.chave.fases[f] && copa.chave.fases[f][i]; if (!x || !x.res || !x.res.pen || !x.res.pen.pend || !Array.isArray(o.pl)) return; CA().penaltis(copa.chave, f, i, [+o.pl[0] || 0, +o.pl[1] || 0]); fecharFase(); espalha(); });
   a.ouvir('cpEstado', (de, o) => { if (!o.copa) return; copa = o.copa; anotar(); if (naTela && !pen) abrir(); else { novidade = true; widget(); } confereMeuPen(); });
+  a.ouvir('cpRes', (de, o) => { if (!a.mestre || !copa || copa.fase !== 'jogo' || !Array.isArray(o.pl)) return; if (CA().resultado(copa.chave, +o.f, +o.i, o.pl)) { fecharFase(); espalha(); } });
   // pênaltis entre dois aparelhos: cada escolha vai direto para o outro
   a.ouvir('pc', (de, o) => { if (pen && pen.id === o.id) pen.chegou(+o.n, o.papel, o.v); });
   a.ouvir('duelo', (de, o) => { if (pen || a.emJogo) return a.envia(de, { t: 'dueloNao', id: o.id }); U().perguntar('🥅 Desafio de pênaltis', `<p><b>${esc(a.nomeDe(de))}</b> chamou você para uma disputa de pênaltis.</p>`, [['Agora não', () => a.envia(de, { t: 'dueloNao', id: o.id })], ['Aceitar', () => { a.envia(de, { t: 'dueloOk', id: o.id }); comecarDuelo(o, false, de); }, 'ouro']]); });
@@ -46,15 +47,15 @@ function ligarRecados() {
   a.ouvir('dueloNao', (de, o) => { if (duelo && duelo.id === o.id) { duelo = null; U().avisar(`${a.nomeDe(de)} não pode agora.`); } });
 }
 function anotar() { // ranking: cada jogo entre dois amigos conta uma vez neste aparelho
-  if (!copa || !copa.chave) return; copa.chave.fases.forEach((fase, f) => fase.forEach((x, i) => { if (!x.res || x.res.v === undefined || !x.a.k || !x.b.k) return; const p = x.res.pen && x.res.pen.pl; CA().anotar(`${copa.id}|${f}|${i}`, x.a.nome, x.b.nome, x.res.pl[0], x.res.pl[1], p ? { pen: 1, venceu: x.res.v ? x.b.nome : x.a.nome } : null); }));
+  if (!copa || !copa.chave) return; copa.chave.fases.forEach((fase, f) => fase.forEach((x, i) => { if (!x.res || x.res.v === undefined || !x.a.k || !x.b.k) return; const p = x.res.pen && x.res.pen.pl; if (WF.Amigos) return void WF.Amigos.registrar({ id: `${copa.id}|${f}|${i}`, tipo: 'partida', a: x.a.nome, b: x.b.nome, ga: x.res.pl[0], gb: x.res.pl[1], pen: p || null }); CA().anotar(`${copa.id}|${f}|${i}`, x.a.nome, x.b.nome, x.res.pl[0], x.res.pl[1], p ? { pen: 1, venceu: x.res.v ? x.b.nome : x.a.nome } : null); }));
   if (copa.chave.fim && copa.chave.campeao && copa.chave.campeao.k) CA().campeao(copa.id + '|c', copa.chave.campeao.nome);
 }
 
 // ---------- copa: ações de quem manda na sala ----------
 function novaCopa() { const a = A(); copa = { id: 'c' + Date.now().toString(36), fase: 'insc', insc: [], chave: null, dono: a.nome }; espalha(); abrir(); }
 function comecarCopa() { if (copa.insc.length < 2) return U().avisar('Precisa de pelo menos duas pessoas inscritas.'); copa.chave = CA().nova(copa.insc, Math.floor(Math.random() * 4294967295)); copa.fase = 'jogo'; espalha(); }
-function rodarFase() { // simula a fase; pênaltis entre humanos ficam para eles (se ninguém do jogo estiver na sala, o computador cobra)
-  const f = copa.chave.fases.length - 1, pend = CA().rodar(copa.chave, true);
+function rodarFase(tudo) { // simula a fase; pênaltis entre humanos ficam para eles (se ninguém do jogo estiver na sala, o computador cobra)
+  const f = copa.chave.fases.length - 1, a0 = A(), pend = CA().rodar(copa.chave, true, x => !tudo && !!(a0.devDe(x.a.k) && a0.devDe(x.b.k) && WF.RedeX1));
   for (const i of pend) { const x = copa.chave.fases[f][i]; if ([x.a.k, x.b.k].some(k => k && A().devDe(k))) continue; const { p } = CA().jogar(copa.chave, f, i), d = CA().disputa(p).simularAteFim(); CA().penaltis(copa.chave, f, i, [d.placar.CASA, d.placar.FORA]); }
   fecharFase(); espalha();
 }
@@ -65,29 +66,29 @@ const escudo = (id, n) => { const t = CA().time(id); return t ? V().escudo(t, n 
 const nomeT = id => { const t = CA().time(id); return t ? t.nome : '?'; };
 function abrir() {
   const a = A(); if (!a || !a.conectado) return U().avisar('Entre em uma sala de amigos primeiro.'); naTela = true; novidade = false; widget(); const u = U(), meu = copa && copa.insc ? copa.insc.find(x => x.k === a.chave) : null;
-  let h = `<section class="proximo"><h2>🏆 Copa entre amigos</h2><p class="fraco">Mata-mata em jogo único. Cada um escolhe um clube; as vagas que sobram ficam com o computador. Empate vai para os pênaltis, e quem cobra e quem defende são vocês.</p></section>`;
+  let h = `<section class="proximo"><h2>🏆 Copa entre amigos</h2><p class="fraco">Mata-mata em jogo único. Amigo contra amigo se joga de verdade; contra o computador, o jogo é simulado. Cada um escolhe um clube; as vagas que sobram ficam com o computador. Empate vai para os pênaltis, e quem cobra e quem defende são vocês.</p></section>`;
   if (!copa) h += `<section class="painel"><h2>Nenhuma Copa aberta</h2>${a.mestre ? '<p>1. Toque em <b>Abrir a Copa</b>.<br>2. Cada amigo escolhe um clube no aparelho dele.<br>3. Toque em <b>Começar</b>.</p><button class="btn ouro" id="cpNova">🏆 Abrir a Copa</button>' : '<p class="fraco">Peça para quem abriu a sala tocar em “Copa entre amigos”.</p>'}</section>`;
   else if (copa.fase === 'insc') {
     const cl = CA().clubes(24); h += `<section class="painel"><h2>Inscritos (${copa.insc.length})</h2><ul class="rede-gente">${copa.insc.map(x => `<li class="ok">${escudo(x.time)}<span><b>${esc(x.nome)}${x.k === a.chave ? ' (você)' : ''}</b><small>${esc(nomeT(x.time))}</small></span></li>`).join('') || '<li><span class="fraco">Ninguém ainda.</span></li>'}</ul>${a.mestre ? `<div class="acoes"><button class="btn ouro" id="cpVai" ${copa.insc.length < 2 ? 'disabled' : ''}>Começar a Copa</button><button class="btn vermelho" id="cpFim">Cancelar</button></div>` : '<p class="fraco">Quem abriu a sala começa quando todos escolherem.</p>'}</section>
     <section class="painel"><h2>${meu ? 'Trocar de clube' : 'Escolha o seu clube'}</h2><div class="rede-times">${cl.map(c => { const usado = copa.insc.find(x => x.time === c.id && x.k !== a.chave); return `<button data-cp="${c.id}" ${usado ? 'disabled' : ''} aria-pressed="${!!(meu && meu.time === c.id)}">${escudo(c.id, 40)}<b>${esc(c.nome)}</b><small>${usado ? 'Com ' + esc(usado.nome) : 'Nível ' + c.nv}</small></button>`; }).join('')}</div>${meu ? '<button class="btn" id="cpSai">Sair da Copa</button>' : ''}</section>`;
   } else {
-    const K = copa.chave, fz = K.fases.length - 1, atual = K.fases[fz], pend = atual.some(x => x.res && x.res.pen && x.res.pen.pend), jogou = atual.some(x => x.res);
+    const K = copa.chave, fz = K.fases.length - 1, atual = K.fases[fz], pend = atual.some(x => x.res && x.res.pen && x.res.pen.pend), jogou = atual.some(x => x.res || x.vivo), vivos = atual.filter(x => x.vivo).length;
     if (copa.fase === 'fim') h += `<section class="proximo centro"><p style="font-size:3rem;margin:0">🏆</p>${escudo(K.campeao.time, 80)}<h2>${esc(K.campeao.k ? K.campeao.nome : nomeT(K.campeao.time))} é campeão!</h2><p>${esc(nomeT(K.campeao.time))}</p>${a.mestre ? '<button class="btn ouro" id="cpNova">Outra Copa</button>' : ''}</section>`;
-    else h += `<section class="painel"><h2>${esc(CA().nomeFase(atual.length))}</h2>${pend ? '<p>🥅 Tem jogo empatado: os pênaltis estão sendo cobrados.</p>' : ''}${a.mestre && !jogou ? '<button class="btn ouro" id="cpRoda">▶ Jogar esta fase</button>' : !jogou ? '<p class="fraco">Esperando quem abriu a sala dar o apito.</p>' : ''}</section>`;
+    else h += `<section class="painel"><h2>${esc(CA().nomeFase(atual.length))}</h2>${pend ? '<p>🥅 Tem jogo empatado: os pênaltis estão sendo cobrados.</p>' : ''}${vivos ? `<p>⚽ ${vivos === 1 ? 'Um jogo' : vivos + ' jogos'} entre amigos para jogar agora, cada um no seu aparelho.</p>` : ''}${a.mestre && !jogou ? '<button class="btn ouro" id="cpRoda">▶ Jogar esta fase</button>' : !jogou ? '<p class="fraco">Esperando quem abriu a sala dar o apito.</p>' : ''}</section>`;
     h += K.fases.map((fase, f) => `<section class="painel"><h3>${esc(CA().nomeFase(fase.length))}</h3><ul class="rc-jogos">${fase.map((x, i) => linhaJogo(x, f, i, a)).join('')}</ul></section>`).reverse().join('');
   }
   h += ranking();
   u.tela(u.cabecalho('Copa entre amigos', 'Sala') + `<main class="pagina rede">${h}</main>`); u.aoVoltar(() => { naTela = false; WF.Rede.tela(); });
-  const b = (q, f) => { const x = $(q); if (x) x.onclick = f; }; b('#cpNova', novaCopa); b('#cpVai', comecarCopa); b('#cpRoda', rodarFase); b('#cpFim', () => { copa = null; espalha(); abrir(); }); b('#cpSai', () => { paraMestre({ t: 'cpEntrar', k: a.chave, nome: a.nome, time: null }); });
+  const b = (q, f) => { const x = $(q); if (x) x.onclick = f; }; b('#cpNova', novaCopa); b('#cpVai', comecarCopa); b('#cpRoda', () => rodarFase()); b('#cpFim', () => { copa = null; espalha(); abrir(); }); b('#cpSai', () => { paraMestre({ t: 'cpEntrar', k: a.chave, nome: a.nome, time: null }); });
   $$('[data-cp]').forEach(x => x.onclick = () => paraMestre({ t: 'cpEntrar', k: a.chave, nome: a.nome, time: x.dataset.cp }));
-  $$('[data-ver]').forEach(x => x.onclick = () => assistir(+x.dataset.f, +x.dataset.ver)); $$('[data-pen]').forEach(x => x.onclick = () => confereMeuPen(true)); b('#cpZera', () => U().perguntar('Zerar o ranking?', '<p>Apaga o ranking deste aparelho.</p>', [['Manter', () => {}, 'ouro'], ['Zerar', () => { CA().zerarRanking(); abrir(); }]]));
+  $$('[data-ver]').forEach(x => x.onclick = () => assistir(+x.dataset.f, +x.dataset.ver)); $$('[data-pen]').forEach(x => x.onclick = () => confereMeuPen(true)); $$('[data-viva]').forEach(x => x.onclick = () => WF.RedeX1.copa(+x.dataset.f, +x.dataset.viva, copa.chave.fases[+x.dataset.f][+x.dataset.viva])); $$('[data-simula]').forEach(x => x.onclick = () => U().perguntar('Simular este jogo?', '<p>O computador joga pelos dois amigos.</p>', [['Esperar', () => {}, 'ouro'], ['Simular', () => { rodarFase(true); }]])); b('#cpZera', () => U().perguntar('Zerar o ranking?', '<p>Apaga o ranking deste aparelho.</p>', [['Manter', () => {}, 'ouro'], ['Zerar', () => { CA().zerarRanking(); abrir(); }]]));
   $$('[data-duelo]').forEach(x => x.onclick = () => desafiar(x.dataset.duelo));
 }
 function linhaJogo(x, f, i, a) {
   const quem = l => l.k ? `${esc(l.nome)}${l.k === a.chave ? ' (você)' : ''}` : '🖥️ Computador', r = x.res, meu = x.a.k === a.chave || x.b.k === a.chave;
   const pl = r ? `<b>${r.pl[0]} x ${r.pl[1]}</b>${r.pen && r.pen.pl ? ` <small>(pên. ${r.pen.pl[0]} x ${r.pen.pl[1]})</small>` : r.pen && r.pen.pend ? ' <small>🥅 pênaltis...</small>' : ''}` : '<span class="fraco">x</span>';
   const ganhou = l => r && r.v !== undefined && (r.v ? x.b : x.a) === l ? ' rc-vence' : '';
-  return `<li class="${meu ? 'rc-meu' : ''}"><span class="rc-lado${ganhou(x.a)}">${escudo(x.a.time, 26)} ${esc(nomeT(x.a.time))}<small>${quem(x.a)}</small></span><span class="rc-pl">${pl}</span><span class="rc-lado dir${ganhou(x.b)}">${esc(nomeT(x.b.time))} ${escudo(x.b.time, 26)}<small>${quem(x.b)}</small></span>${r && !r.pen ? `<button class="btn mini" data-f="${f}" data-ver="${i}">📺 Ver</button>` : ''}${r && r.pen && r.pen.pend && meu ? '<button class="btn mini ouro" data-pen="1">🥅 Cobrar</button>' : ''}</li>`;
+  return `<li class="${meu ? 'rc-meu' : ''}"><span class="rc-lado${ganhou(x.a)}">${escudo(x.a.time, 26)} ${esc(nomeT(x.a.time))}<small>${quem(x.a)}</small></span><span class="rc-pl">${pl}</span><span class="rc-lado dir${ganhou(x.b)}">${esc(nomeT(x.b.time))} ${escudo(x.b.time, 26)}<small>${quem(x.b)}</small></span>${x.vivo && meu ? `<button class="btn mini ouro" data-f="${f}" data-viva="${i}">⚽ Jogar</button>` : ''}${x.vivo && a.mestre ? `<button class="btn mini" data-f="${f}" data-simula="${i}">Simular</button>` : ''}${r && !r.pen && !r.real ? `<button class="btn mini" data-f="${f}" data-ver="${i}">📺 Ver</button>` : ''}${r && r.pen && r.pen.pend && meu ? '<button class="btn mini ouro" data-pen="1">🥅 Cobrar</button>' : ''}</li>`;
 }
 function ranking() {
   const R = CA().ranking(), a = A(), outros = a ? a.gente.filter(g => g.id !== a.eu) : [];
@@ -105,7 +106,7 @@ function confereMeuPen(forca) {
 function desafiar(dev) { const a = A(), cl = CA().clubes(12), r = M.criarRng(Date.now() >>> 0), ta = r.item(cl).id, tb = r.item(cl.filter(c => c.id !== ta)).id; duelo = { id: 'd' + Date.now().toString(36), seed: Math.floor(Math.random() * 4294967295), ta, tb, ka: a.chave, na: a.nome, kb: null, de: dev }; a.envia(dev, { t: 'duelo', ...duelo }); U().avisar(`Desafio enviado para ${a.nomeDe(dev)}. Esperando a resposta...`); }
 function comecarDuelo(o, souA, dev) { // dev = o aparelho do outro
   const a = A(), nB = souA ? a.nomeDe(dev) : a.nome; duelo = null; const fake = { seed: o.seed >>> 0, fases: [[{ a: { k: o.ka, nome: o.na, time: o.ta }, b: { k: 'b', nome: nB, time: o.tb }, res: null }]] }, { p } = CA().jogar(fake, 0, 0);
-  disputar({ id: o.id, p, meuL: souA ? 'CASA' : 'FORA', outroDev: dev, nomes: { CASA: o.na, FORA: nB }, fim: (pl, d) => { CA().anotar('duelo|' + o.id, o.na, nB, 0, 0, { pen: 1, venceu: d.vencedor === 'CASA' ? o.na : nB }); abrir(); } });
+  disputar({ id: o.id, p, meuL: souA ? 'CASA' : 'FORA', outroDev: dev, nomes: { CASA: o.na, FORA: nB }, fim: (pl, d) => { if (WF.Amigos) WF.Amigos.registrar({ id: 'duelo|' + o.id, tipo: 'penaltis', a: o.na, b: nB, ga: pl[0], gb: pl[1] }); else CA().anotar('duelo|' + o.id, o.na, nB, 0, 0, { pen: 1, venceu: d.vencedor === 'CASA' ? o.na : nB }); abrir(); } });
 }
 function disputar(o) {
   const a = A(), d = CA().disputa(o.p), cas = o.p.cfg.casa.time, fora = o.p.cfg.fora.time, rec = {}, u = U(); naTela = false;
@@ -145,5 +146,5 @@ function disputar(o) {
 function botoes() { return `<section class="painel rc-extra"><h2>🎉 Brincar com quem está na sala</h2><div class="acoes"><button class="btn ouro" id="rcCopa">🏆 Copa entre amigos${copa && !copa.fim ? ' <b class="bolha">!</b>' : ''}</button></div><p class="pq fraco">Mata-mata rápido: cada um escolhe um clube, e o empate é decidido nos pênaltis cobrados por vocês. Lá também tem o ranking e o desafio só de pênaltis. Use o botão do sinal (no canto) para mandar frases rápidas como “Golaço!” e “GG”.</p></section>`; }
 function ligar() { ligarRecados(); const b = $('#rcCopa'); if (b) b.onclick = abrir; naTela = false; widget(); }
 setInterval(() => { try { if (A()) { ligarRecados(); pulso(); } } catch (e) { /* a sala segue sem os extras */ } }, 2500);
-WF.RedeCopa = { botoes, ligar, abrir, FRASES, get copa() { return copa; }, medida, emote };
+WF.RedeCopa = { botoes, ligar, abrir, disputar, meuResultado: (m, pl) => paraMestre({ t: 'cpRes', f: m.f, i: m.i, pl }), FRASES, get copa() { return copa; }, medida, emote };
 })(window);

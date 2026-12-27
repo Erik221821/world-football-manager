@@ -102,7 +102,7 @@ function abrir(caixa, o) { // o = { cfg, humano: 'CASA'|'FORA'|null, trava, difi
   const hud = () => { $('#fsP', caixa).textContent = `${J.placar.CASA} x ${J.placar.FORA}`; const seg = Math.max(0, Math.round((20 - J.min) * 60)); $('#fsR', caixa).textContent = `${J.periodo}º ${String(Math.floor(seg / 60)).padStart(2, '0')}:${String(seg % 60).padStart(2, '0')}`;
     for (const [L, id] of [['CASA', '#fsF1'], ['FORA', '#fsF2']]) { const n = J.T[L].faltas, ex = J.T[L].exp[0]; $(id, caixa).innerHTML = `${esc(cfg[L.toLowerCase()].sigla)} ${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''} ${n >= 5 ? 'lim' : ''}"></i>`).join('')}${n > 5 ? `<b>+${n - 5}</b>` : ''}${ex ? ` <em>🟥 ${Math.max(0, Math.ceil((ex.ate - J.relogio) * J.ritmo * 60))}s</em>` : ''}`; }
     const c = o.humano ? J.carga[o.humano] : 0, cb = $('#fsC', caixa); cb.style.display = c > 0 ? 'block' : 'none'; cb.firstElementChild.style.width = (c * 100) + '%'; };
-  const quadro = agora => { if (!vivo) return; requestAnimationFrame(quadro); let dt = Math.min(.05, (agora - ult) / 1000); ult = agora; t += dt;
+  const quadro = agora => { if (!vivo) return; requestAnimationFrame(quadro); let dt = Math.min(.05, (agora - ult) / 1000); ult = agora; if (WF.Liso) dt = WF.Liso.dt(r, dt); t += dt;
     const c = ctl.ler(); if (c.novo && c.novo.menu) { if (pausa && !menu.hidden && J.fase !== 'intervalo') { menu.hidden = true; pausa = false; } else abrirMenu(); }
     if (!pausa) { const cmd = o.humano ? { [o.humano]: { x: c.x, y: c.y, correr: c.correr, passe: c.passe, chute: c.chute, lanca: c.lanca, enfia: c.enfia, troca: c.troca, novo: c.novo } } : {}; const n = Math.max(1, Math.ceil(dt * 120)); for (let i = 0; i < n; i++) J.atualizar(dt / n, cmd); mostraPd(); }
     // desenho

@@ -165,7 +165,7 @@ function abrir(el, op) {
   let ult = performance.now();
   (function laco(t) {
     if (!vivo || !document.contains(cv)) { fechar(); return; }
-    const dt0 = Math.max(0, Math.min(.05, (t - ult) / 1000 || 0)) * (raiz.WFM_PEN_VEL || 1); ult = t; passo += dt0; entradaContinua(dt0); velCena = 1; if (anim) anim(dt0); desenhar(dt0 * velCena); requestAnimationFrame(laco);
+    const dt0 = WF.Liso && WF.Liso.esperando(leitor && leitor.r) ? 0 : Math.max(0, Math.min(.05, (t - ult) / 1000 || 0)) * (raiz.WFM_PEN_VEL || 1); ult = t; passo += dt0; entradaContinua(dt0); velCena = 1; if (anim) anim(dt0); desenhar(dt0 * velCena); requestAnimationFrame(laco);
   })(ult);
   // ---------- placar com bolinhas ----------
   function placar() {

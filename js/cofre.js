@@ -36,8 +36,17 @@ const bdTodos = loja => tx([loja], 'readonly', t => { const s = t.objectStore(lo
 
 // ---------- compressão (gzip nativo do navegador) ----------
 const temGzip = () => typeof raiz.CompressionStream === 'function' && typeof raiz.Response === 'function' && typeof raiz.Blob === 'function';
+// quem comprime é um ajudante fora do jogo (Worker): a tela não engasga ao salvar. Se o navegador não deixar, comprime aqui mesmo, como antes.
+let ajuda = null, nAjuda = 0; const esperam = new Map(), semAjuda = () => { ajuda = false; for (const f of esperam.values()) f(null); esperam.clear(); };
+function comAjuda(txt) {
+  if (ajuda === false || typeof raiz.Worker !== 'function' || !raiz.URL || !raiz.URL.createObjectURL) return Promise.resolve(null);
+  return new Promise(ok => { try {
+    if (!ajuda) { const u = raiz.URL.createObjectURL(new Blob(["onmessage=async e=>{try{const s=new Blob([e.data.txt]).stream().pipeThrough(new CompressionStream('gzip')),d=new Uint8Array(await new Response(s).arrayBuffer());postMessage({n:e.data.n,d},[d.buffer])}catch(x){postMessage({n:e.data.n})}}"], { type: 'text/javascript' })); ajuda = new raiz.Worker(u); ajuda.onerror = semAjuda; ajuda.onmessage = e => { const f = esperam.get(e.data.n); esperam.delete(e.data.n); if (f) f(e.data.d || null); }; }
+    const n = ++nAjuda, rel = setTimeout(() => { if (esperam.has(n)) semAjuda(); }, 8000); esperam.set(n, d => { clearTimeout(rel); ok(d); }); ajuda.postMessage({ n, txt });
+  } catch (e) { semAjuda(); ok(null); } });
+}
 async function comprimir(txt) {
-  if (!temGzip()) return { z: 0, d: txt };
+  if (!temGzip()) return { z: 0, d: txt }; const d = await comAjuda(txt); if (d) return { z: 1, d };
   try { const s = new Blob([txt]).stream().pipeThrough(new CompressionStream('gzip')); return { z: 1, d: new Uint8Array(await new Response(s).arrayBuffer()) }; } catch (e) { return { z: 0, d: txt }; }
 }
 async function descomprimir(p) {
@@ -51,7 +60,11 @@ const tamanho = p => p.z ? p.d.length : p.d.length;
 
 // ---------- resumo que aparece no cartão ----------
 const tipoDe = C => C && C.soCopa ? 'copa' : C && C.eu ? 'eu' : 'tec';
-const mini = t => t ? { id: t.id, nome: t.nome, sigla: t.sigla, cor: t.cor, cor2: t.cor2, criado: t.criado || undefined } : null;
+const mini = t => t ? { id: t.id, nome: t.nome, sigla: t.sigla, cor: t.cor, cor2: t.cor2, criado: t.criado || undefined, esc: t.esc || undefined } : null;
+// monta o texto do save aos poucos (um clube por vez, 4 ms de cada vez), para a tela não engasgar. Quem precisar do texto antes recebe na hora.
+const montar = obj => { const P = [], falta = []; let i = 0, v = null; for (const k in obj) { const x = obj[k]; if (Array.isArray(x) && x.length > 20 && (k === 'times' || k === 'selecoes' || k === 'livres')) { P.push(JSON.stringify(k) + ':['); x.forEach((y, n) => { if (n) P.push(','); falta.push(P.length); P.push(y); }); P.push('],'); } else { const s = JSON.stringify(x); if (s !== undefined) P.push(JSON.stringify(k) + ':' + s + ','); } }
+  const um = () => { const n = falta[i++], s = JSON.stringify(P[n]); P[n] = s === undefined ? 'null' : s; }, fim = () => { while (i < falta.length) um(); if (v === null) { v = '{' + P.join('').replace(/,$/, '') + '}'; P.length = 0; } return v; };
+  return { texto: fim, async aosPoucos() { while (i < falta.length) { const t = Date.now(); do um(); while (i < falta.length && Date.now() - t < 4); await new Promise(ok => setTimeout(ok, 0)); } return fim(); } }; };
 function resumo(C) {
   const K = WF.Carreira, M = WF.Motor, r = { tipo: tipoDe(C) };
   try { r.carreira = C.nome; } catch (e) { /* sem nome */ }
@@ -78,8 +91,9 @@ async function escrever(id, txt, meta) {
   const t = paraTexto(p); if (t.length > LIMITE_LOCAL) return { ok: false, motivo: 'grande', bytes: t.length };
   return local.por(LS_SLOT(id), t) ? { ok: true, onde: 'local', bytes: t.length } : { ok: false, motivo: 'cheio', bytes: t.length };
 }
+const texto = id => { const m = mem[id]; return m && m.texto ? mem[id] = m.texto() : m; };
 async function buscar(id) {
-  if (mem[id]) return mem[id];
+  if (mem[id]) return texto(id);
   let p = null; if (!semBanco) try { p = await bdPegar(SLOTS, id); } catch (e) { /* sem banco */ }
   if (!p) p = deTexto(local.ler(LS_SLOT(id)));
   const txt = await descomprimir(p); if (txt) mem[id] = txt; return txt || null;
@@ -120,12 +134,13 @@ const Cofre = {
   marcar(C) { // dá um slot à carreira nova e prepara o resumo do cartão
     if (!C || typeof C !== 'object') return C; if (!C.slot) C.slot = novoId(); try { pend[C.slot] = resumo(C); } catch (e) { /* sem resumo */ } return C;
   },
-  ler(k) { const id = ativo[TIPOS[k]]; try { const v = id && mem[id]; if (!v) return null; const o = JSON.parse(v); o.slot = id; return o; } catch (e) { return null; } },
+  ler(k) { const id = ativo[TIPOS[k]]; try { const v = id && texto(id); if (!v) return null; const o = JSON.parse(v); o.slot = id; return o; } catch (e) { return null; } },
   gravar(k, obj, falhou) {
-    const tipo = TIPOS[k] || tipoDe(obj); if (!obj.slot) obj = Object.assign({}, obj, { slot: novoId() }); const id = obj.slot, v = JSON.stringify(obj);
+    const tipo = TIPOS[k] || tipoDe(obj); if (!obj.slot) obj = Object.assign({}, obj, { slot: novoId() }); const id = obj.slot, m = raiz.document ? montar(obj) : null, v0 = m || JSON.stringify(obj);
     for (const t in ativo) if (t !== tipo && ativo[t] === id) { const u = ultimoDo(t, id); ativo[t] = u ? u.id : undefined; } // a carreira mudou de tipo (jogador que virou técnico)
-    mem[id] = v; const meta = Object.assign({}, metas[id], pend[id] || {}, { id, tipo, quando: Date.now() }); delete meta.antigo; delete pend[id]; metas[id] = meta; ativo[tipo] = id; guardarIndice();
+    mem[id] = v0; const meta = Object.assign({}, metas[id], pend[id] || {}, { id, tipo, quando: Date.now() }); delete meta.antigo; delete pend[id]; metas[id] = meta; ativo[tipo] = id; guardarIndice();
     fila = fila.then(async () => {
+      if (m && mem[id] === m) { const s = await m.aosPoucos(); if (mem[id] === m) mem[id] = s; } const v = m ? m.texto() : v0;
       if (mem[id] !== v) return; // já veio uma versão mais nova: só a última é gravada
       const r = await escrever(id, v, meta); if (metas[id]) { metas[id].bytes = r.bytes; guardarIndice(); }
       if (!r.ok && falhou) falhou(r); avisarSalvo(Object.assign({ id, nome: meta.nome }, r));

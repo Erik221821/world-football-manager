@@ -120,6 +120,7 @@ const Festas = {
     abrir(el, 900, () => { if (o.mau) Som.uuh(); else Som.fanfarra(7, .5); }, o.aoFim);
   },
   posse(o) { // técnico novo no clube ou na seleção: { time, escudo, camisa, tecnico, rotulo, frase, linhas, aoFim }
+    if (W.WFM.CenasTela && !W.WFM.Direcao.calmo()) return void W.WFM.CenasTela.posse(o, o.aoFim); // em 3D, pelo túnel; daqui para baixo é a versão sem 3D
     const el = document.createElement('div'); el.className = 'intro posse ' + (o.selecao ? 'da-selecao' : ''); el.style.setProperty('--c1', o.time.cor); el.style.setProperty('--c2', o.time.cor2); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', `${o.tecnico} assume: ${o.time.nome}`);
     el.innerHTML = `<div class="cenario" aria-hidden="true">${cena.estadio}</div><canvas></canvas><div class="porta e" aria-hidden="true"></div><div class="porta d" aria-hidden="true"></div><div class="chamada">${o.escudo}</div><div class="podio"><p class="rotulo">${esc(o.rotulo)}</p><div class="dupla">${o.camisa}<div class="ficha-posse">${o.escudo}<ul>${o.linhas.map(([a, b]) => `<li><small>${esc(a)}</small><b>${esc(b)}</b></li>`).join('')}</ul></div></div><h2>${esc(o.tecnico)}</h2><p>novo técnico: <b>${esc(o.time.nome)}</b></p><p>“${esc(o.frase)}”</p></div><button class="btn ouro">Pular</button>`;
     const liga = abrir(el, 2100, () => Som.fanfarra(40, .6), o.aoFim); liga(() => efeito(el.querySelector('canvas'), o.grande ? 'papel' : 'estrelas', [o.time.cor, o.time.cor2, '#ffffff', '#f2b705']));
